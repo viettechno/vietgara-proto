@@ -5497,6 +5497,295 @@
         ]
       }
     },
+    "/api/v1/garages/{garageId}/print-templates": {
+      "get": {
+        "summary": "FR-DOC-09 (Release 13.2): the garage's own templates. Needs membership.",
+        "operationId": "DocumentService_ListPrintTemplates",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPrintTemplatesResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DocumentService"
+        ]
+      },
+      "post": {
+        "summary": "FR-DOC-09: starts a template of a document type and paper size from a\nlayout (GetDefaultPrintLayout gives one close to the built-in template);\nit prints nothing until published. Needs the permission that edits the\ngarage profile. A second template of the same type and size, a size or\ntype without templates, and an invalid layout are refused\n(INVALID_ARGUMENT).",
+        "operationId": "DocumentService_CreatePrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PrintTemplate"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "template",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1PrintTemplate"
+            }
+          }
+        ],
+        "tags": [
+          "DocumentService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates/{templateId}": {
+      "put": {
+        "summary": "FR-DOC-09: replaces the name and the draft. Needs the permission that\nedits the garage profile.",
+        "operationId": "DocumentService_UpdatePrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PrintTemplate"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "template",
+            "description": "Replaces the name and the draft; the document type and paper size stay.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1PrintTemplate"
+            }
+          }
+        ],
+        "tags": [
+          "DocumentService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates/{templateId}:publish": {
+      "post": {
+        "summary": "FR-DOC-09: publishes the draft as a new immutable version, which new\nprints and exports of the type on that paper use from then on. Needs the\npermission that edits the garage profile.",
+        "operationId": "DocumentService_PublishPrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PrintTemplate"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DocumentService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates/{templateId}:reset": {
+      "post": {
+        "summary": "FR-DOC-09: restores the built-in template for new prints; the versions\nare kept for the documents printed with them, and the draft stays to\npublish again. Needs the permission that edits the garage profile.",
+        "operationId": "DocumentService_ResetPrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PrintTemplate"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "DocumentService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates:default": {
+      "get": {
+        "summary": "FR-DOC-09: a layout close to the built-in template of a document type on\na paper size, to start from. Needs membership.",
+        "operationId": "DocumentService_GetDefaultPrintLayout",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PrintLayout"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "documentType",
+            "description": " - DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER: Release 11.0 (FR-BIL-07): the payment-out voucher (phiếu chi).\n - DOCUMENT_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): the purchase order.\n - DOCUMENT_TYPE_PART_LABEL: Release 13.0 (FR-INV-13): a part's barcode label. It has no print\nsetting and no print log; it is only a printer's default document type.",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "DOCUMENT_TYPE_QUOTE",
+              "DOCUMENT_TYPE_REPAIR_ORDER",
+              "DOCUMENT_TYPE_SETTLEMENT",
+              "DOCUMENT_TYPE_PAYMENT_VOUCHER",
+              "DOCUMENT_TYPE_GOODS_RECEIPT",
+              "DOCUMENT_TYPE_STOCK_ISSUE",
+              "DOCUMENT_TYPE_PAYMENT_OUT_VOUCHER",
+              "DOCUMENT_TYPE_PURCHASE_ORDER",
+              "DOCUMENT_TYPE_PART_LABEL"
+            ]
+          },
+          {
+            "name": "paperSize",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "PAPER_SIZE_A4",
+              "PAPER_SIZE_A5",
+              "PAPER_SIZE_K80",
+              "PAPER_SIZE_K57",
+              "PAPER_SIZE_LABEL_50X30"
+            ]
+          }
+        ],
+        "tags": [
+          "DocumentService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/print-templates:preview": {
+      "post": {
+        "summary": "FR-DOC-09: renders a layout with sample data and the garage's letterhead,\nexactly as it would print: a PDF for A4 and A5, a PNG of the roll for K80\nand K57. Nothing is stored or logged. Needs membership.",
+        "operationId": "DocumentService_PreviewPrintTemplate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/apiHttpBody"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DocumentServicePreviewPrintTemplateBody"
+            }
+          }
+        ],
+        "tags": [
+          "DocumentService"
+        ]
+      }
+    },
     "/api/v1/garages/{garageId}/printers": {
       "get": {
         "summary": "FR-DOC-07 (Release 13.0): the garage's network printers, by name. Needs\nmembership of the garage.",
@@ -12662,6 +12951,25 @@
         "printerId"
       ]
     },
+    "DocumentServicePreviewPrintTemplateBody": {
+      "type": "object",
+      "properties": {
+        "documentType": {
+          "$ref": "#/definitions/v1DocumentType"
+        },
+        "paperSize": {
+          "$ref": "#/definitions/v1PaperSize"
+        },
+        "layout": {
+          "$ref": "#/definitions/v1PrintLayout"
+        }
+      },
+      "required": [
+        "documentType",
+        "paperSize",
+        "layout"
+      ]
+    },
     "DocumentServicePrintGoodsReceiptPdfBody": {
       "type": "object",
       "properties": {
@@ -16318,6 +16626,19 @@
         }
       }
     },
+    "v1ListPrintTemplatesResponse": {
+      "type": "object",
+      "properties": {
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PrintTemplate"
+          },
+          "description": "The garage's templates, by document type and paper size."
+        }
+      }
+    },
     "v1ListPrintersResponse": {
       "type": "object",
       "properties": {
@@ -18167,6 +18488,61 @@
       },
       "description": "PrintAgentPrinter is a printer of the agent's PC."
     },
+    "v1PrintBlock": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "$ref": "#/definitions/v1PrintBlockType"
+        },
+        "text": {
+          "type": "string",
+          "description": "TITLE (empty: the document's own title) and TEXT (required): at most 500\ncharacters, new lines allowed, no other control characters. Printed as\ntext, never interpreted."
+        },
+        "showLogo": {
+          "type": "boolean",
+          "description": "HEADER: print the garage's logo (A4 and A5 only)."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "HEADER: \"address\", \"phone\", \"tax_code\", \"representative\", \"bank\".\nINFO of a quote: \"number\", \"status\", \"customer\", \"vehicle\", \"bill_to\";\nof a payment voucher: \"number\", \"date\", \"payer\", \"payer_address\",\n\"reason\", \"method\", \"settlement\". Each once, in the order printed."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ITEMS: \"description\" (required), \"quantity\", \"unit_price\", \"line_total\",\neach once, in the order printed; a roll prints the description, then the\nothers on one line."
+        },
+        "align": {
+          "type": "string",
+          "description": "HEADER, TITLE, TEXT: \"left\", \"center\" or \"right\"; empty is left (center\nfor HEADER and TITLE)."
+        }
+      },
+      "description": "PrintBlock is one block of a layout. The fields that do not apply to its\ntype must be empty (else INVALID_ARGUMENT).",
+      "required": [
+        "type"
+      ]
+    },
+    "v1PrintBlockType": {
+      "type": "string",
+      "enum": [
+        "PRINT_BLOCK_TYPE_HEADER",
+        "PRINT_BLOCK_TYPE_TITLE",
+        "PRINT_BLOCK_TYPE_INFO",
+        "PRINT_BLOCK_TYPE_ITEMS",
+        "PRINT_BLOCK_TYPE_TOTALS",
+        "PRINT_BLOCK_TYPE_AMOUNT",
+        "PRINT_BLOCK_TYPE_NOTES",
+        "PRINT_BLOCK_TYPE_TEXT",
+        "PRINT_BLOCK_TYPE_SIGNATURES",
+        "PRINT_BLOCK_TYPE_DIVIDER",
+        "PRINT_BLOCK_TYPE_SPACER"
+      ],
+      "description": "PrintBlockType is a block of a garage's own template (FR-DOC-09, Release\n13.2). A template is a list of blocks, never free HTML.\n\n - PRINT_BLOCK_TYPE_HEADER: The garage's letterhead: its name, the chosen fields and its logo.\n - PRINT_BLOCK_TYPE_TITLE: The document's title and number; text replaces the title.\n - PRINT_BLOCK_TYPE_INFO: Labelled fields of the document, in the order given.\n - PRINT_BLOCK_TYPE_ITEMS: Quote: the lines, with the chosen columns.\n - PRINT_BLOCK_TYPE_TOTALS: Quote: the total.\n - PRINT_BLOCK_TYPE_AMOUNT: Payment voucher: the amount in figures and in words.\n - PRINT_BLOCK_TYPE_NOTES: Quote: the quote's own notes.\n - PRINT_BLOCK_TYPE_TEXT: A text of the garage's, such as a footer or payment details.\n - PRINT_BLOCK_TYPE_SIGNATURES: Payment voucher: the payer's and the collector's signatures.\n - PRINT_BLOCK_TYPE_DIVIDER: A horizontal rule.\n - PRINT_BLOCK_TYPE_SPACER: An empty line."
+    },
     "v1PrintJob": {
       "type": "object",
       "properties": {
@@ -18257,6 +18633,42 @@
       "type": "object",
       "description": "PrintJobTestPage is the printer's test page."
     },
+    "v1PrintLayout": {
+      "type": "object",
+      "properties": {
+        "style": {
+          "$ref": "#/definitions/v1PrintLayoutStyle"
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PrintBlock"
+          }
+        }
+      },
+      "description": "PrintLayout is a garage's template: a style and 1 to 30 blocks."
+    },
+    "v1PrintLayoutStyle": {
+      "type": "object",
+      "properties": {
+        "fontSize": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The body text size, 8 to 12 points; 0 is 10. A roll prints small (8, 9)\nor normal (10 to 12)."
+        },
+        "marginMm": {
+          "type": "integer",
+          "format": "int32",
+          "description": "A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default."
+        },
+        "accentColor": {
+          "type": "string",
+          "description": "A4 and A5: the colour of the title and the table heading, \"#RRGGBB\";\nempty is black."
+        }
+      },
+      "description": "PrintLayoutStyle is the look of a layout."
+    },
     "v1PrintSetting": {
       "type": "object",
       "properties": {
@@ -18280,6 +18692,68 @@
         }
       },
       "description": "PrintSetting is a garage's printing choice for one document type\n(FR-DOC-04). A garage that never changed it prints on A4 without the\ncopy mark. Its paper is A4 or A5 only: a roll or a label is chosen at print\ntime by the printer (Release 13.0)."
+    },
+    "v1PrintTemplate": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "documentType": {
+          "$ref": "#/definitions/v1DocumentType",
+          "description": "QUOTE or PAYMENT_VOUCHER."
+        },
+        "paperSize": {
+          "$ref": "#/definitions/v1PaperSize",
+          "description": "A4, A5, K80 or K57. One template per document type and paper size."
+        },
+        "name": {
+          "type": "string",
+          "description": "1 to 60 characters."
+        },
+        "draft": {
+          "$ref": "#/definitions/v1PrintLayout"
+        },
+        "publishedVersion": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The newest published version, 0 when never published.",
+          "readOnly": true
+        },
+        "publishedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether new prints use the published version; false after a reset\n(the built-in template prints) or before the first publish.",
+          "readOnly": true
+        },
+        "draftChanged": {
+          "type": "boolean",
+          "description": "Whether the draft differs from the published version.",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "PrintTemplate is a garage's own template of one document type on one paper\nsize (Release 13.2). Its draft is edited freely; publishing makes an\nimmutable version that prints from then on. A document printed before keeps\nthe version (or the built-in template) of its first print.",
+      "required": [
+        "documentType",
+        "paperSize",
+        "name",
+        "draft"
+      ]
     },
     "v1Printer": {
       "type": "object",

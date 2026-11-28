@@ -298,6 +298,95 @@ func (PrintJobStatus) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{3}
 }
 
+// PrintBlockType is a block of a garage's own template (FR-DOC-09, Release
+// 13.2). A template is a list of blocks, never free HTML.
+type PrintBlockType int32
+
+const (
+	PrintBlockType_PRINT_BLOCK_TYPE_UNSPECIFIED PrintBlockType = 0
+	// The garage's letterhead: its name, the chosen fields and its logo.
+	PrintBlockType_PRINT_BLOCK_TYPE_HEADER PrintBlockType = 1
+	// The document's title and number; text replaces the title.
+	PrintBlockType_PRINT_BLOCK_TYPE_TITLE PrintBlockType = 2
+	// Labelled fields of the document, in the order given.
+	PrintBlockType_PRINT_BLOCK_TYPE_INFO PrintBlockType = 3
+	// Quote: the lines, with the chosen columns.
+	PrintBlockType_PRINT_BLOCK_TYPE_ITEMS PrintBlockType = 4
+	// Quote: the total.
+	PrintBlockType_PRINT_BLOCK_TYPE_TOTALS PrintBlockType = 5
+	// Payment voucher: the amount in figures and in words.
+	PrintBlockType_PRINT_BLOCK_TYPE_AMOUNT PrintBlockType = 6
+	// Quote: the quote's own notes.
+	PrintBlockType_PRINT_BLOCK_TYPE_NOTES PrintBlockType = 7
+	// A text of the garage's, such as a footer or payment details.
+	PrintBlockType_PRINT_BLOCK_TYPE_TEXT PrintBlockType = 8
+	// Payment voucher: the payer's and the collector's signatures.
+	PrintBlockType_PRINT_BLOCK_TYPE_SIGNATURES PrintBlockType = 9
+	// A horizontal rule.
+	PrintBlockType_PRINT_BLOCK_TYPE_DIVIDER PrintBlockType = 10
+	// An empty line.
+	PrintBlockType_PRINT_BLOCK_TYPE_SPACER PrintBlockType = 11
+)
+
+// Enum value maps for PrintBlockType.
+var (
+	PrintBlockType_name = map[int32]string{
+		0:  "PRINT_BLOCK_TYPE_UNSPECIFIED",
+		1:  "PRINT_BLOCK_TYPE_HEADER",
+		2:  "PRINT_BLOCK_TYPE_TITLE",
+		3:  "PRINT_BLOCK_TYPE_INFO",
+		4:  "PRINT_BLOCK_TYPE_ITEMS",
+		5:  "PRINT_BLOCK_TYPE_TOTALS",
+		6:  "PRINT_BLOCK_TYPE_AMOUNT",
+		7:  "PRINT_BLOCK_TYPE_NOTES",
+		8:  "PRINT_BLOCK_TYPE_TEXT",
+		9:  "PRINT_BLOCK_TYPE_SIGNATURES",
+		10: "PRINT_BLOCK_TYPE_DIVIDER",
+		11: "PRINT_BLOCK_TYPE_SPACER",
+	}
+	PrintBlockType_value = map[string]int32{
+		"PRINT_BLOCK_TYPE_UNSPECIFIED": 0,
+		"PRINT_BLOCK_TYPE_HEADER":      1,
+		"PRINT_BLOCK_TYPE_TITLE":       2,
+		"PRINT_BLOCK_TYPE_INFO":        3,
+		"PRINT_BLOCK_TYPE_ITEMS":       4,
+		"PRINT_BLOCK_TYPE_TOTALS":      5,
+		"PRINT_BLOCK_TYPE_AMOUNT":      6,
+		"PRINT_BLOCK_TYPE_NOTES":       7,
+		"PRINT_BLOCK_TYPE_TEXT":        8,
+		"PRINT_BLOCK_TYPE_SIGNATURES":  9,
+		"PRINT_BLOCK_TYPE_DIVIDER":     10,
+		"PRINT_BLOCK_TYPE_SPACER":      11,
+	}
+)
+
+func (x PrintBlockType) Enum() *PrintBlockType {
+	p := new(PrintBlockType)
+	*p = x
+	return p
+}
+
+func (x PrintBlockType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (PrintBlockType) Descriptor() protoreflect.EnumDescriptor {
+	return file_vietgara_document_v1_document_proto_enumTypes[4].Descriptor()
+}
+
+func (PrintBlockType) Type() protoreflect.EnumType {
+	return &file_vietgara_document_v1_document_proto_enumTypes[4]
+}
+
+func (x PrintBlockType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use PrintBlockType.Descriptor instead.
+func (PrintBlockType) EnumDescriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{4}
+}
+
 type ExportQuotePdfRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
@@ -3961,6 +4050,793 @@ func (x *PairPrintAgentResponse) GetGarageName() string {
 	return ""
 }
 
+// PrintBlock is one block of a layout. The fields that do not apply to its
+// type must be empty (else INVALID_ARGUMENT).
+type PrintBlock struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Type  PrintBlockType         `protobuf:"varint,1,opt,name=type,proto3,enum=vietgara.document.v1.PrintBlockType" json:"type,omitempty"`
+	// TITLE (empty: the document's own title) and TEXT (required): at most 500
+	// characters, new lines allowed, no other control characters. Printed as
+	// text, never interpreted.
+	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
+	// HEADER: print the garage's logo (A4 and A5 only).
+	ShowLogo bool `protobuf:"varint,3,opt,name=show_logo,json=showLogo,proto3" json:"show_logo,omitempty"`
+	// HEADER: "address", "phone", "tax_code", "representative", "bank".
+	// INFO of a quote: "number", "status", "customer", "vehicle", "bill_to";
+	// of a payment voucher: "number", "date", "payer", "payer_address",
+	// "reason", "method", "settlement". Each once, in the order printed.
+	Fields []string `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty"`
+	// ITEMS: "description" (required), "quantity", "unit_price", "line_total",
+	// each once, in the order printed; a roll prints the description, then the
+	// others on one line.
+	Columns []string `protobuf:"bytes,5,rep,name=columns,proto3" json:"columns,omitempty"`
+	// HEADER, TITLE, TEXT: "left", "center" or "right"; empty is left (center
+	// for HEADER and TITLE).
+	Align         string `protobuf:"bytes,6,opt,name=align,proto3" json:"align,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrintBlock) Reset() {
+	*x = PrintBlock{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrintBlock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrintBlock) ProtoMessage() {}
+
+func (x *PrintBlock) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrintBlock.ProtoReflect.Descriptor instead.
+func (*PrintBlock) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *PrintBlock) GetType() PrintBlockType {
+	if x != nil {
+		return x.Type
+	}
+	return PrintBlockType_PRINT_BLOCK_TYPE_UNSPECIFIED
+}
+
+func (x *PrintBlock) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+func (x *PrintBlock) GetShowLogo() bool {
+	if x != nil {
+		return x.ShowLogo
+	}
+	return false
+}
+
+func (x *PrintBlock) GetFields() []string {
+	if x != nil {
+		return x.Fields
+	}
+	return nil
+}
+
+func (x *PrintBlock) GetColumns() []string {
+	if x != nil {
+		return x.Columns
+	}
+	return nil
+}
+
+func (x *PrintBlock) GetAlign() string {
+	if x != nil {
+		return x.Align
+	}
+	return ""
+}
+
+// PrintLayoutStyle is the look of a layout.
+type PrintLayoutStyle struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The body text size, 8 to 12 points; 0 is 10. A roll prints small (8, 9)
+	// or normal (10 to 12).
+	FontSize int32 `protobuf:"varint,1,opt,name=font_size,json=fontSize,proto3" json:"font_size,omitempty"`
+	// A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default.
+	MarginMm int32 `protobuf:"varint,2,opt,name=margin_mm,json=marginMm,proto3" json:"margin_mm,omitempty"`
+	// A4 and A5: the colour of the title and the table heading, "#RRGGBB";
+	// empty is black.
+	AccentColor   string `protobuf:"bytes,3,opt,name=accent_color,json=accentColor,proto3" json:"accent_color,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrintLayoutStyle) Reset() {
+	*x = PrintLayoutStyle{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrintLayoutStyle) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrintLayoutStyle) ProtoMessage() {}
+
+func (x *PrintLayoutStyle) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrintLayoutStyle.ProtoReflect.Descriptor instead.
+func (*PrintLayoutStyle) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *PrintLayoutStyle) GetFontSize() int32 {
+	if x != nil {
+		return x.FontSize
+	}
+	return 0
+}
+
+func (x *PrintLayoutStyle) GetMarginMm() int32 {
+	if x != nil {
+		return x.MarginMm
+	}
+	return 0
+}
+
+func (x *PrintLayoutStyle) GetAccentColor() string {
+	if x != nil {
+		return x.AccentColor
+	}
+	return ""
+}
+
+// PrintLayout is a garage's template: a style and 1 to 30 blocks.
+type PrintLayout struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Style         *PrintLayoutStyle      `protobuf:"bytes,1,opt,name=style,proto3" json:"style,omitempty"`
+	Blocks        []*PrintBlock          `protobuf:"bytes,2,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrintLayout) Reset() {
+	*x = PrintLayout{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrintLayout) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrintLayout) ProtoMessage() {}
+
+func (x *PrintLayout) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrintLayout.ProtoReflect.Descriptor instead.
+func (*PrintLayout) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *PrintLayout) GetStyle() *PrintLayoutStyle {
+	if x != nil {
+		return x.Style
+	}
+	return nil
+}
+
+func (x *PrintLayout) GetBlocks() []*PrintBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+// PrintTemplate is a garage's own template of one document type on one paper
+// size (Release 13.2). Its draft is edited freely; publishing makes an
+// immutable version that prints from then on. A document printed before keeps
+// the version (or the built-in template) of its first print.
+type PrintTemplate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// QUOTE or PAYMENT_VOUCHER.
+	DocumentType DocumentType `protobuf:"varint,2,opt,name=document_type,json=documentType,proto3,enum=vietgara.document.v1.DocumentType" json:"document_type,omitempty"`
+	// A4, A5, K80 or K57. One template per document type and paper size.
+	PaperSize PaperSize `protobuf:"varint,3,opt,name=paper_size,json=paperSize,proto3,enum=vietgara.document.v1.PaperSize" json:"paper_size,omitempty"`
+	// 1 to 60 characters.
+	Name  string       `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Draft *PrintLayout `protobuf:"bytes,5,opt,name=draft,proto3" json:"draft,omitempty"`
+	// The newest published version, 0 when never published.
+	PublishedVersion int32                  `protobuf:"varint,6,opt,name=published_version,json=publishedVersion,proto3" json:"published_version,omitempty"`
+	PublishedAt      *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=published_at,json=publishedAt,proto3" json:"published_at,omitempty"`
+	// Whether new prints use the published version; false after a reset
+	// (the built-in template prints) or before the first publish.
+	Active bool `protobuf:"varint,8,opt,name=active,proto3" json:"active,omitempty"`
+	// Whether the draft differs from the published version.
+	DraftChanged  bool                   `protobuf:"varint,9,opt,name=draft_changed,json=draftChanged,proto3" json:"draft_changed,omitempty"`
+	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrintTemplate) Reset() {
+	*x = PrintTemplate{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrintTemplate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrintTemplate) ProtoMessage() {}
+
+func (x *PrintTemplate) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrintTemplate.ProtoReflect.Descriptor instead.
+func (*PrintTemplate) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *PrintTemplate) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *PrintTemplate) GetDocumentType() DocumentType {
+	if x != nil {
+		return x.DocumentType
+	}
+	return DocumentType_DOCUMENT_TYPE_UNSPECIFIED
+}
+
+func (x *PrintTemplate) GetPaperSize() PaperSize {
+	if x != nil {
+		return x.PaperSize
+	}
+	return PaperSize_PAPER_SIZE_UNSPECIFIED
+}
+
+func (x *PrintTemplate) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PrintTemplate) GetDraft() *PrintLayout {
+	if x != nil {
+		return x.Draft
+	}
+	return nil
+}
+
+func (x *PrintTemplate) GetPublishedVersion() int32 {
+	if x != nil {
+		return x.PublishedVersion
+	}
+	return 0
+}
+
+func (x *PrintTemplate) GetPublishedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PublishedAt
+	}
+	return nil
+}
+
+func (x *PrintTemplate) GetActive() bool {
+	if x != nil {
+		return x.Active
+	}
+	return false
+}
+
+func (x *PrintTemplate) GetDraftChanged() bool {
+	if x != nil {
+		return x.DraftChanged
+	}
+	return false
+}
+
+func (x *PrintTemplate) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *PrintTemplate) GetUpdatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.UpdatedAt
+	}
+	return nil
+}
+
+type ListPrintTemplatesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPrintTemplatesRequest) Reset() {
+	*x = ListPrintTemplatesRequest{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPrintTemplatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPrintTemplatesRequest) ProtoMessage() {}
+
+func (x *ListPrintTemplatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPrintTemplatesRequest.ProtoReflect.Descriptor instead.
+func (*ListPrintTemplatesRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *ListPrintTemplatesRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+type ListPrintTemplatesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The garage's templates, by document type and paper size.
+	Templates     []*PrintTemplate `protobuf:"bytes,1,rep,name=templates,proto3" json:"templates,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPrintTemplatesResponse) Reset() {
+	*x = ListPrintTemplatesResponse{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPrintTemplatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPrintTemplatesResponse) ProtoMessage() {}
+
+func (x *ListPrintTemplatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPrintTemplatesResponse.ProtoReflect.Descriptor instead.
+func (*ListPrintTemplatesResponse) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *ListPrintTemplatesResponse) GetTemplates() []*PrintTemplate {
+	if x != nil {
+		return x.Templates
+	}
+	return nil
+}
+
+type CreatePrintTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	Template      *PrintTemplate         `protobuf:"bytes,2,opt,name=template,proto3" json:"template,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreatePrintTemplateRequest) Reset() {
+	*x = CreatePrintTemplateRequest{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreatePrintTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreatePrintTemplateRequest) ProtoMessage() {}
+
+func (x *CreatePrintTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreatePrintTemplateRequest.ProtoReflect.Descriptor instead.
+func (*CreatePrintTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *CreatePrintTemplateRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *CreatePrintTemplateRequest) GetTemplate() *PrintTemplate {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+type UpdatePrintTemplateRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	GarageId   string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	TemplateId string                 `protobuf:"bytes,2,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	// Replaces the name and the draft; the document type and paper size stay.
+	Template      *PrintTemplate `protobuf:"bytes,3,opt,name=template,proto3" json:"template,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdatePrintTemplateRequest) Reset() {
+	*x = UpdatePrintTemplateRequest{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdatePrintTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdatePrintTemplateRequest) ProtoMessage() {}
+
+func (x *UpdatePrintTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdatePrintTemplateRequest.ProtoReflect.Descriptor instead.
+func (*UpdatePrintTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *UpdatePrintTemplateRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *UpdatePrintTemplateRequest) GetTemplateId() string {
+	if x != nil {
+		return x.TemplateId
+	}
+	return ""
+}
+
+func (x *UpdatePrintTemplateRequest) GetTemplate() *PrintTemplate {
+	if x != nil {
+		return x.Template
+	}
+	return nil
+}
+
+type PublishPrintTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	TemplateId    string                 `protobuf:"bytes,2,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublishPrintTemplateRequest) Reset() {
+	*x = PublishPrintTemplateRequest{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublishPrintTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublishPrintTemplateRequest) ProtoMessage() {}
+
+func (x *PublishPrintTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublishPrintTemplateRequest.ProtoReflect.Descriptor instead.
+func (*PublishPrintTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *PublishPrintTemplateRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *PublishPrintTemplateRequest) GetTemplateId() string {
+	if x != nil {
+		return x.TemplateId
+	}
+	return ""
+}
+
+type ResetPrintTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	TemplateId    string                 `protobuf:"bytes,2,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResetPrintTemplateRequest) Reset() {
+	*x = ResetPrintTemplateRequest{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResetPrintTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResetPrintTemplateRequest) ProtoMessage() {}
+
+func (x *ResetPrintTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResetPrintTemplateRequest.ProtoReflect.Descriptor instead.
+func (*ResetPrintTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *ResetPrintTemplateRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *ResetPrintTemplateRequest) GetTemplateId() string {
+	if x != nil {
+		return x.TemplateId
+	}
+	return ""
+}
+
+type PreviewPrintTemplateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	DocumentType  DocumentType           `protobuf:"varint,2,opt,name=document_type,json=documentType,proto3,enum=vietgara.document.v1.DocumentType" json:"document_type,omitempty"`
+	PaperSize     PaperSize              `protobuf:"varint,3,opt,name=paper_size,json=paperSize,proto3,enum=vietgara.document.v1.PaperSize" json:"paper_size,omitempty"`
+	Layout        *PrintLayout           `protobuf:"bytes,4,opt,name=layout,proto3" json:"layout,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PreviewPrintTemplateRequest) Reset() {
+	*x = PreviewPrintTemplateRequest{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PreviewPrintTemplateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PreviewPrintTemplateRequest) ProtoMessage() {}
+
+func (x *PreviewPrintTemplateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PreviewPrintTemplateRequest.ProtoReflect.Descriptor instead.
+func (*PreviewPrintTemplateRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *PreviewPrintTemplateRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *PreviewPrintTemplateRequest) GetDocumentType() DocumentType {
+	if x != nil {
+		return x.DocumentType
+	}
+	return DocumentType_DOCUMENT_TYPE_UNSPECIFIED
+}
+
+func (x *PreviewPrintTemplateRequest) GetPaperSize() PaperSize {
+	if x != nil {
+		return x.PaperSize
+	}
+	return PaperSize_PAPER_SIZE_UNSPECIFIED
+}
+
+func (x *PreviewPrintTemplateRequest) GetLayout() *PrintLayout {
+	if x != nil {
+		return x.Layout
+	}
+	return nil
+}
+
+type GetDefaultPrintLayoutRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	DocumentType  DocumentType           `protobuf:"varint,2,opt,name=document_type,json=documentType,proto3,enum=vietgara.document.v1.DocumentType" json:"document_type,omitempty"`
+	PaperSize     PaperSize              `protobuf:"varint,3,opt,name=paper_size,json=paperSize,proto3,enum=vietgara.document.v1.PaperSize" json:"paper_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDefaultPrintLayoutRequest) Reset() {
+	*x = GetDefaultPrintLayoutRequest{}
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDefaultPrintLayoutRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDefaultPrintLayoutRequest) ProtoMessage() {}
+
+func (x *GetDefaultPrintLayoutRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_document_v1_document_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDefaultPrintLayoutRequest.ProtoReflect.Descriptor instead.
+func (*GetDefaultPrintLayoutRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_document_v1_document_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *GetDefaultPrintLayoutRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *GetDefaultPrintLayoutRequest) GetDocumentType() DocumentType {
+	if x != nil {
+		return x.DocumentType
+	}
+	return DocumentType_DOCUMENT_TYPE_UNSPECIFIED
+}
+
+func (x *GetDefaultPrintLayoutRequest) GetPaperSize() PaperSize {
+	if x != nil {
+		return x.PaperSize
+	}
+	return PaperSize_PAPER_SIZE_UNSPECIFIED
+}
+
 var File_vietgara_document_v1_document_proto protoreflect.FileDescriptor
 
 const file_vietgara_document_v1_document_proto_rawDesc = "" +
@@ -4239,7 +5115,69 @@ const file_vietgara_document_v1_document_proto_rawDesc = "" +
 	"\n" +
 	"agent_name\x18\x03 \x01(\tR\tagentName\x12\x1f\n" +
 	"\vgarage_name\x18\x04 \x01(\tR\n" +
-	"garageName*\xce\x02\n" +
+	"garageName\"\xc4\x01\n" +
+	"\n" +
+	"PrintBlock\x12=\n" +
+	"\x04type\x18\x01 \x01(\x0e2$.vietgara.document.v1.PrintBlockTypeB\x03\xe0A\x02R\x04type\x12\x12\n" +
+	"\x04text\x18\x02 \x01(\tR\x04text\x12\x1b\n" +
+	"\tshow_logo\x18\x03 \x01(\bR\bshowLogo\x12\x16\n" +
+	"\x06fields\x18\x04 \x03(\tR\x06fields\x12\x18\n" +
+	"\acolumns\x18\x05 \x03(\tR\acolumns\x12\x14\n" +
+	"\x05align\x18\x06 \x01(\tR\x05align\"o\n" +
+	"\x10PrintLayoutStyle\x12\x1b\n" +
+	"\tfont_size\x18\x01 \x01(\x05R\bfontSize\x12\x1b\n" +
+	"\tmargin_mm\x18\x02 \x01(\x05R\bmarginMm\x12!\n" +
+	"\faccent_color\x18\x03 \x01(\tR\vaccentColor\"\x85\x01\n" +
+	"\vPrintLayout\x12<\n" +
+	"\x05style\x18\x01 \x01(\v2&.vietgara.document.v1.PrintLayoutStyleR\x05style\x128\n" +
+	"\x06blocks\x18\x02 \x03(\v2 .vietgara.document.v1.PrintBlockR\x06blocks\"\xcb\x04\n" +
+	"\rPrintTemplate\x12\x13\n" +
+	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12L\n" +
+	"\rdocument_type\x18\x02 \x01(\x0e2\".vietgara.document.v1.DocumentTypeB\x03\xe0A\x02R\fdocumentType\x12C\n" +
+	"\n" +
+	"paper_size\x18\x03 \x01(\x0e2\x1f.vietgara.document.v1.PaperSizeB\x03\xe0A\x02R\tpaperSize\x12\x17\n" +
+	"\x04name\x18\x04 \x01(\tB\x03\xe0A\x02R\x04name\x12<\n" +
+	"\x05draft\x18\x05 \x01(\v2!.vietgara.document.v1.PrintLayoutB\x03\xe0A\x02R\x05draft\x120\n" +
+	"\x11published_version\x18\x06 \x01(\x05B\x03\xe0A\x03R\x10publishedVersion\x12B\n" +
+	"\fpublished_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\vpublishedAt\x12\x1b\n" +
+	"\x06active\x18\b \x01(\bB\x03\xe0A\x03R\x06active\x12(\n" +
+	"\rdraft_changed\x18\t \x01(\bB\x03\xe0A\x03R\fdraftChanged\x12>\n" +
+	"\n" +
+	"created_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tcreatedAt\x12>\n" +
+	"\n" +
+	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\"=\n" +
+	"\x19ListPrintTemplatesRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\"_\n" +
+	"\x1aListPrintTemplatesResponse\x12A\n" +
+	"\ttemplates\x18\x01 \x03(\v2#.vietgara.document.v1.PrintTemplateR\ttemplates\"\x84\x01\n" +
+	"\x1aCreatePrintTemplateRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12D\n" +
+	"\btemplate\x18\x02 \x01(\v2#.vietgara.document.v1.PrintTemplateB\x03\xe0A\x02R\btemplate\"\xaa\x01\n" +
+	"\x1aUpdatePrintTemplateRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12$\n" +
+	"\vtemplate_id\x18\x02 \x01(\tB\x03\xe0A\x02R\n" +
+	"templateId\x12D\n" +
+	"\btemplate\x18\x03 \x01(\v2#.vietgara.document.v1.PrintTemplateB\x03\xe0A\x02R\btemplate\"e\n" +
+	"\x1bPublishPrintTemplateRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12$\n" +
+	"\vtemplate_id\x18\x02 \x01(\tB\x03\xe0A\x02R\n" +
+	"templateId\"c\n" +
+	"\x19ResetPrintTemplateRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12$\n" +
+	"\vtemplate_id\x18\x02 \x01(\tB\x03\xe0A\x02R\n" +
+	"templateId\"\x92\x02\n" +
+	"\x1bPreviewPrintTemplateRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12L\n" +
+	"\rdocument_type\x18\x02 \x01(\x0e2\".vietgara.document.v1.DocumentTypeB\x03\xe0A\x02R\fdocumentType\x12C\n" +
+	"\n" +
+	"paper_size\x18\x03 \x01(\x0e2\x1f.vietgara.document.v1.PaperSizeB\x03\xe0A\x02R\tpaperSize\x12>\n" +
+	"\x06layout\x18\x04 \x01(\v2!.vietgara.document.v1.PrintLayoutB\x03\xe0A\x02R\x06layout\"\xd3\x01\n" +
+	"\x1cGetDefaultPrintLayoutRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12L\n" +
+	"\rdocument_type\x18\x02 \x01(\x0e2\".vietgara.document.v1.DocumentTypeB\x03\xe0A\x02R\fdocumentType\x12C\n" +
+	"\n" +
+	"paper_size\x18\x03 \x01(\x0e2\x1f.vietgara.document.v1.PaperSizeB\x03\xe0A\x02R\tpaperSize*\xce\x02\n" +
 	"\fDocumentType\x12\x1d\n" +
 	"\x19DOCUMENT_TYPE_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13DOCUMENT_TYPE_QUOTE\x10\x01\x12\x1e\n" +
@@ -4269,7 +5207,21 @@ const file_vietgara_document_v1_document_proto_rawDesc = "" +
 	"\x15PRINT_JOB_STATUS_SENT\x10\x02\x12\x1c\n" +
 	"\x18PRINT_JOB_STATUS_PRINTED\x10\x03\x12\x1b\n" +
 	"\x17PRINT_JOB_STATUS_FAILED\x10\x04\x12\x1c\n" +
-	"\x18PRINT_JOB_STATUS_EXPIRED\x10\x052\xd76\n" +
+	"\x18PRINT_JOB_STATUS_EXPIRED\x10\x05*\xef\x02\n" +
+	"\x0ePrintBlockType\x12 \n" +
+	"\x1cPRINT_BLOCK_TYPE_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17PRINT_BLOCK_TYPE_HEADER\x10\x01\x12\x1a\n" +
+	"\x16PRINT_BLOCK_TYPE_TITLE\x10\x02\x12\x19\n" +
+	"\x15PRINT_BLOCK_TYPE_INFO\x10\x03\x12\x1a\n" +
+	"\x16PRINT_BLOCK_TYPE_ITEMS\x10\x04\x12\x1b\n" +
+	"\x17PRINT_BLOCK_TYPE_TOTALS\x10\x05\x12\x1b\n" +
+	"\x17PRINT_BLOCK_TYPE_AMOUNT\x10\x06\x12\x1a\n" +
+	"\x16PRINT_BLOCK_TYPE_NOTES\x10\a\x12\x19\n" +
+	"\x15PRINT_BLOCK_TYPE_TEXT\x10\b\x12\x1f\n" +
+	"\x1bPRINT_BLOCK_TYPE_SIGNATURES\x10\t\x12\x1c\n" +
+	"\x18PRINT_BLOCK_TYPE_DIVIDER\x10\n" +
+	"\x12\x1b\n" +
+	"\x17PRINT_BLOCK_TYPE_SPACER\x10\v2\xb2@\n" +
 	"\x0fDocumentService\x12\x8e\x01\n" +
 	"\x0eExportQuotePdf\x12+.vietgara.document.v1.ExportQuotePdfRequest\x1a\x14.google.api.HttpBody\"9\x82\xd3\xe4\x93\x023\x121/api/v1/garages/{garage_id}/quotes/{quote_id}/pdf\x12\xa8\x01\n" +
 	"\x14ExportRepairOrderPdf\x121.vietgara.document.v1.ExportRepairOrderPdfRequest\x1a\x14.google.api.HttpBody\"G\x82\xd3\xe4\x93\x02A\x12?/api/v1/garages/{garage_id}/repair-orders/{repair_order_id}/pdf\x12\xb8\x01\n" +
@@ -4310,7 +5262,14 @@ const file_vietgara_document_v1_document_proto_rawDesc = "" +
 	"\x1aIssuePrintAgentPairingCode\x127.vietgara.document.v1.IssuePrintAgentPairingCodeRequest\x1a..vietgara.document.v1.CreatePrintAgentResponse\"H\x82\xd3\xe4\x93\x02B\"@/api/v1/garages/{garage_id}/print-agents/{agent_id}/pairing-code\x12\xae\x01\n" +
 	"\x10DeletePrintAgent\x12-.vietgara.document.v1.DeletePrintAgentRequest\x1a..vietgara.document.v1.DeletePrintAgentResponse\";\x82\xd3\xe4\x93\x025*3/api/v1/garages/{garage_id}/print-agents/{agent_id}\x12\x90\x01\n" +
 	"\x0eCreatePrintJob\x12+.vietgara.document.v1.CreatePrintJobRequest\x1a\x1e.vietgara.document.v1.PrintJob\"1\x82\xd3\xe4\x93\x02+:\x01*\"&/api/v1/garages/{garage_id}/print-jobs\x12\x90\x01\n" +
-	"\vGetPrintJob\x12(.vietgara.document.v1.GetPrintJobRequest\x1a\x1e.vietgara.document.v1.PrintJob\"7\x82\xd3\xe4\x93\x021\x12//api/v1/garages/{garage_id}/print-jobs/{job_id}2\xae\x01\n" +
+	"\vGetPrintJob\x12(.vietgara.document.v1.GetPrintJobRequest\x1a\x1e.vietgara.document.v1.PrintJob\"7\x82\xd3\xe4\x93\x021\x12//api/v1/garages/{garage_id}/print-jobs/{job_id}\x12\xac\x01\n" +
+	"\x12ListPrintTemplates\x12/.vietgara.document.v1.ListPrintTemplatesRequest\x1a0.vietgara.document.v1.ListPrintTemplatesResponse\"3\x82\xd3\xe4\x93\x02-\x12+/api/v1/garages/{garage_id}/print-templates\x12\xab\x01\n" +
+	"\x13CreatePrintTemplate\x120.vietgara.document.v1.CreatePrintTemplateRequest\x1a#.vietgara.document.v1.PrintTemplate\"=\x82\xd3\xe4\x93\x027:\btemplate\"+/api/v1/garages/{garage_id}/print-templates\x12\xb9\x01\n" +
+	"\x13UpdatePrintTemplate\x120.vietgara.document.v1.UpdatePrintTemplateRequest\x1a#.vietgara.document.v1.PrintTemplate\"K\x82\xd3\xe4\x93\x02E:\btemplate\x1a9/api/v1/garages/{garage_id}/print-templates/{template_id}\x12\xb9\x01\n" +
+	"\x14PublishPrintTemplate\x121.vietgara.document.v1.PublishPrintTemplateRequest\x1a#.vietgara.document.v1.PrintTemplate\"I\x82\xd3\xe4\x93\x02C\"A/api/v1/garages/{garage_id}/print-templates/{template_id}:publish\x12\xb3\x01\n" +
+	"\x12ResetPrintTemplate\x12/.vietgara.document.v1.ResetPrintTemplateRequest\x1a#.vietgara.document.v1.PrintTemplate\"G\x82\xd3\xe4\x93\x02A\"?/api/v1/garages/{garage_id}/print-templates/{template_id}:reset\x12\x9f\x01\n" +
+	"\x14PreviewPrintTemplate\x121.vietgara.document.v1.PreviewPrintTemplateRequest\x1a\x14.google.api.HttpBody\">\x82\xd3\xe4\x93\x028:\x01*\"3/api/v1/garages/{garage_id}/print-templates:preview\x12\xab\x01\n" +
+	"\x15GetDefaultPrintLayout\x122.vietgara.document.v1.GetDefaultPrintLayoutRequest\x1a!.vietgara.document.v1.PrintLayout\";\x82\xd3\xe4\x93\x025\x123/api/v1/garages/{garage_id}/print-templates:default2\xae\x01\n" +
 	"\x11PrintAgentService\x12\x98\x01\n" +
 	"\x0ePairPrintAgent\x12+.vietgara.document.v1.PairPrintAgentRequest\x1a,.vietgara.document.v1.PairPrintAgentResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /api/v1/public/print-agents:pairBNZLgithub.com/viettechno/vietgara-proto/apis-go/vietgara/document/v1;documentv1b\x06proto3"
 
@@ -4326,205 +5285,249 @@ func file_vietgara_document_v1_document_proto_rawDescGZIP() []byte {
 	return file_vietgara_document_v1_document_proto_rawDescData
 }
 
-var file_vietgara_document_v1_document_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_vietgara_document_v1_document_proto_msgTypes = make([]protoimpl.MessageInfo, 57)
+var file_vietgara_document_v1_document_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_vietgara_document_v1_document_proto_msgTypes = make([]protoimpl.MessageInfo, 69)
 var file_vietgara_document_v1_document_proto_goTypes = []any{
 	(DocumentType)(0),                                  // 0: vietgara.document.v1.DocumentType
 	(PaperSize)(0),                                     // 1: vietgara.document.v1.PaperSize
 	(PrinterProtocol)(0),                               // 2: vietgara.document.v1.PrinterProtocol
 	(PrintJobStatus)(0),                                // 3: vietgara.document.v1.PrintJobStatus
-	(*ExportQuotePdfRequest)(nil),                      // 4: vietgara.document.v1.ExportQuotePdfRequest
-	(*ExportRepairOrderPdfRequest)(nil),                // 5: vietgara.document.v1.ExportRepairOrderPdfRequest
-	(*ExportSettlementReceiptPdfRequest)(nil),          // 6: vietgara.document.v1.ExportSettlementReceiptPdfRequest
-	(*ExportPaymentVoucherPdfRequest)(nil),             // 7: vietgara.document.v1.ExportPaymentVoucherPdfRequest
-	(*ExportStockMovementsExcelRequest)(nil),           // 8: vietgara.document.v1.ExportStockMovementsExcelRequest
-	(*ExportRevenueExcelRequest)(nil),                  // 9: vietgara.document.v1.ExportRevenueExcelRequest
-	(*ExportGoodsReceiptPdfRequest)(nil),               // 10: vietgara.document.v1.ExportGoodsReceiptPdfRequest
-	(*ExportStockIssuePdfRequest)(nil),                 // 11: vietgara.document.v1.ExportStockIssuePdfRequest
-	(*ExportStockCountExcelRequest)(nil),               // 12: vietgara.document.v1.ExportStockCountExcelRequest
-	(*ExportPurchasesExcelRequest)(nil),                // 13: vietgara.document.v1.ExportPurchasesExcelRequest
-	(*ExportStockValuationExcelRequest)(nil),           // 14: vietgara.document.v1.ExportStockValuationExcelRequest
-	(*ExportPaymentOutVoucherPdfRequest)(nil),          // 15: vietgara.document.v1.ExportPaymentOutVoucherPdfRequest
-	(*ExportPurchaseOrderPdfRequest)(nil),              // 16: vietgara.document.v1.ExportPurchaseOrderPdfRequest
-	(*PrintPaymentOutVoucherPdfRequest)(nil),           // 17: vietgara.document.v1.PrintPaymentOutVoucherPdfRequest
-	(*PrintPurchaseOrderPdfRequest)(nil),               // 18: vietgara.document.v1.PrintPurchaseOrderPdfRequest
-	(*ExportReceivablesExcelRequest)(nil),              // 19: vietgara.document.v1.ExportReceivablesExcelRequest
-	(*ExportReceivableReconciliationExcelRequest)(nil), // 20: vietgara.document.v1.ExportReceivableReconciliationExcelRequest
-	(*ExportSupplierPayablesExcelRequest)(nil),         // 21: vietgara.document.v1.ExportSupplierPayablesExcelRequest
-	(*PrintSetting)(nil),                               // 22: vietgara.document.v1.PrintSetting
-	(*GetPrintSettingsRequest)(nil),                    // 23: vietgara.document.v1.GetPrintSettingsRequest
-	(*GetPrintSettingsResponse)(nil),                   // 24: vietgara.document.v1.GetPrintSettingsResponse
-	(*UpdatePrintSettingRequest)(nil),                  // 25: vietgara.document.v1.UpdatePrintSettingRequest
-	(*PrintQuotePdfRequest)(nil),                       // 26: vietgara.document.v1.PrintQuotePdfRequest
-	(*PrintRepairOrderPdfRequest)(nil),                 // 27: vietgara.document.v1.PrintRepairOrderPdfRequest
-	(*PrintSettlementReceiptPdfRequest)(nil),           // 28: vietgara.document.v1.PrintSettlementReceiptPdfRequest
-	(*PrintPaymentVoucherPdfRequest)(nil),              // 29: vietgara.document.v1.PrintPaymentVoucherPdfRequest
-	(*PrintGoodsReceiptPdfRequest)(nil),                // 30: vietgara.document.v1.PrintGoodsReceiptPdfRequest
-	(*PrintStockIssuePdfRequest)(nil),                  // 31: vietgara.document.v1.PrintStockIssuePdfRequest
-	(*Printer)(nil),                                    // 32: vietgara.document.v1.Printer
-	(*ListPrintersRequest)(nil),                        // 33: vietgara.document.v1.ListPrintersRequest
-	(*ListPrintersResponse)(nil),                       // 34: vietgara.document.v1.ListPrintersResponse
-	(*CreatePrinterRequest)(nil),                       // 35: vietgara.document.v1.CreatePrinterRequest
-	(*UpdatePrinterRequest)(nil),                       // 36: vietgara.document.v1.UpdatePrinterRequest
-	(*DeletePrinterRequest)(nil),                       // 37: vietgara.document.v1.DeletePrinterRequest
-	(*DeletePrinterResponse)(nil),                      // 38: vietgara.document.v1.DeletePrinterResponse
-	(*PrintPrinterTestPageRequest)(nil),                // 39: vietgara.document.v1.PrintPrinterTestPageRequest
-	(*PrintQuoteEscPosRequest)(nil),                    // 40: vietgara.document.v1.PrintQuoteEscPosRequest
-	(*PrintPaymentVoucherEscPosRequest)(nil),           // 41: vietgara.document.v1.PrintPaymentVoucherEscPosRequest
-	(*PartLabelCopies)(nil),                            // 42: vietgara.document.v1.PartLabelCopies
-	(*PrintPartLabelsRequest)(nil),                     // 43: vietgara.document.v1.PrintPartLabelsRequest
-	(*PrintAgent)(nil),                                 // 44: vietgara.document.v1.PrintAgent
-	(*PrintAgentPrinter)(nil),                          // 45: vietgara.document.v1.PrintAgentPrinter
-	(*ListPrintAgentsRequest)(nil),                     // 46: vietgara.document.v1.ListPrintAgentsRequest
-	(*ListPrintAgentsResponse)(nil),                    // 47: vietgara.document.v1.ListPrintAgentsResponse
-	(*CreatePrintAgentRequest)(nil),                    // 48: vietgara.document.v1.CreatePrintAgentRequest
-	(*CreatePrintAgentResponse)(nil),                   // 49: vietgara.document.v1.CreatePrintAgentResponse
-	(*IssuePrintAgentPairingCodeRequest)(nil),          // 50: vietgara.document.v1.IssuePrintAgentPairingCodeRequest
-	(*DeletePrintAgentRequest)(nil),                    // 51: vietgara.document.v1.DeletePrintAgentRequest
-	(*DeletePrintAgentResponse)(nil),                   // 52: vietgara.document.v1.DeletePrintAgentResponse
-	(*PrintJob)(nil),                                   // 53: vietgara.document.v1.PrintJob
-	(*PrintJobPaymentVoucher)(nil),                     // 54: vietgara.document.v1.PrintJobPaymentVoucher
-	(*PrintJobPartLabels)(nil),                         // 55: vietgara.document.v1.PrintJobPartLabels
-	(*PrintJobTestPage)(nil),                           // 56: vietgara.document.v1.PrintJobTestPage
-	(*CreatePrintJobRequest)(nil),                      // 57: vietgara.document.v1.CreatePrintJobRequest
-	(*GetPrintJobRequest)(nil),                         // 58: vietgara.document.v1.GetPrintJobRequest
-	(*PairPrintAgentRequest)(nil),                      // 59: vietgara.document.v1.PairPrintAgentRequest
-	(*PairPrintAgentResponse)(nil),                     // 60: vietgara.document.v1.PairPrintAgentResponse
-	(v1.RevenuePeriod)(0),                              // 61: vietgara.reporting.v1.RevenuePeriod
-	(*timestamppb.Timestamp)(nil),                      // 62: google.protobuf.Timestamp
-	(*httpbody.HttpBody)(nil),                          // 63: google.api.HttpBody
+	(PrintBlockType)(0),                                // 4: vietgara.document.v1.PrintBlockType
+	(*ExportQuotePdfRequest)(nil),                      // 5: vietgara.document.v1.ExportQuotePdfRequest
+	(*ExportRepairOrderPdfRequest)(nil),                // 6: vietgara.document.v1.ExportRepairOrderPdfRequest
+	(*ExportSettlementReceiptPdfRequest)(nil),          // 7: vietgara.document.v1.ExportSettlementReceiptPdfRequest
+	(*ExportPaymentVoucherPdfRequest)(nil),             // 8: vietgara.document.v1.ExportPaymentVoucherPdfRequest
+	(*ExportStockMovementsExcelRequest)(nil),           // 9: vietgara.document.v1.ExportStockMovementsExcelRequest
+	(*ExportRevenueExcelRequest)(nil),                  // 10: vietgara.document.v1.ExportRevenueExcelRequest
+	(*ExportGoodsReceiptPdfRequest)(nil),               // 11: vietgara.document.v1.ExportGoodsReceiptPdfRequest
+	(*ExportStockIssuePdfRequest)(nil),                 // 12: vietgara.document.v1.ExportStockIssuePdfRequest
+	(*ExportStockCountExcelRequest)(nil),               // 13: vietgara.document.v1.ExportStockCountExcelRequest
+	(*ExportPurchasesExcelRequest)(nil),                // 14: vietgara.document.v1.ExportPurchasesExcelRequest
+	(*ExportStockValuationExcelRequest)(nil),           // 15: vietgara.document.v1.ExportStockValuationExcelRequest
+	(*ExportPaymentOutVoucherPdfRequest)(nil),          // 16: vietgara.document.v1.ExportPaymentOutVoucherPdfRequest
+	(*ExportPurchaseOrderPdfRequest)(nil),              // 17: vietgara.document.v1.ExportPurchaseOrderPdfRequest
+	(*PrintPaymentOutVoucherPdfRequest)(nil),           // 18: vietgara.document.v1.PrintPaymentOutVoucherPdfRequest
+	(*PrintPurchaseOrderPdfRequest)(nil),               // 19: vietgara.document.v1.PrintPurchaseOrderPdfRequest
+	(*ExportReceivablesExcelRequest)(nil),              // 20: vietgara.document.v1.ExportReceivablesExcelRequest
+	(*ExportReceivableReconciliationExcelRequest)(nil), // 21: vietgara.document.v1.ExportReceivableReconciliationExcelRequest
+	(*ExportSupplierPayablesExcelRequest)(nil),         // 22: vietgara.document.v1.ExportSupplierPayablesExcelRequest
+	(*PrintSetting)(nil),                               // 23: vietgara.document.v1.PrintSetting
+	(*GetPrintSettingsRequest)(nil),                    // 24: vietgara.document.v1.GetPrintSettingsRequest
+	(*GetPrintSettingsResponse)(nil),                   // 25: vietgara.document.v1.GetPrintSettingsResponse
+	(*UpdatePrintSettingRequest)(nil),                  // 26: vietgara.document.v1.UpdatePrintSettingRequest
+	(*PrintQuotePdfRequest)(nil),                       // 27: vietgara.document.v1.PrintQuotePdfRequest
+	(*PrintRepairOrderPdfRequest)(nil),                 // 28: vietgara.document.v1.PrintRepairOrderPdfRequest
+	(*PrintSettlementReceiptPdfRequest)(nil),           // 29: vietgara.document.v1.PrintSettlementReceiptPdfRequest
+	(*PrintPaymentVoucherPdfRequest)(nil),              // 30: vietgara.document.v1.PrintPaymentVoucherPdfRequest
+	(*PrintGoodsReceiptPdfRequest)(nil),                // 31: vietgara.document.v1.PrintGoodsReceiptPdfRequest
+	(*PrintStockIssuePdfRequest)(nil),                  // 32: vietgara.document.v1.PrintStockIssuePdfRequest
+	(*Printer)(nil),                                    // 33: vietgara.document.v1.Printer
+	(*ListPrintersRequest)(nil),                        // 34: vietgara.document.v1.ListPrintersRequest
+	(*ListPrintersResponse)(nil),                       // 35: vietgara.document.v1.ListPrintersResponse
+	(*CreatePrinterRequest)(nil),                       // 36: vietgara.document.v1.CreatePrinterRequest
+	(*UpdatePrinterRequest)(nil),                       // 37: vietgara.document.v1.UpdatePrinterRequest
+	(*DeletePrinterRequest)(nil),                       // 38: vietgara.document.v1.DeletePrinterRequest
+	(*DeletePrinterResponse)(nil),                      // 39: vietgara.document.v1.DeletePrinterResponse
+	(*PrintPrinterTestPageRequest)(nil),                // 40: vietgara.document.v1.PrintPrinterTestPageRequest
+	(*PrintQuoteEscPosRequest)(nil),                    // 41: vietgara.document.v1.PrintQuoteEscPosRequest
+	(*PrintPaymentVoucherEscPosRequest)(nil),           // 42: vietgara.document.v1.PrintPaymentVoucherEscPosRequest
+	(*PartLabelCopies)(nil),                            // 43: vietgara.document.v1.PartLabelCopies
+	(*PrintPartLabelsRequest)(nil),                     // 44: vietgara.document.v1.PrintPartLabelsRequest
+	(*PrintAgent)(nil),                                 // 45: vietgara.document.v1.PrintAgent
+	(*PrintAgentPrinter)(nil),                          // 46: vietgara.document.v1.PrintAgentPrinter
+	(*ListPrintAgentsRequest)(nil),                     // 47: vietgara.document.v1.ListPrintAgentsRequest
+	(*ListPrintAgentsResponse)(nil),                    // 48: vietgara.document.v1.ListPrintAgentsResponse
+	(*CreatePrintAgentRequest)(nil),                    // 49: vietgara.document.v1.CreatePrintAgentRequest
+	(*CreatePrintAgentResponse)(nil),                   // 50: vietgara.document.v1.CreatePrintAgentResponse
+	(*IssuePrintAgentPairingCodeRequest)(nil),          // 51: vietgara.document.v1.IssuePrintAgentPairingCodeRequest
+	(*DeletePrintAgentRequest)(nil),                    // 52: vietgara.document.v1.DeletePrintAgentRequest
+	(*DeletePrintAgentResponse)(nil),                   // 53: vietgara.document.v1.DeletePrintAgentResponse
+	(*PrintJob)(nil),                                   // 54: vietgara.document.v1.PrintJob
+	(*PrintJobPaymentVoucher)(nil),                     // 55: vietgara.document.v1.PrintJobPaymentVoucher
+	(*PrintJobPartLabels)(nil),                         // 56: vietgara.document.v1.PrintJobPartLabels
+	(*PrintJobTestPage)(nil),                           // 57: vietgara.document.v1.PrintJobTestPage
+	(*CreatePrintJobRequest)(nil),                      // 58: vietgara.document.v1.CreatePrintJobRequest
+	(*GetPrintJobRequest)(nil),                         // 59: vietgara.document.v1.GetPrintJobRequest
+	(*PairPrintAgentRequest)(nil),                      // 60: vietgara.document.v1.PairPrintAgentRequest
+	(*PairPrintAgentResponse)(nil),                     // 61: vietgara.document.v1.PairPrintAgentResponse
+	(*PrintBlock)(nil),                                 // 62: vietgara.document.v1.PrintBlock
+	(*PrintLayoutStyle)(nil),                           // 63: vietgara.document.v1.PrintLayoutStyle
+	(*PrintLayout)(nil),                                // 64: vietgara.document.v1.PrintLayout
+	(*PrintTemplate)(nil),                              // 65: vietgara.document.v1.PrintTemplate
+	(*ListPrintTemplatesRequest)(nil),                  // 66: vietgara.document.v1.ListPrintTemplatesRequest
+	(*ListPrintTemplatesResponse)(nil),                 // 67: vietgara.document.v1.ListPrintTemplatesResponse
+	(*CreatePrintTemplateRequest)(nil),                 // 68: vietgara.document.v1.CreatePrintTemplateRequest
+	(*UpdatePrintTemplateRequest)(nil),                 // 69: vietgara.document.v1.UpdatePrintTemplateRequest
+	(*PublishPrintTemplateRequest)(nil),                // 70: vietgara.document.v1.PublishPrintTemplateRequest
+	(*ResetPrintTemplateRequest)(nil),                  // 71: vietgara.document.v1.ResetPrintTemplateRequest
+	(*PreviewPrintTemplateRequest)(nil),                // 72: vietgara.document.v1.PreviewPrintTemplateRequest
+	(*GetDefaultPrintLayoutRequest)(nil),               // 73: vietgara.document.v1.GetDefaultPrintLayoutRequest
+	(v1.RevenuePeriod)(0),                              // 74: vietgara.reporting.v1.RevenuePeriod
+	(*timestamppb.Timestamp)(nil),                      // 75: google.protobuf.Timestamp
+	(*httpbody.HttpBody)(nil),                          // 76: google.api.HttpBody
 }
 var file_vietgara_document_v1_document_proto_depIdxs = []int32{
-	61, // 0: vietgara.document.v1.ExportRevenueExcelRequest.period:type_name -> vietgara.reporting.v1.RevenuePeriod
-	1,  // 1: vietgara.document.v1.PrintPaymentOutVoucherPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 2: vietgara.document.v1.PrintPurchaseOrderPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	0,  // 3: vietgara.document.v1.PrintSetting.document_type:type_name -> vietgara.document.v1.DocumentType
-	1,  // 4: vietgara.document.v1.PrintSetting.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 5: vietgara.document.v1.PrintSetting.available_paper_sizes:type_name -> vietgara.document.v1.PaperSize
-	22, // 6: vietgara.document.v1.GetPrintSettingsResponse.settings:type_name -> vietgara.document.v1.PrintSetting
-	0,  // 7: vietgara.document.v1.UpdatePrintSettingRequest.document_type:type_name -> vietgara.document.v1.DocumentType
-	1,  // 8: vietgara.document.v1.UpdatePrintSettingRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 9: vietgara.document.v1.PrintQuotePdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 10: vietgara.document.v1.PrintRepairOrderPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 11: vietgara.document.v1.PrintSettlementReceiptPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 12: vietgara.document.v1.PrintPaymentVoucherPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 13: vietgara.document.v1.PrintGoodsReceiptPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 14: vietgara.document.v1.PrintStockIssuePdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	2,  // 15: vietgara.document.v1.Printer.protocol:type_name -> vietgara.document.v1.PrinterProtocol
-	1,  // 16: vietgara.document.v1.Printer.paper_size:type_name -> vietgara.document.v1.PaperSize
-	0,  // 17: vietgara.document.v1.Printer.document_types:type_name -> vietgara.document.v1.DocumentType
-	62, // 18: vietgara.document.v1.Printer.created_at:type_name -> google.protobuf.Timestamp
-	62, // 19: vietgara.document.v1.Printer.updated_at:type_name -> google.protobuf.Timestamp
-	32, // 20: vietgara.document.v1.ListPrintersResponse.printers:type_name -> vietgara.document.v1.Printer
-	32, // 21: vietgara.document.v1.CreatePrinterRequest.printer:type_name -> vietgara.document.v1.Printer
-	32, // 22: vietgara.document.v1.UpdatePrinterRequest.printer:type_name -> vietgara.document.v1.Printer
-	1,  // 23: vietgara.document.v1.PrintQuoteEscPosRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 24: vietgara.document.v1.PrintPaymentVoucherEscPosRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	1,  // 25: vietgara.document.v1.PrintPartLabelsRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
-	42, // 26: vietgara.document.v1.PrintPartLabelsRequest.parts:type_name -> vietgara.document.v1.PartLabelCopies
-	62, // 27: vietgara.document.v1.PrintAgent.pairing_expires_at:type_name -> google.protobuf.Timestamp
-	62, // 28: vietgara.document.v1.PrintAgent.last_seen_at:type_name -> google.protobuf.Timestamp
-	45, // 29: vietgara.document.v1.PrintAgent.printers:type_name -> vietgara.document.v1.PrintAgentPrinter
-	62, // 30: vietgara.document.v1.PrintAgent.created_at:type_name -> google.protobuf.Timestamp
-	62, // 31: vietgara.document.v1.PrintAgent.updated_at:type_name -> google.protobuf.Timestamp
-	44, // 32: vietgara.document.v1.ListPrintAgentsResponse.agents:type_name -> vietgara.document.v1.PrintAgent
-	44, // 33: vietgara.document.v1.CreatePrintAgentRequest.agent:type_name -> vietgara.document.v1.PrintAgent
-	44, // 34: vietgara.document.v1.CreatePrintAgentResponse.agent:type_name -> vietgara.document.v1.PrintAgent
-	0,  // 35: vietgara.document.v1.PrintJob.document_type:type_name -> vietgara.document.v1.DocumentType
-	3,  // 36: vietgara.document.v1.PrintJob.status:type_name -> vietgara.document.v1.PrintJobStatus
-	62, // 37: vietgara.document.v1.PrintJob.created_at:type_name -> google.protobuf.Timestamp
-	62, // 38: vietgara.document.v1.PrintJob.updated_at:type_name -> google.protobuf.Timestamp
-	42, // 39: vietgara.document.v1.PrintJobPartLabels.parts:type_name -> vietgara.document.v1.PartLabelCopies
-	54, // 40: vietgara.document.v1.CreatePrintJobRequest.payment_voucher:type_name -> vietgara.document.v1.PrintJobPaymentVoucher
-	55, // 41: vietgara.document.v1.CreatePrintJobRequest.part_labels:type_name -> vietgara.document.v1.PrintJobPartLabels
-	56, // 42: vietgara.document.v1.CreatePrintJobRequest.test_page:type_name -> vietgara.document.v1.PrintJobTestPage
-	4,  // 43: vietgara.document.v1.DocumentService.ExportQuotePdf:input_type -> vietgara.document.v1.ExportQuotePdfRequest
-	5,  // 44: vietgara.document.v1.DocumentService.ExportRepairOrderPdf:input_type -> vietgara.document.v1.ExportRepairOrderPdfRequest
-	6,  // 45: vietgara.document.v1.DocumentService.ExportSettlementReceiptPdf:input_type -> vietgara.document.v1.ExportSettlementReceiptPdfRequest
-	7,  // 46: vietgara.document.v1.DocumentService.ExportPaymentVoucherPdf:input_type -> vietgara.document.v1.ExportPaymentVoucherPdfRequest
-	8,  // 47: vietgara.document.v1.DocumentService.ExportStockMovementsExcel:input_type -> vietgara.document.v1.ExportStockMovementsExcelRequest
-	9,  // 48: vietgara.document.v1.DocumentService.ExportRevenueExcel:input_type -> vietgara.document.v1.ExportRevenueExcelRequest
-	10, // 49: vietgara.document.v1.DocumentService.ExportGoodsReceiptPdf:input_type -> vietgara.document.v1.ExportGoodsReceiptPdfRequest
-	11, // 50: vietgara.document.v1.DocumentService.ExportStockIssuePdf:input_type -> vietgara.document.v1.ExportStockIssuePdfRequest
-	12, // 51: vietgara.document.v1.DocumentService.ExportStockCountExcel:input_type -> vietgara.document.v1.ExportStockCountExcelRequest
-	13, // 52: vietgara.document.v1.DocumentService.ExportPurchasesExcel:input_type -> vietgara.document.v1.ExportPurchasesExcelRequest
-	14, // 53: vietgara.document.v1.DocumentService.ExportStockValuationExcel:input_type -> vietgara.document.v1.ExportStockValuationExcelRequest
-	23, // 54: vietgara.document.v1.DocumentService.GetPrintSettings:input_type -> vietgara.document.v1.GetPrintSettingsRequest
-	25, // 55: vietgara.document.v1.DocumentService.UpdatePrintSetting:input_type -> vietgara.document.v1.UpdatePrintSettingRequest
-	26, // 56: vietgara.document.v1.DocumentService.PrintQuotePdf:input_type -> vietgara.document.v1.PrintQuotePdfRequest
-	27, // 57: vietgara.document.v1.DocumentService.PrintRepairOrderPdf:input_type -> vietgara.document.v1.PrintRepairOrderPdfRequest
-	28, // 58: vietgara.document.v1.DocumentService.PrintSettlementReceiptPdf:input_type -> vietgara.document.v1.PrintSettlementReceiptPdfRequest
-	29, // 59: vietgara.document.v1.DocumentService.PrintPaymentVoucherPdf:input_type -> vietgara.document.v1.PrintPaymentVoucherPdfRequest
-	30, // 60: vietgara.document.v1.DocumentService.PrintGoodsReceiptPdf:input_type -> vietgara.document.v1.PrintGoodsReceiptPdfRequest
-	31, // 61: vietgara.document.v1.DocumentService.PrintStockIssuePdf:input_type -> vietgara.document.v1.PrintStockIssuePdfRequest
-	15, // 62: vietgara.document.v1.DocumentService.ExportPaymentOutVoucherPdf:input_type -> vietgara.document.v1.ExportPaymentOutVoucherPdfRequest
-	17, // 63: vietgara.document.v1.DocumentService.PrintPaymentOutVoucherPdf:input_type -> vietgara.document.v1.PrintPaymentOutVoucherPdfRequest
-	16, // 64: vietgara.document.v1.DocumentService.ExportPurchaseOrderPdf:input_type -> vietgara.document.v1.ExportPurchaseOrderPdfRequest
-	18, // 65: vietgara.document.v1.DocumentService.PrintPurchaseOrderPdf:input_type -> vietgara.document.v1.PrintPurchaseOrderPdfRequest
-	19, // 66: vietgara.document.v1.DocumentService.ExportReceivablesExcel:input_type -> vietgara.document.v1.ExportReceivablesExcelRequest
-	20, // 67: vietgara.document.v1.DocumentService.ExportReceivableReconciliationExcel:input_type -> vietgara.document.v1.ExportReceivableReconciliationExcelRequest
-	21, // 68: vietgara.document.v1.DocumentService.ExportSupplierPayablesExcel:input_type -> vietgara.document.v1.ExportSupplierPayablesExcelRequest
-	33, // 69: vietgara.document.v1.DocumentService.ListPrinters:input_type -> vietgara.document.v1.ListPrintersRequest
-	35, // 70: vietgara.document.v1.DocumentService.CreatePrinter:input_type -> vietgara.document.v1.CreatePrinterRequest
-	36, // 71: vietgara.document.v1.DocumentService.UpdatePrinter:input_type -> vietgara.document.v1.UpdatePrinterRequest
-	37, // 72: vietgara.document.v1.DocumentService.DeletePrinter:input_type -> vietgara.document.v1.DeletePrinterRequest
-	39, // 73: vietgara.document.v1.DocumentService.PrintPrinterTestPage:input_type -> vietgara.document.v1.PrintPrinterTestPageRequest
-	40, // 74: vietgara.document.v1.DocumentService.PrintQuoteEscPos:input_type -> vietgara.document.v1.PrintQuoteEscPosRequest
-	41, // 75: vietgara.document.v1.DocumentService.PrintPaymentVoucherEscPos:input_type -> vietgara.document.v1.PrintPaymentVoucherEscPosRequest
-	43, // 76: vietgara.document.v1.DocumentService.PrintPartLabels:input_type -> vietgara.document.v1.PrintPartLabelsRequest
-	46, // 77: vietgara.document.v1.DocumentService.ListPrintAgents:input_type -> vietgara.document.v1.ListPrintAgentsRequest
-	48, // 78: vietgara.document.v1.DocumentService.CreatePrintAgent:input_type -> vietgara.document.v1.CreatePrintAgentRequest
-	50, // 79: vietgara.document.v1.DocumentService.IssuePrintAgentPairingCode:input_type -> vietgara.document.v1.IssuePrintAgentPairingCodeRequest
-	51, // 80: vietgara.document.v1.DocumentService.DeletePrintAgent:input_type -> vietgara.document.v1.DeletePrintAgentRequest
-	57, // 81: vietgara.document.v1.DocumentService.CreatePrintJob:input_type -> vietgara.document.v1.CreatePrintJobRequest
-	58, // 82: vietgara.document.v1.DocumentService.GetPrintJob:input_type -> vietgara.document.v1.GetPrintJobRequest
-	59, // 83: vietgara.document.v1.PrintAgentService.PairPrintAgent:input_type -> vietgara.document.v1.PairPrintAgentRequest
-	63, // 84: vietgara.document.v1.DocumentService.ExportQuotePdf:output_type -> google.api.HttpBody
-	63, // 85: vietgara.document.v1.DocumentService.ExportRepairOrderPdf:output_type -> google.api.HttpBody
-	63, // 86: vietgara.document.v1.DocumentService.ExportSettlementReceiptPdf:output_type -> google.api.HttpBody
-	63, // 87: vietgara.document.v1.DocumentService.ExportPaymentVoucherPdf:output_type -> google.api.HttpBody
-	63, // 88: vietgara.document.v1.DocumentService.ExportStockMovementsExcel:output_type -> google.api.HttpBody
-	63, // 89: vietgara.document.v1.DocumentService.ExportRevenueExcel:output_type -> google.api.HttpBody
-	63, // 90: vietgara.document.v1.DocumentService.ExportGoodsReceiptPdf:output_type -> google.api.HttpBody
-	63, // 91: vietgara.document.v1.DocumentService.ExportStockIssuePdf:output_type -> google.api.HttpBody
-	63, // 92: vietgara.document.v1.DocumentService.ExportStockCountExcel:output_type -> google.api.HttpBody
-	63, // 93: vietgara.document.v1.DocumentService.ExportPurchasesExcel:output_type -> google.api.HttpBody
-	63, // 94: vietgara.document.v1.DocumentService.ExportStockValuationExcel:output_type -> google.api.HttpBody
-	24, // 95: vietgara.document.v1.DocumentService.GetPrintSettings:output_type -> vietgara.document.v1.GetPrintSettingsResponse
-	22, // 96: vietgara.document.v1.DocumentService.UpdatePrintSetting:output_type -> vietgara.document.v1.PrintSetting
-	63, // 97: vietgara.document.v1.DocumentService.PrintQuotePdf:output_type -> google.api.HttpBody
-	63, // 98: vietgara.document.v1.DocumentService.PrintRepairOrderPdf:output_type -> google.api.HttpBody
-	63, // 99: vietgara.document.v1.DocumentService.PrintSettlementReceiptPdf:output_type -> google.api.HttpBody
-	63, // 100: vietgara.document.v1.DocumentService.PrintPaymentVoucherPdf:output_type -> google.api.HttpBody
-	63, // 101: vietgara.document.v1.DocumentService.PrintGoodsReceiptPdf:output_type -> google.api.HttpBody
-	63, // 102: vietgara.document.v1.DocumentService.PrintStockIssuePdf:output_type -> google.api.HttpBody
-	63, // 103: vietgara.document.v1.DocumentService.ExportPaymentOutVoucherPdf:output_type -> google.api.HttpBody
-	63, // 104: vietgara.document.v1.DocumentService.PrintPaymentOutVoucherPdf:output_type -> google.api.HttpBody
-	63, // 105: vietgara.document.v1.DocumentService.ExportPurchaseOrderPdf:output_type -> google.api.HttpBody
-	63, // 106: vietgara.document.v1.DocumentService.PrintPurchaseOrderPdf:output_type -> google.api.HttpBody
-	63, // 107: vietgara.document.v1.DocumentService.ExportReceivablesExcel:output_type -> google.api.HttpBody
-	63, // 108: vietgara.document.v1.DocumentService.ExportReceivableReconciliationExcel:output_type -> google.api.HttpBody
-	63, // 109: vietgara.document.v1.DocumentService.ExportSupplierPayablesExcel:output_type -> google.api.HttpBody
-	34, // 110: vietgara.document.v1.DocumentService.ListPrinters:output_type -> vietgara.document.v1.ListPrintersResponse
-	32, // 111: vietgara.document.v1.DocumentService.CreatePrinter:output_type -> vietgara.document.v1.Printer
-	32, // 112: vietgara.document.v1.DocumentService.UpdatePrinter:output_type -> vietgara.document.v1.Printer
-	38, // 113: vietgara.document.v1.DocumentService.DeletePrinter:output_type -> vietgara.document.v1.DeletePrinterResponse
-	63, // 114: vietgara.document.v1.DocumentService.PrintPrinterTestPage:output_type -> google.api.HttpBody
-	63, // 115: vietgara.document.v1.DocumentService.PrintQuoteEscPos:output_type -> google.api.HttpBody
-	63, // 116: vietgara.document.v1.DocumentService.PrintPaymentVoucherEscPos:output_type -> google.api.HttpBody
-	63, // 117: vietgara.document.v1.DocumentService.PrintPartLabels:output_type -> google.api.HttpBody
-	47, // 118: vietgara.document.v1.DocumentService.ListPrintAgents:output_type -> vietgara.document.v1.ListPrintAgentsResponse
-	49, // 119: vietgara.document.v1.DocumentService.CreatePrintAgent:output_type -> vietgara.document.v1.CreatePrintAgentResponse
-	49, // 120: vietgara.document.v1.DocumentService.IssuePrintAgentPairingCode:output_type -> vietgara.document.v1.CreatePrintAgentResponse
-	52, // 121: vietgara.document.v1.DocumentService.DeletePrintAgent:output_type -> vietgara.document.v1.DeletePrintAgentResponse
-	53, // 122: vietgara.document.v1.DocumentService.CreatePrintJob:output_type -> vietgara.document.v1.PrintJob
-	53, // 123: vietgara.document.v1.DocumentService.GetPrintJob:output_type -> vietgara.document.v1.PrintJob
-	60, // 124: vietgara.document.v1.PrintAgentService.PairPrintAgent:output_type -> vietgara.document.v1.PairPrintAgentResponse
-	84, // [84:125] is the sub-list for method output_type
-	43, // [43:84] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	74,  // 0: vietgara.document.v1.ExportRevenueExcelRequest.period:type_name -> vietgara.reporting.v1.RevenuePeriod
+	1,   // 1: vietgara.document.v1.PrintPaymentOutVoucherPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 2: vietgara.document.v1.PrintPurchaseOrderPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	0,   // 3: vietgara.document.v1.PrintSetting.document_type:type_name -> vietgara.document.v1.DocumentType
+	1,   // 4: vietgara.document.v1.PrintSetting.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 5: vietgara.document.v1.PrintSetting.available_paper_sizes:type_name -> vietgara.document.v1.PaperSize
+	23,  // 6: vietgara.document.v1.GetPrintSettingsResponse.settings:type_name -> vietgara.document.v1.PrintSetting
+	0,   // 7: vietgara.document.v1.UpdatePrintSettingRequest.document_type:type_name -> vietgara.document.v1.DocumentType
+	1,   // 8: vietgara.document.v1.UpdatePrintSettingRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 9: vietgara.document.v1.PrintQuotePdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 10: vietgara.document.v1.PrintRepairOrderPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 11: vietgara.document.v1.PrintSettlementReceiptPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 12: vietgara.document.v1.PrintPaymentVoucherPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 13: vietgara.document.v1.PrintGoodsReceiptPdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 14: vietgara.document.v1.PrintStockIssuePdfRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	2,   // 15: vietgara.document.v1.Printer.protocol:type_name -> vietgara.document.v1.PrinterProtocol
+	1,   // 16: vietgara.document.v1.Printer.paper_size:type_name -> vietgara.document.v1.PaperSize
+	0,   // 17: vietgara.document.v1.Printer.document_types:type_name -> vietgara.document.v1.DocumentType
+	75,  // 18: vietgara.document.v1.Printer.created_at:type_name -> google.protobuf.Timestamp
+	75,  // 19: vietgara.document.v1.Printer.updated_at:type_name -> google.protobuf.Timestamp
+	33,  // 20: vietgara.document.v1.ListPrintersResponse.printers:type_name -> vietgara.document.v1.Printer
+	33,  // 21: vietgara.document.v1.CreatePrinterRequest.printer:type_name -> vietgara.document.v1.Printer
+	33,  // 22: vietgara.document.v1.UpdatePrinterRequest.printer:type_name -> vietgara.document.v1.Printer
+	1,   // 23: vietgara.document.v1.PrintQuoteEscPosRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 24: vietgara.document.v1.PrintPaymentVoucherEscPosRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	1,   // 25: vietgara.document.v1.PrintPartLabelsRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	43,  // 26: vietgara.document.v1.PrintPartLabelsRequest.parts:type_name -> vietgara.document.v1.PartLabelCopies
+	75,  // 27: vietgara.document.v1.PrintAgent.pairing_expires_at:type_name -> google.protobuf.Timestamp
+	75,  // 28: vietgara.document.v1.PrintAgent.last_seen_at:type_name -> google.protobuf.Timestamp
+	46,  // 29: vietgara.document.v1.PrintAgent.printers:type_name -> vietgara.document.v1.PrintAgentPrinter
+	75,  // 30: vietgara.document.v1.PrintAgent.created_at:type_name -> google.protobuf.Timestamp
+	75,  // 31: vietgara.document.v1.PrintAgent.updated_at:type_name -> google.protobuf.Timestamp
+	45,  // 32: vietgara.document.v1.ListPrintAgentsResponse.agents:type_name -> vietgara.document.v1.PrintAgent
+	45,  // 33: vietgara.document.v1.CreatePrintAgentRequest.agent:type_name -> vietgara.document.v1.PrintAgent
+	45,  // 34: vietgara.document.v1.CreatePrintAgentResponse.agent:type_name -> vietgara.document.v1.PrintAgent
+	0,   // 35: vietgara.document.v1.PrintJob.document_type:type_name -> vietgara.document.v1.DocumentType
+	3,   // 36: vietgara.document.v1.PrintJob.status:type_name -> vietgara.document.v1.PrintJobStatus
+	75,  // 37: vietgara.document.v1.PrintJob.created_at:type_name -> google.protobuf.Timestamp
+	75,  // 38: vietgara.document.v1.PrintJob.updated_at:type_name -> google.protobuf.Timestamp
+	43,  // 39: vietgara.document.v1.PrintJobPartLabels.parts:type_name -> vietgara.document.v1.PartLabelCopies
+	55,  // 40: vietgara.document.v1.CreatePrintJobRequest.payment_voucher:type_name -> vietgara.document.v1.PrintJobPaymentVoucher
+	56,  // 41: vietgara.document.v1.CreatePrintJobRequest.part_labels:type_name -> vietgara.document.v1.PrintJobPartLabels
+	57,  // 42: vietgara.document.v1.CreatePrintJobRequest.test_page:type_name -> vietgara.document.v1.PrintJobTestPage
+	4,   // 43: vietgara.document.v1.PrintBlock.type:type_name -> vietgara.document.v1.PrintBlockType
+	63,  // 44: vietgara.document.v1.PrintLayout.style:type_name -> vietgara.document.v1.PrintLayoutStyle
+	62,  // 45: vietgara.document.v1.PrintLayout.blocks:type_name -> vietgara.document.v1.PrintBlock
+	0,   // 46: vietgara.document.v1.PrintTemplate.document_type:type_name -> vietgara.document.v1.DocumentType
+	1,   // 47: vietgara.document.v1.PrintTemplate.paper_size:type_name -> vietgara.document.v1.PaperSize
+	64,  // 48: vietgara.document.v1.PrintTemplate.draft:type_name -> vietgara.document.v1.PrintLayout
+	75,  // 49: vietgara.document.v1.PrintTemplate.published_at:type_name -> google.protobuf.Timestamp
+	75,  // 50: vietgara.document.v1.PrintTemplate.created_at:type_name -> google.protobuf.Timestamp
+	75,  // 51: vietgara.document.v1.PrintTemplate.updated_at:type_name -> google.protobuf.Timestamp
+	65,  // 52: vietgara.document.v1.ListPrintTemplatesResponse.templates:type_name -> vietgara.document.v1.PrintTemplate
+	65,  // 53: vietgara.document.v1.CreatePrintTemplateRequest.template:type_name -> vietgara.document.v1.PrintTemplate
+	65,  // 54: vietgara.document.v1.UpdatePrintTemplateRequest.template:type_name -> vietgara.document.v1.PrintTemplate
+	0,   // 55: vietgara.document.v1.PreviewPrintTemplateRequest.document_type:type_name -> vietgara.document.v1.DocumentType
+	1,   // 56: vietgara.document.v1.PreviewPrintTemplateRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	64,  // 57: vietgara.document.v1.PreviewPrintTemplateRequest.layout:type_name -> vietgara.document.v1.PrintLayout
+	0,   // 58: vietgara.document.v1.GetDefaultPrintLayoutRequest.document_type:type_name -> vietgara.document.v1.DocumentType
+	1,   // 59: vietgara.document.v1.GetDefaultPrintLayoutRequest.paper_size:type_name -> vietgara.document.v1.PaperSize
+	5,   // 60: vietgara.document.v1.DocumentService.ExportQuotePdf:input_type -> vietgara.document.v1.ExportQuotePdfRequest
+	6,   // 61: vietgara.document.v1.DocumentService.ExportRepairOrderPdf:input_type -> vietgara.document.v1.ExportRepairOrderPdfRequest
+	7,   // 62: vietgara.document.v1.DocumentService.ExportSettlementReceiptPdf:input_type -> vietgara.document.v1.ExportSettlementReceiptPdfRequest
+	8,   // 63: vietgara.document.v1.DocumentService.ExportPaymentVoucherPdf:input_type -> vietgara.document.v1.ExportPaymentVoucherPdfRequest
+	9,   // 64: vietgara.document.v1.DocumentService.ExportStockMovementsExcel:input_type -> vietgara.document.v1.ExportStockMovementsExcelRequest
+	10,  // 65: vietgara.document.v1.DocumentService.ExportRevenueExcel:input_type -> vietgara.document.v1.ExportRevenueExcelRequest
+	11,  // 66: vietgara.document.v1.DocumentService.ExportGoodsReceiptPdf:input_type -> vietgara.document.v1.ExportGoodsReceiptPdfRequest
+	12,  // 67: vietgara.document.v1.DocumentService.ExportStockIssuePdf:input_type -> vietgara.document.v1.ExportStockIssuePdfRequest
+	13,  // 68: vietgara.document.v1.DocumentService.ExportStockCountExcel:input_type -> vietgara.document.v1.ExportStockCountExcelRequest
+	14,  // 69: vietgara.document.v1.DocumentService.ExportPurchasesExcel:input_type -> vietgara.document.v1.ExportPurchasesExcelRequest
+	15,  // 70: vietgara.document.v1.DocumentService.ExportStockValuationExcel:input_type -> vietgara.document.v1.ExportStockValuationExcelRequest
+	24,  // 71: vietgara.document.v1.DocumentService.GetPrintSettings:input_type -> vietgara.document.v1.GetPrintSettingsRequest
+	26,  // 72: vietgara.document.v1.DocumentService.UpdatePrintSetting:input_type -> vietgara.document.v1.UpdatePrintSettingRequest
+	27,  // 73: vietgara.document.v1.DocumentService.PrintQuotePdf:input_type -> vietgara.document.v1.PrintQuotePdfRequest
+	28,  // 74: vietgara.document.v1.DocumentService.PrintRepairOrderPdf:input_type -> vietgara.document.v1.PrintRepairOrderPdfRequest
+	29,  // 75: vietgara.document.v1.DocumentService.PrintSettlementReceiptPdf:input_type -> vietgara.document.v1.PrintSettlementReceiptPdfRequest
+	30,  // 76: vietgara.document.v1.DocumentService.PrintPaymentVoucherPdf:input_type -> vietgara.document.v1.PrintPaymentVoucherPdfRequest
+	31,  // 77: vietgara.document.v1.DocumentService.PrintGoodsReceiptPdf:input_type -> vietgara.document.v1.PrintGoodsReceiptPdfRequest
+	32,  // 78: vietgara.document.v1.DocumentService.PrintStockIssuePdf:input_type -> vietgara.document.v1.PrintStockIssuePdfRequest
+	16,  // 79: vietgara.document.v1.DocumentService.ExportPaymentOutVoucherPdf:input_type -> vietgara.document.v1.ExportPaymentOutVoucherPdfRequest
+	18,  // 80: vietgara.document.v1.DocumentService.PrintPaymentOutVoucherPdf:input_type -> vietgara.document.v1.PrintPaymentOutVoucherPdfRequest
+	17,  // 81: vietgara.document.v1.DocumentService.ExportPurchaseOrderPdf:input_type -> vietgara.document.v1.ExportPurchaseOrderPdfRequest
+	19,  // 82: vietgara.document.v1.DocumentService.PrintPurchaseOrderPdf:input_type -> vietgara.document.v1.PrintPurchaseOrderPdfRequest
+	20,  // 83: vietgara.document.v1.DocumentService.ExportReceivablesExcel:input_type -> vietgara.document.v1.ExportReceivablesExcelRequest
+	21,  // 84: vietgara.document.v1.DocumentService.ExportReceivableReconciliationExcel:input_type -> vietgara.document.v1.ExportReceivableReconciliationExcelRequest
+	22,  // 85: vietgara.document.v1.DocumentService.ExportSupplierPayablesExcel:input_type -> vietgara.document.v1.ExportSupplierPayablesExcelRequest
+	34,  // 86: vietgara.document.v1.DocumentService.ListPrinters:input_type -> vietgara.document.v1.ListPrintersRequest
+	36,  // 87: vietgara.document.v1.DocumentService.CreatePrinter:input_type -> vietgara.document.v1.CreatePrinterRequest
+	37,  // 88: vietgara.document.v1.DocumentService.UpdatePrinter:input_type -> vietgara.document.v1.UpdatePrinterRequest
+	38,  // 89: vietgara.document.v1.DocumentService.DeletePrinter:input_type -> vietgara.document.v1.DeletePrinterRequest
+	40,  // 90: vietgara.document.v1.DocumentService.PrintPrinterTestPage:input_type -> vietgara.document.v1.PrintPrinterTestPageRequest
+	41,  // 91: vietgara.document.v1.DocumentService.PrintQuoteEscPos:input_type -> vietgara.document.v1.PrintQuoteEscPosRequest
+	42,  // 92: vietgara.document.v1.DocumentService.PrintPaymentVoucherEscPos:input_type -> vietgara.document.v1.PrintPaymentVoucherEscPosRequest
+	44,  // 93: vietgara.document.v1.DocumentService.PrintPartLabels:input_type -> vietgara.document.v1.PrintPartLabelsRequest
+	47,  // 94: vietgara.document.v1.DocumentService.ListPrintAgents:input_type -> vietgara.document.v1.ListPrintAgentsRequest
+	49,  // 95: vietgara.document.v1.DocumentService.CreatePrintAgent:input_type -> vietgara.document.v1.CreatePrintAgentRequest
+	51,  // 96: vietgara.document.v1.DocumentService.IssuePrintAgentPairingCode:input_type -> vietgara.document.v1.IssuePrintAgentPairingCodeRequest
+	52,  // 97: vietgara.document.v1.DocumentService.DeletePrintAgent:input_type -> vietgara.document.v1.DeletePrintAgentRequest
+	58,  // 98: vietgara.document.v1.DocumentService.CreatePrintJob:input_type -> vietgara.document.v1.CreatePrintJobRequest
+	59,  // 99: vietgara.document.v1.DocumentService.GetPrintJob:input_type -> vietgara.document.v1.GetPrintJobRequest
+	66,  // 100: vietgara.document.v1.DocumentService.ListPrintTemplates:input_type -> vietgara.document.v1.ListPrintTemplatesRequest
+	68,  // 101: vietgara.document.v1.DocumentService.CreatePrintTemplate:input_type -> vietgara.document.v1.CreatePrintTemplateRequest
+	69,  // 102: vietgara.document.v1.DocumentService.UpdatePrintTemplate:input_type -> vietgara.document.v1.UpdatePrintTemplateRequest
+	70,  // 103: vietgara.document.v1.DocumentService.PublishPrintTemplate:input_type -> vietgara.document.v1.PublishPrintTemplateRequest
+	71,  // 104: vietgara.document.v1.DocumentService.ResetPrintTemplate:input_type -> vietgara.document.v1.ResetPrintTemplateRequest
+	72,  // 105: vietgara.document.v1.DocumentService.PreviewPrintTemplate:input_type -> vietgara.document.v1.PreviewPrintTemplateRequest
+	73,  // 106: vietgara.document.v1.DocumentService.GetDefaultPrintLayout:input_type -> vietgara.document.v1.GetDefaultPrintLayoutRequest
+	60,  // 107: vietgara.document.v1.PrintAgentService.PairPrintAgent:input_type -> vietgara.document.v1.PairPrintAgentRequest
+	76,  // 108: vietgara.document.v1.DocumentService.ExportQuotePdf:output_type -> google.api.HttpBody
+	76,  // 109: vietgara.document.v1.DocumentService.ExportRepairOrderPdf:output_type -> google.api.HttpBody
+	76,  // 110: vietgara.document.v1.DocumentService.ExportSettlementReceiptPdf:output_type -> google.api.HttpBody
+	76,  // 111: vietgara.document.v1.DocumentService.ExportPaymentVoucherPdf:output_type -> google.api.HttpBody
+	76,  // 112: vietgara.document.v1.DocumentService.ExportStockMovementsExcel:output_type -> google.api.HttpBody
+	76,  // 113: vietgara.document.v1.DocumentService.ExportRevenueExcel:output_type -> google.api.HttpBody
+	76,  // 114: vietgara.document.v1.DocumentService.ExportGoodsReceiptPdf:output_type -> google.api.HttpBody
+	76,  // 115: vietgara.document.v1.DocumentService.ExportStockIssuePdf:output_type -> google.api.HttpBody
+	76,  // 116: vietgara.document.v1.DocumentService.ExportStockCountExcel:output_type -> google.api.HttpBody
+	76,  // 117: vietgara.document.v1.DocumentService.ExportPurchasesExcel:output_type -> google.api.HttpBody
+	76,  // 118: vietgara.document.v1.DocumentService.ExportStockValuationExcel:output_type -> google.api.HttpBody
+	25,  // 119: vietgara.document.v1.DocumentService.GetPrintSettings:output_type -> vietgara.document.v1.GetPrintSettingsResponse
+	23,  // 120: vietgara.document.v1.DocumentService.UpdatePrintSetting:output_type -> vietgara.document.v1.PrintSetting
+	76,  // 121: vietgara.document.v1.DocumentService.PrintQuotePdf:output_type -> google.api.HttpBody
+	76,  // 122: vietgara.document.v1.DocumentService.PrintRepairOrderPdf:output_type -> google.api.HttpBody
+	76,  // 123: vietgara.document.v1.DocumentService.PrintSettlementReceiptPdf:output_type -> google.api.HttpBody
+	76,  // 124: vietgara.document.v1.DocumentService.PrintPaymentVoucherPdf:output_type -> google.api.HttpBody
+	76,  // 125: vietgara.document.v1.DocumentService.PrintGoodsReceiptPdf:output_type -> google.api.HttpBody
+	76,  // 126: vietgara.document.v1.DocumentService.PrintStockIssuePdf:output_type -> google.api.HttpBody
+	76,  // 127: vietgara.document.v1.DocumentService.ExportPaymentOutVoucherPdf:output_type -> google.api.HttpBody
+	76,  // 128: vietgara.document.v1.DocumentService.PrintPaymentOutVoucherPdf:output_type -> google.api.HttpBody
+	76,  // 129: vietgara.document.v1.DocumentService.ExportPurchaseOrderPdf:output_type -> google.api.HttpBody
+	76,  // 130: vietgara.document.v1.DocumentService.PrintPurchaseOrderPdf:output_type -> google.api.HttpBody
+	76,  // 131: vietgara.document.v1.DocumentService.ExportReceivablesExcel:output_type -> google.api.HttpBody
+	76,  // 132: vietgara.document.v1.DocumentService.ExportReceivableReconciliationExcel:output_type -> google.api.HttpBody
+	76,  // 133: vietgara.document.v1.DocumentService.ExportSupplierPayablesExcel:output_type -> google.api.HttpBody
+	35,  // 134: vietgara.document.v1.DocumentService.ListPrinters:output_type -> vietgara.document.v1.ListPrintersResponse
+	33,  // 135: vietgara.document.v1.DocumentService.CreatePrinter:output_type -> vietgara.document.v1.Printer
+	33,  // 136: vietgara.document.v1.DocumentService.UpdatePrinter:output_type -> vietgara.document.v1.Printer
+	39,  // 137: vietgara.document.v1.DocumentService.DeletePrinter:output_type -> vietgara.document.v1.DeletePrinterResponse
+	76,  // 138: vietgara.document.v1.DocumentService.PrintPrinterTestPage:output_type -> google.api.HttpBody
+	76,  // 139: vietgara.document.v1.DocumentService.PrintQuoteEscPos:output_type -> google.api.HttpBody
+	76,  // 140: vietgara.document.v1.DocumentService.PrintPaymentVoucherEscPos:output_type -> google.api.HttpBody
+	76,  // 141: vietgara.document.v1.DocumentService.PrintPartLabels:output_type -> google.api.HttpBody
+	48,  // 142: vietgara.document.v1.DocumentService.ListPrintAgents:output_type -> vietgara.document.v1.ListPrintAgentsResponse
+	50,  // 143: vietgara.document.v1.DocumentService.CreatePrintAgent:output_type -> vietgara.document.v1.CreatePrintAgentResponse
+	50,  // 144: vietgara.document.v1.DocumentService.IssuePrintAgentPairingCode:output_type -> vietgara.document.v1.CreatePrintAgentResponse
+	53,  // 145: vietgara.document.v1.DocumentService.DeletePrintAgent:output_type -> vietgara.document.v1.DeletePrintAgentResponse
+	54,  // 146: vietgara.document.v1.DocumentService.CreatePrintJob:output_type -> vietgara.document.v1.PrintJob
+	54,  // 147: vietgara.document.v1.DocumentService.GetPrintJob:output_type -> vietgara.document.v1.PrintJob
+	67,  // 148: vietgara.document.v1.DocumentService.ListPrintTemplates:output_type -> vietgara.document.v1.ListPrintTemplatesResponse
+	65,  // 149: vietgara.document.v1.DocumentService.CreatePrintTemplate:output_type -> vietgara.document.v1.PrintTemplate
+	65,  // 150: vietgara.document.v1.DocumentService.UpdatePrintTemplate:output_type -> vietgara.document.v1.PrintTemplate
+	65,  // 151: vietgara.document.v1.DocumentService.PublishPrintTemplate:output_type -> vietgara.document.v1.PrintTemplate
+	65,  // 152: vietgara.document.v1.DocumentService.ResetPrintTemplate:output_type -> vietgara.document.v1.PrintTemplate
+	76,  // 153: vietgara.document.v1.DocumentService.PreviewPrintTemplate:output_type -> google.api.HttpBody
+	64,  // 154: vietgara.document.v1.DocumentService.GetDefaultPrintLayout:output_type -> vietgara.document.v1.PrintLayout
+	61,  // 155: vietgara.document.v1.PrintAgentService.PairPrintAgent:output_type -> vietgara.document.v1.PairPrintAgentResponse
+	108, // [108:156] is the sub-list for method output_type
+	60,  // [60:108] is the sub-list for method input_type
+	60,  // [60:60] is the sub-list for extension type_name
+	60,  // [60:60] is the sub-list for extension extendee
+	0,   // [0:60] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_document_v1_document_proto_init() }
@@ -4550,8 +5553,8 @@ func file_vietgara_document_v1_document_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_document_v1_document_proto_rawDesc), len(file_vietgara_document_v1_document_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   57,
+			NumEnums:      5,
+			NumMessages:   69,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

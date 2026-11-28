@@ -60,6 +60,13 @@ const (
 	DocumentService_DeletePrintAgent_FullMethodName                    = "/vietgara.document.v1.DocumentService/DeletePrintAgent"
 	DocumentService_CreatePrintJob_FullMethodName                      = "/vietgara.document.v1.DocumentService/CreatePrintJob"
 	DocumentService_GetPrintJob_FullMethodName                         = "/vietgara.document.v1.DocumentService/GetPrintJob"
+	DocumentService_ListPrintTemplates_FullMethodName                  = "/vietgara.document.v1.DocumentService/ListPrintTemplates"
+	DocumentService_CreatePrintTemplate_FullMethodName                 = "/vietgara.document.v1.DocumentService/CreatePrintTemplate"
+	DocumentService_UpdatePrintTemplate_FullMethodName                 = "/vietgara.document.v1.DocumentService/UpdatePrintTemplate"
+	DocumentService_PublishPrintTemplate_FullMethodName                = "/vietgara.document.v1.DocumentService/PublishPrintTemplate"
+	DocumentService_ResetPrintTemplate_FullMethodName                  = "/vietgara.document.v1.DocumentService/ResetPrintTemplate"
+	DocumentService_PreviewPrintTemplate_FullMethodName                = "/vietgara.document.v1.DocumentService/PreviewPrintTemplate"
+	DocumentService_GetDefaultPrintLayout_FullMethodName               = "/vietgara.document.v1.DocumentService/GetDefaultPrintLayout"
 )
 
 // DocumentServiceClient is the client API for DocumentService service.
@@ -225,6 +232,33 @@ type DocumentServiceClient interface {
 	// expired. Needs membership of the garage. A job of a removed agent, or
 	// older than a week, is NOT_FOUND.
 	GetPrintJob(ctx context.Context, in *GetPrintJobRequest, opts ...grpc.CallOption) (*PrintJob, error)
+	// FR-DOC-09 (Release 13.2): the garage's own templates. Needs membership.
+	ListPrintTemplates(ctx context.Context, in *ListPrintTemplatesRequest, opts ...grpc.CallOption) (*ListPrintTemplatesResponse, error)
+	// FR-DOC-09: starts a template of a document type and paper size from a
+	// layout (GetDefaultPrintLayout gives one close to the built-in template);
+	// it prints nothing until published. Needs the permission that edits the
+	// garage profile. A second template of the same type and size, a size or
+	// type without templates, and an invalid layout are refused
+	// (INVALID_ARGUMENT).
+	CreatePrintTemplate(ctx context.Context, in *CreatePrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
+	// FR-DOC-09: replaces the name and the draft. Needs the permission that
+	// edits the garage profile.
+	UpdatePrintTemplate(ctx context.Context, in *UpdatePrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
+	// FR-DOC-09: publishes the draft as a new immutable version, which new
+	// prints and exports of the type on that paper use from then on. Needs the
+	// permission that edits the garage profile.
+	PublishPrintTemplate(ctx context.Context, in *PublishPrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
+	// FR-DOC-09: restores the built-in template for new prints; the versions
+	// are kept for the documents printed with them, and the draft stays to
+	// publish again. Needs the permission that edits the garage profile.
+	ResetPrintTemplate(ctx context.Context, in *ResetPrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
+	// FR-DOC-09: renders a layout with sample data and the garage's letterhead,
+	// exactly as it would print: a PDF for A4 and A5, a PNG of the roll for K80
+	// and K57. Nothing is stored or logged. Needs membership.
+	PreviewPrintTemplate(ctx context.Context, in *PreviewPrintTemplateRequest, opts ...grpc.CallOption) (*httpbody.HttpBody, error)
+	// FR-DOC-09: a layout close to the built-in template of a document type on
+	// a paper size, to start from. Needs membership.
+	GetDefaultPrintLayout(ctx context.Context, in *GetDefaultPrintLayoutRequest, opts ...grpc.CallOption) (*PrintLayout, error)
 }
 
 type documentServiceClient struct {
@@ -635,6 +669,76 @@ func (c *documentServiceClient) GetPrintJob(ctx context.Context, in *GetPrintJob
 	return out, nil
 }
 
+func (c *documentServiceClient) ListPrintTemplates(ctx context.Context, in *ListPrintTemplatesRequest, opts ...grpc.CallOption) (*ListPrintTemplatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPrintTemplatesResponse)
+	err := c.cc.Invoke(ctx, DocumentService_ListPrintTemplates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *documentServiceClient) CreatePrintTemplate(ctx context.Context, in *CreatePrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PrintTemplate)
+	err := c.cc.Invoke(ctx, DocumentService_CreatePrintTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *documentServiceClient) UpdatePrintTemplate(ctx context.Context, in *UpdatePrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PrintTemplate)
+	err := c.cc.Invoke(ctx, DocumentService_UpdatePrintTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *documentServiceClient) PublishPrintTemplate(ctx context.Context, in *PublishPrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PrintTemplate)
+	err := c.cc.Invoke(ctx, DocumentService_PublishPrintTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *documentServiceClient) ResetPrintTemplate(ctx context.Context, in *ResetPrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PrintTemplate)
+	err := c.cc.Invoke(ctx, DocumentService_ResetPrintTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *documentServiceClient) PreviewPrintTemplate(ctx context.Context, in *PreviewPrintTemplateRequest, opts ...grpc.CallOption) (*httpbody.HttpBody, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(httpbody.HttpBody)
+	err := c.cc.Invoke(ctx, DocumentService_PreviewPrintTemplate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *documentServiceClient) GetDefaultPrintLayout(ctx context.Context, in *GetDefaultPrintLayoutRequest, opts ...grpc.CallOption) (*PrintLayout, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PrintLayout)
+	err := c.cc.Invoke(ctx, DocumentService_GetDefaultPrintLayout_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DocumentServiceServer is the server API for DocumentService service.
 // All implementations must embed UnimplementedDocumentServiceServer
 // for forward compatibility.
@@ -798,6 +902,33 @@ type DocumentServiceServer interface {
 	// expired. Needs membership of the garage. A job of a removed agent, or
 	// older than a week, is NOT_FOUND.
 	GetPrintJob(context.Context, *GetPrintJobRequest) (*PrintJob, error)
+	// FR-DOC-09 (Release 13.2): the garage's own templates. Needs membership.
+	ListPrintTemplates(context.Context, *ListPrintTemplatesRequest) (*ListPrintTemplatesResponse, error)
+	// FR-DOC-09: starts a template of a document type and paper size from a
+	// layout (GetDefaultPrintLayout gives one close to the built-in template);
+	// it prints nothing until published. Needs the permission that edits the
+	// garage profile. A second template of the same type and size, a size or
+	// type without templates, and an invalid layout are refused
+	// (INVALID_ARGUMENT).
+	CreatePrintTemplate(context.Context, *CreatePrintTemplateRequest) (*PrintTemplate, error)
+	// FR-DOC-09: replaces the name and the draft. Needs the permission that
+	// edits the garage profile.
+	UpdatePrintTemplate(context.Context, *UpdatePrintTemplateRequest) (*PrintTemplate, error)
+	// FR-DOC-09: publishes the draft as a new immutable version, which new
+	// prints and exports of the type on that paper use from then on. Needs the
+	// permission that edits the garage profile.
+	PublishPrintTemplate(context.Context, *PublishPrintTemplateRequest) (*PrintTemplate, error)
+	// FR-DOC-09: restores the built-in template for new prints; the versions
+	// are kept for the documents printed with them, and the draft stays to
+	// publish again. Needs the permission that edits the garage profile.
+	ResetPrintTemplate(context.Context, *ResetPrintTemplateRequest) (*PrintTemplate, error)
+	// FR-DOC-09: renders a layout with sample data and the garage's letterhead,
+	// exactly as it would print: a PDF for A4 and A5, a PNG of the roll for K80
+	// and K57. Nothing is stored or logged. Needs membership.
+	PreviewPrintTemplate(context.Context, *PreviewPrintTemplateRequest) (*httpbody.HttpBody, error)
+	// FR-DOC-09: a layout close to the built-in template of a document type on
+	// a paper size, to start from. Needs membership.
+	GetDefaultPrintLayout(context.Context, *GetDefaultPrintLayoutRequest) (*PrintLayout, error)
 	mustEmbedUnimplementedDocumentServiceServer()
 }
 
@@ -927,6 +1058,27 @@ func (UnimplementedDocumentServiceServer) CreatePrintJob(context.Context, *Creat
 }
 func (UnimplementedDocumentServiceServer) GetPrintJob(context.Context, *GetPrintJobRequest) (*PrintJob, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPrintJob not implemented")
+}
+func (UnimplementedDocumentServiceServer) ListPrintTemplates(context.Context, *ListPrintTemplatesRequest) (*ListPrintTemplatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPrintTemplates not implemented")
+}
+func (UnimplementedDocumentServiceServer) CreatePrintTemplate(context.Context, *CreatePrintTemplateRequest) (*PrintTemplate, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreatePrintTemplate not implemented")
+}
+func (UnimplementedDocumentServiceServer) UpdatePrintTemplate(context.Context, *UpdatePrintTemplateRequest) (*PrintTemplate, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdatePrintTemplate not implemented")
+}
+func (UnimplementedDocumentServiceServer) PublishPrintTemplate(context.Context, *PublishPrintTemplateRequest) (*PrintTemplate, error) {
+	return nil, status.Error(codes.Unimplemented, "method PublishPrintTemplate not implemented")
+}
+func (UnimplementedDocumentServiceServer) ResetPrintTemplate(context.Context, *ResetPrintTemplateRequest) (*PrintTemplate, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResetPrintTemplate not implemented")
+}
+func (UnimplementedDocumentServiceServer) PreviewPrintTemplate(context.Context, *PreviewPrintTemplateRequest) (*httpbody.HttpBody, error) {
+	return nil, status.Error(codes.Unimplemented, "method PreviewPrintTemplate not implemented")
+}
+func (UnimplementedDocumentServiceServer) GetDefaultPrintLayout(context.Context, *GetDefaultPrintLayoutRequest) (*PrintLayout, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDefaultPrintLayout not implemented")
 }
 func (UnimplementedDocumentServiceServer) mustEmbedUnimplementedDocumentServiceServer() {}
 func (UnimplementedDocumentServiceServer) testEmbeddedByValue()                         {}
@@ -1669,6 +1821,132 @@ func _DocumentService_GetPrintJob_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DocumentService_ListPrintTemplates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPrintTemplatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DocumentServiceServer).ListPrintTemplates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DocumentService_ListPrintTemplates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DocumentServiceServer).ListPrintTemplates(ctx, req.(*ListPrintTemplatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DocumentService_CreatePrintTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreatePrintTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DocumentServiceServer).CreatePrintTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DocumentService_CreatePrintTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DocumentServiceServer).CreatePrintTemplate(ctx, req.(*CreatePrintTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DocumentService_UpdatePrintTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdatePrintTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DocumentServiceServer).UpdatePrintTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DocumentService_UpdatePrintTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DocumentServiceServer).UpdatePrintTemplate(ctx, req.(*UpdatePrintTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DocumentService_PublishPrintTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PublishPrintTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DocumentServiceServer).PublishPrintTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DocumentService_PublishPrintTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DocumentServiceServer).PublishPrintTemplate(ctx, req.(*PublishPrintTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DocumentService_ResetPrintTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResetPrintTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DocumentServiceServer).ResetPrintTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DocumentService_ResetPrintTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DocumentServiceServer).ResetPrintTemplate(ctx, req.(*ResetPrintTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DocumentService_PreviewPrintTemplate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewPrintTemplateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DocumentServiceServer).PreviewPrintTemplate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DocumentService_PreviewPrintTemplate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DocumentServiceServer).PreviewPrintTemplate(ctx, req.(*PreviewPrintTemplateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _DocumentService_GetDefaultPrintLayout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDefaultPrintLayoutRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DocumentServiceServer).GetDefaultPrintLayout(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DocumentService_GetDefaultPrintLayout_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DocumentServiceServer).GetDefaultPrintLayout(ctx, req.(*GetDefaultPrintLayoutRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DocumentService_ServiceDesc is the grpc.ServiceDesc for DocumentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1835,6 +2113,34 @@ var DocumentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPrintJob",
 			Handler:    _DocumentService_GetPrintJob_Handler,
+		},
+		{
+			MethodName: "ListPrintTemplates",
+			Handler:    _DocumentService_ListPrintTemplates_Handler,
+		},
+		{
+			MethodName: "CreatePrintTemplate",
+			Handler:    _DocumentService_CreatePrintTemplate_Handler,
+		},
+		{
+			MethodName: "UpdatePrintTemplate",
+			Handler:    _DocumentService_UpdatePrintTemplate_Handler,
+		},
+		{
+			MethodName: "PublishPrintTemplate",
+			Handler:    _DocumentService_PublishPrintTemplate_Handler,
+		},
+		{
+			MethodName: "ResetPrintTemplate",
+			Handler:    _DocumentService_ResetPrintTemplate_Handler,
+		},
+		{
+			MethodName: "PreviewPrintTemplate",
+			Handler:    _DocumentService_PreviewPrintTemplate_Handler,
+		},
+		{
+			MethodName: "GetDefaultPrintLayout",
+			Handler:    _DocumentService_GetDefaultPrintLayout_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
