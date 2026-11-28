@@ -579,6 +579,147 @@ message PairPrintAgentResponse {
   string garage_name = 4;
 }
 
+// PrintBlockType is a block of a garage's own template (FR-DOC-09, Release
+// 13.2). A template is a list of blocks, never free HTML.
+enum PrintBlockType {
+  PRINT_BLOCK_TYPE_UNSPECIFIED = 0;
+  // The garage's letterhead: its name, the chosen fields and its logo.
+  PRINT_BLOCK_TYPE_HEADER = 1;
+  // The document's title and number; text replaces the title.
+  PRINT_BLOCK_TYPE_TITLE = 2;
+  // Labelled fields of the document, in the order given.
+  PRINT_BLOCK_TYPE_INFO = 3;
+  // Quote: the lines, with the chosen columns.
+  PRINT_BLOCK_TYPE_ITEMS = 4;
+  // Quote: the total.
+  PRINT_BLOCK_TYPE_TOTALS = 5;
+  // Payment voucher: the amount in figures and in words.
+  PRINT_BLOCK_TYPE_AMOUNT = 6;
+  // Quote: the quote's own notes.
+  PRINT_BLOCK_TYPE_NOTES = 7;
+  // A text of the garage's, such as a footer or payment details.
+  PRINT_BLOCK_TYPE_TEXT = 8;
+  // Payment voucher: the payer's and the collector's signatures.
+  PRINT_BLOCK_TYPE_SIGNATURES = 9;
+  // A horizontal rule.
+  PRINT_BLOCK_TYPE_DIVIDER = 10;
+  // An empty line.
+  PRINT_BLOCK_TYPE_SPACER = 11;
+}
+
+// PrintBlock is one block of a layout. The fields that do not apply to its
+// type must be empty (else INVALID_ARGUMENT).
+message PrintBlock {
+  PrintBlockType type = 1 [(google.api.field_behavior) = REQUIRED];
+  // TITLE (empty: the document's own title) and TEXT (required): at most 500
+  // characters, new lines allowed, no other control characters. Printed as
+  // text, never interpreted.
+  string text = 2;
+  // HEADER: print the garage's logo; ignored on K80 and K57.
+  bool show_logo = 3;
+  // HEADER: "address", "phone", "tax_code", "representative", "bank".
+  // INFO of a quote: "number", "status", "customer", "vehicle", "bill_to";
+  // of a payment voucher: "number", "date", "payer", "payer_address",
+  // "reason", "method", "settlement". Each once, in the order printed.
+  repeated string fields = 4;
+  // ITEMS: "description" (required), "quantity", "unit_price", "line_total",
+  // each once, in the order printed; a roll prints the description, then the
+  // others on one line.
+  repeated string columns = 5;
+  // HEADER, TITLE, TEXT: "left", "center" or "right"; empty is left (center
+  // for HEADER and TITLE).
+  string align = 6;
+}
+
+// PrintLayoutStyle is the look of a layout.
+message PrintLayoutStyle {
+  // The body text size, 8 to 12 points; 0 is 10. A roll prints small (8, 9)
+  // or normal (10 to 12).
+  int32 font_size = 1;
+  // A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default.
+  // Ignored on K80 and K57, like the accent colour.
+  int32 margin_mm = 2;
+  // A4 and A5: the colour of the title and the table heading, "#RRGGBB";
+  // empty is black.
+  string accent_color = 3;
+}
+
+// PrintLayout is a garage's template: a style and 1 to 30 blocks.
+message PrintLayout {
+  PrintLayoutStyle style = 1;
+  repeated PrintBlock blocks = 2;
+}
+
+// PrintTemplate is a garage's own template of one document type on one paper
+// size (Release 13.2). Its draft is edited freely; publishing makes an
+// immutable version that prints from then on. A document printed before keeps
+// the version (or the built-in template) of its first print.
+message PrintTemplate {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // QUOTE or PAYMENT_VOUCHER.
+  DocumentType document_type = 2 [(google.api.field_behavior) = REQUIRED];
+  // A4, A5, K80 or K57. One template per document type and paper size.
+  PaperSize paper_size = 3 [(google.api.field_behavior) = REQUIRED];
+  // 1 to 60 characters.
+  string name = 4 [(google.api.field_behavior) = REQUIRED];
+  PrintLayout draft = 5 [(google.api.field_behavior) = REQUIRED];
+  // The newest published version, 0 when never published.
+  int32 published_version = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp published_at = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Whether new prints use the published version; false after a reset
+  // (the built-in template prints) or before the first publish.
+  bool active = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Whether the draft differs from the published version.
+  bool draft_changed = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp created_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message ListPrintTemplatesRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListPrintTemplatesResponse {
+  // The garage's templates, by document type and paper size.
+  repeated PrintTemplate templates = 1;
+}
+
+message CreatePrintTemplateRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  PrintTemplate template = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdatePrintTemplateRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string template_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // Replaces the name and the draft. The document type and paper size are
+  // ignored: a template keeps its own.
+  PrintTemplate template = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message PublishPrintTemplateRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string template_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ResetPrintTemplateRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string template_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message PreviewPrintTemplateRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  DocumentType document_type = 2 [(google.api.field_behavior) = REQUIRED];
+  PaperSize paper_size = 3 [(google.api.field_behavior) = REQUIRED];
+  PrintLayout layout = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetDefaultPrintLayoutRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  DocumentType document_type = 2 [(google.api.field_behavior) = REQUIRED];
+  PaperSize paper_size = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
 // DocumentService renders PDFs and Excel reports on request (FRD 3.13).
 // Every document is generated fresh from the owning module's own data, read
 // through a narrow interface the same way every other cross-module read
@@ -904,6 +1045,64 @@ service DocumentService {
   // older than a week, is NOT_FOUND.
   rpc GetPrintJob(GetPrintJobRequest) returns (PrintJob) {
     option (google.api.http) = {get: "/api/v1/garages/{garage_id}/print-jobs/{job_id}"};
+  }
+
+  // FR-DOC-09 (Release 13.2): the garage's own templates. Needs membership.
+  rpc ListPrintTemplates(ListPrintTemplatesRequest) returns (ListPrintTemplatesResponse) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/print-templates"};
+  }
+
+  // FR-DOC-09: starts a template of a document type and paper size from a
+  // layout (GetDefaultPrintLayout gives one close to the built-in template);
+  // it prints nothing until published. Needs the permission that edits the
+  // garage profile. A second template of the same type and size is refused
+  // (ALREADY_EXISTS); a size or type without templates and an invalid layout
+  // are refused (INVALID_ARGUMENT).
+  rpc CreatePrintTemplate(CreatePrintTemplateRequest) returns (PrintTemplate) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/print-templates"
+      body: "template"
+    };
+  }
+
+  // FR-DOC-09: replaces the name and the draft; the last save wins. Needs the
+  // permission that edits the garage profile.
+  rpc UpdatePrintTemplate(UpdatePrintTemplateRequest) returns (PrintTemplate) {
+    option (google.api.http) = {
+      put: "/api/v1/garages/{garage_id}/print-templates/{template_id}"
+      body: "template"
+    };
+  }
+
+  // FR-DOC-09: publishes the saved draft as a new immutable version (the
+  // newest one again when the draft has not changed), which new prints and
+  // exports of the type on that paper use from then on. Needs the permission
+  // that edits the garage profile.
+  rpc PublishPrintTemplate(PublishPrintTemplateRequest) returns (PrintTemplate) {
+    option (google.api.http) = {post: "/api/v1/garages/{garage_id}/print-templates/{template_id}:publish"};
+  }
+
+  // FR-DOC-09: restores the built-in template for new prints; the versions
+  // are kept for the documents printed with them, and the draft stays to
+  // publish again. Needs the permission that edits the garage profile.
+  rpc ResetPrintTemplate(ResetPrintTemplateRequest) returns (PrintTemplate) {
+    option (google.api.http) = {post: "/api/v1/garages/{garage_id}/print-templates/{template_id}:reset"};
+  }
+
+  // FR-DOC-09: renders a layout with sample data and the garage's letterhead,
+  // exactly as it would print: a PDF for A4 and A5, a PNG of the roll for K80
+  // and K57. Nothing is stored or logged. Needs membership.
+  rpc PreviewPrintTemplate(PreviewPrintTemplateRequest) returns (google.api.HttpBody) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/print-templates:preview"
+      body: "*"
+    };
+  }
+
+  // FR-DOC-09: a layout close to the built-in template of a document type on
+  // a paper size, to start from. Needs membership.
+  rpc GetDefaultPrintLayout(GetDefaultPrintLayoutRequest) returns (PrintLayout) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/print-templates:default"};
   }
 }
 
