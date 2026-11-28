@@ -237,16 +237,17 @@ type DocumentServiceClient interface {
 	// FR-DOC-09: starts a template of a document type and paper size from a
 	// layout (GetDefaultPrintLayout gives one close to the built-in template);
 	// it prints nothing until published. Needs the permission that edits the
-	// garage profile. A second template of the same type and size, a size or
-	// type without templates, and an invalid layout are refused
-	// (INVALID_ARGUMENT).
+	// garage profile. A second template of the same type and size is refused
+	// (ALREADY_EXISTS); a size or type without templates and an invalid layout
+	// are refused (INVALID_ARGUMENT).
 	CreatePrintTemplate(ctx context.Context, in *CreatePrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
-	// FR-DOC-09: replaces the name and the draft. Needs the permission that
-	// edits the garage profile.
-	UpdatePrintTemplate(ctx context.Context, in *UpdatePrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
-	// FR-DOC-09: publishes the draft as a new immutable version, which new
-	// prints and exports of the type on that paper use from then on. Needs the
+	// FR-DOC-09: replaces the name and the draft; the last save wins. Needs the
 	// permission that edits the garage profile.
+	UpdatePrintTemplate(ctx context.Context, in *UpdatePrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
+	// FR-DOC-09: publishes the saved draft as a new immutable version (the
+	// newest one again when the draft has not changed), which new prints and
+	// exports of the type on that paper use from then on. Needs the permission
+	// that edits the garage profile.
 	PublishPrintTemplate(ctx context.Context, in *PublishPrintTemplateRequest, opts ...grpc.CallOption) (*PrintTemplate, error)
 	// FR-DOC-09: restores the built-in template for new prints; the versions
 	// are kept for the documents printed with them, and the draft stays to
@@ -907,16 +908,17 @@ type DocumentServiceServer interface {
 	// FR-DOC-09: starts a template of a document type and paper size from a
 	// layout (GetDefaultPrintLayout gives one close to the built-in template);
 	// it prints nothing until published. Needs the permission that edits the
-	// garage profile. A second template of the same type and size, a size or
-	// type without templates, and an invalid layout are refused
-	// (INVALID_ARGUMENT).
+	// garage profile. A second template of the same type and size is refused
+	// (ALREADY_EXISTS); a size or type without templates and an invalid layout
+	// are refused (INVALID_ARGUMENT).
 	CreatePrintTemplate(context.Context, *CreatePrintTemplateRequest) (*PrintTemplate, error)
-	// FR-DOC-09: replaces the name and the draft. Needs the permission that
-	// edits the garage profile.
-	UpdatePrintTemplate(context.Context, *UpdatePrintTemplateRequest) (*PrintTemplate, error)
-	// FR-DOC-09: publishes the draft as a new immutable version, which new
-	// prints and exports of the type on that paper use from then on. Needs the
+	// FR-DOC-09: replaces the name and the draft; the last save wins. Needs the
 	// permission that edits the garage profile.
+	UpdatePrintTemplate(context.Context, *UpdatePrintTemplateRequest) (*PrintTemplate, error)
+	// FR-DOC-09: publishes the saved draft as a new immutable version (the
+	// newest one again when the draft has not changed), which new prints and
+	// exports of the type on that paper use from then on. Needs the permission
+	// that edits the garage profile.
 	PublishPrintTemplate(context.Context, *PublishPrintTemplateRequest) (*PrintTemplate, error)
 	// FR-DOC-09: restores the built-in template for new prints; the versions
 	// are kept for the documents printed with them, and the draft stays to

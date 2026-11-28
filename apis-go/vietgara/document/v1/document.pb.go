@@ -4059,7 +4059,7 @@ type PrintBlock struct {
 	// characters, new lines allowed, no other control characters. Printed as
 	// text, never interpreted.
 	Text string `protobuf:"bytes,2,opt,name=text,proto3" json:"text,omitempty"`
-	// HEADER: print the garage's logo (A4 and A5 only).
+	// HEADER: print the garage's logo; ignored on K80 and K57.
 	ShowLogo bool `protobuf:"varint,3,opt,name=show_logo,json=showLogo,proto3" json:"show_logo,omitempty"`
 	// HEADER: "address", "phone", "tax_code", "representative", "bank".
 	// INFO of a quote: "number", "status", "customer", "vehicle", "bill_to";
@@ -4156,6 +4156,7 @@ type PrintLayoutStyle struct {
 	// or normal (10 to 12).
 	FontSize int32 `protobuf:"varint,1,opt,name=font_size,json=fontSize,proto3" json:"font_size,omitempty"`
 	// A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default.
+	// Ignored on K80 and K57, like the accent colour.
 	MarginMm int32 `protobuf:"varint,2,opt,name=margin_mm,json=marginMm,proto3" json:"margin_mm,omitempty"`
 	// A4 and A5: the colour of the title and the table heading, "#RRGGBB";
 	// empty is black.
@@ -4548,7 +4549,8 @@ type UpdatePrintTemplateRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	GarageId   string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
 	TemplateId string                 `protobuf:"bytes,2,opt,name=template_id,json=templateId,proto3" json:"template_id,omitempty"`
-	// Replaces the name and the draft; the document type and paper size stay.
+	// Replaces the name and the draft. The document type and paper size are
+	// ignored: a template keeps its own.
 	Template      *PrintTemplate `protobuf:"bytes,3,opt,name=template,proto3" json:"template,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

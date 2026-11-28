@@ -615,7 +615,7 @@ message PrintBlock {
   // characters, new lines allowed, no other control characters. Printed as
   // text, never interpreted.
   string text = 2;
-  // HEADER: print the garage's logo (A4 and A5 only).
+  // HEADER: print the garage's logo; ignored on K80 and K57.
   bool show_logo = 3;
   // HEADER: "address", "phone", "tax_code", "representative", "bank".
   // INFO of a quote: "number", "status", "customer", "vehicle", "bill_to";
@@ -637,6 +637,7 @@ message PrintLayoutStyle {
   // or normal (10 to 12).
   int32 font_size = 1;
   // A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default.
+  // Ignored on K80 and K57, like the accent colour.
   int32 margin_mm = 2;
   // A4 and A5: the colour of the title and the table heading, "#RRGGBB";
   // empty is black.
@@ -691,7 +692,8 @@ message CreatePrintTemplateRequest {
 message UpdatePrintTemplateRequest {
   string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
   string template_id = 2 [(google.api.field_behavior) = REQUIRED];
-  // Replaces the name and the draft; the document type and paper size stay.
+  // Replaces the name and the draft. The document type and paper size are
+  // ignored: a template keeps its own.
   PrintTemplate template = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -1053,9 +1055,9 @@ service DocumentService {
   // FR-DOC-09: starts a template of a document type and paper size from a
   // layout (GetDefaultPrintLayout gives one close to the built-in template);
   // it prints nothing until published. Needs the permission that edits the
-  // garage profile. A second template of the same type and size, a size or
-  // type without templates, and an invalid layout are refused
-  // (INVALID_ARGUMENT).
+  // garage profile. A second template of the same type and size is refused
+  // (ALREADY_EXISTS); a size or type without templates and an invalid layout
+  // are refused (INVALID_ARGUMENT).
   rpc CreatePrintTemplate(CreatePrintTemplateRequest) returns (PrintTemplate) {
     option (google.api.http) = {
       post: "/api/v1/garages/{garage_id}/print-templates"
@@ -1063,8 +1065,8 @@ service DocumentService {
     };
   }
 
-  // FR-DOC-09: replaces the name and the draft. Needs the permission that
-  // edits the garage profile.
+  // FR-DOC-09: replaces the name and the draft; the last save wins. Needs the
+  // permission that edits the garage profile.
   rpc UpdatePrintTemplate(UpdatePrintTemplateRequest) returns (PrintTemplate) {
     option (google.api.http) = {
       put: "/api/v1/garages/{garage_id}/print-templates/{template_id}"
@@ -1072,9 +1074,10 @@ service DocumentService {
     };
   }
 
-  // FR-DOC-09: publishes the draft as a new immutable version, which new
-  // prints and exports of the type on that paper use from then on. Needs the
-  // permission that edits the garage profile.
+  // FR-DOC-09: publishes the saved draft as a new immutable version (the
+  // newest one again when the draft has not changed), which new prints and
+  // exports of the type on that paper use from then on. Needs the permission
+  // that edits the garage profile.
   rpc PublishPrintTemplate(PublishPrintTemplateRequest) returns (PrintTemplate) {
     option (google.api.http) = {post: "/api/v1/garages/{garage_id}/print-templates/{template_id}:publish"};
   }

@@ -5528,7 +5528,7 @@
         ]
       },
       "post": {
-        "summary": "FR-DOC-09: starts a template of a document type and paper size from a\nlayout (GetDefaultPrintLayout gives one close to the built-in template);\nit prints nothing until published. Needs the permission that edits the\ngarage profile. A second template of the same type and size, a size or\ntype without templates, and an invalid layout are refused\n(INVALID_ARGUMENT).",
+        "summary": "FR-DOC-09: starts a template of a document type and paper size from a\nlayout (GetDefaultPrintLayout gives one close to the built-in template);\nit prints nothing until published. Needs the permission that edits the\ngarage profile. A second template of the same type and size is refused\n(ALREADY_EXISTS); a size or type without templates and an invalid layout\nare refused (INVALID_ARGUMENT).",
         "operationId": "DocumentService_CreatePrintTemplate",
         "responses": {
           "200": {
@@ -5567,7 +5567,7 @@
     },
     "/api/v1/garages/{garageId}/print-templates/{templateId}": {
       "put": {
-        "summary": "FR-DOC-09: replaces the name and the draft. Needs the permission that\nedits the garage profile.",
+        "summary": "FR-DOC-09: replaces the name and the draft; the last save wins. Needs the\npermission that edits the garage profile.",
         "operationId": "DocumentService_UpdatePrintTemplate",
         "responses": {
           "200": {
@@ -5598,7 +5598,7 @@
           },
           {
             "name": "template",
-            "description": "Replaces the name and the draft; the document type and paper size stay.",
+            "description": "Replaces the name and the draft. The document type and paper size are\nignored: a template keeps its own.",
             "in": "body",
             "required": true,
             "schema": {
@@ -5613,7 +5613,7 @@
     },
     "/api/v1/garages/{garageId}/print-templates/{templateId}:publish": {
       "post": {
-        "summary": "FR-DOC-09: publishes the draft as a new immutable version, which new\nprints and exports of the type on that paper use from then on. Needs the\npermission that edits the garage profile.",
+        "summary": "FR-DOC-09: publishes the saved draft as a new immutable version (the\nnewest one again when the draft has not changed), which new prints and\nexports of the type on that paper use from then on. Needs the permission\nthat edits the garage profile.",
         "operationId": "DocumentService_PublishPrintTemplate",
         "responses": {
           "200": {
@@ -18500,7 +18500,7 @@
         },
         "showLogo": {
           "type": "boolean",
-          "description": "HEADER: print the garage's logo (A4 and A5 only)."
+          "description": "HEADER: print the garage's logo; ignored on K80 and K57."
         },
         "fields": {
           "type": "array",
@@ -18660,7 +18660,7 @@
         "marginMm": {
           "type": "integer",
           "format": "int32",
-          "description": "A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default."
+          "description": "A4 and A5: the page margin, 8 to 25 mm; 0 is the paper's default.\nIgnored on K80 and K57, like the accent colour."
         },
         "accentColor": {
           "type": "string",
