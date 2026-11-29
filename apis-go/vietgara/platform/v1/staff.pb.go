@@ -56,8 +56,8 @@ const (
 	PlatformPermission_PLATFORM_PERMISSION_SUPPORT_WRITE PlatformPermission = 11
 	// Read the platform audit log.
 	PlatformPermission_PLATFORM_PERMISSION_AUDIT_READ PlatformPermission = 12
-	// The contact requests of the public website (G-34): read them, and mark
-	// them handled with a note.
+	// Module contact_request: the contact requests of the public website
+	// (G-34). Read them; write marks one handled or new, with a note.
 	PlatformPermission_PLATFORM_PERMISSION_CONTACT_REQUEST_READ  PlatformPermission = 13
 	PlatformPermission_PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE PlatformPermission = 14
 )

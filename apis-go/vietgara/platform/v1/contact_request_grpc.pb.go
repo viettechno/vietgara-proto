@@ -33,7 +33,7 @@ type ContactRequestServiceClient interface {
 	// Lists the requests, newest first. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_READ.
 	ListContactRequests(ctx context.Context, in *ListContactRequestsRequest, opts ...grpc.CallOption) (*ListContactRequestsResponse, error)
 	// Sets a request's status and note. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE.
-	UpdateContactRequest(ctx context.Context, in *UpdateContactRequestRequest, opts ...grpc.CallOption) (*ContactRequest, error)
+	UpdateContactRequest(ctx context.Context, in *UpdateContactRequestRequest, opts ...grpc.CallOption) (*UpdateContactRequestResponse, error)
 }
 
 type contactRequestServiceClient struct {
@@ -54,9 +54,9 @@ func (c *contactRequestServiceClient) ListContactRequests(ctx context.Context, i
 	return out, nil
 }
 
-func (c *contactRequestServiceClient) UpdateContactRequest(ctx context.Context, in *UpdateContactRequestRequest, opts ...grpc.CallOption) (*ContactRequest, error) {
+func (c *contactRequestServiceClient) UpdateContactRequest(ctx context.Context, in *UpdateContactRequestRequest, opts ...grpc.CallOption) (*UpdateContactRequestResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ContactRequest)
+	out := new(UpdateContactRequestResponse)
 	err := c.cc.Invoke(ctx, ContactRequestService_UpdateContactRequest_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -74,7 +74,7 @@ type ContactRequestServiceServer interface {
 	// Lists the requests, newest first. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_READ.
 	ListContactRequests(context.Context, *ListContactRequestsRequest) (*ListContactRequestsResponse, error)
 	// Sets a request's status and note. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE.
-	UpdateContactRequest(context.Context, *UpdateContactRequestRequest) (*ContactRequest, error)
+	UpdateContactRequest(context.Context, *UpdateContactRequestRequest) (*UpdateContactRequestResponse, error)
 	mustEmbedUnimplementedContactRequestServiceServer()
 }
 
@@ -88,7 +88,7 @@ type UnimplementedContactRequestServiceServer struct{}
 func (UnimplementedContactRequestServiceServer) ListContactRequests(context.Context, *ListContactRequestsRequest) (*ListContactRequestsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListContactRequests not implemented")
 }
-func (UnimplementedContactRequestServiceServer) UpdateContactRequest(context.Context, *UpdateContactRequestRequest) (*ContactRequest, error) {
+func (UnimplementedContactRequestServiceServer) UpdateContactRequest(context.Context, *UpdateContactRequestRequest) (*UpdateContactRequestResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateContactRequest not implemented")
 }
 func (UnimplementedContactRequestServiceServer) mustEmbedUnimplementedContactRequestServiceServer() {}

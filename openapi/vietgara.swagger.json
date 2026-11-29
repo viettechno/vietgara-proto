@@ -283,6 +283,7 @@
           },
           {
             "name": "page",
+            "description": "1-based; 0 is the first page.",
             "in": "query",
             "required": false,
             "type": "integer",
@@ -290,6 +291,7 @@
           },
           {
             "name": "pageSize",
+            "description": "Default 20, at most 100.",
             "in": "query",
             "required": false,
             "type": "integer",
@@ -307,7 +309,7 @@
         "operationId": "ContactRequestService_UpdateContactRequest",
         "responses": {
           "200": {
-            "description": "A successful response.",
+            "description": "",
             "schema": {
               "$ref": "#/definitions/v1ContactRequest"
             }
@@ -12945,11 +12947,11 @@
       "properties": {
         "status": {
           "$ref": "#/definitions/v1ContactRequestStatus",
-          "description": "NEW or HANDLED."
+          "description": "NEW or HANDLED; UNSPECIFIED is refused (INVALID_ARGUMENT)."
         },
         "note": {
           "type": "string",
-          "description": "Replaces the note; empty clears it. At most 1,000 characters."
+          "description": "Replaces the note when set; empty clears it, absent keeps it. At most\n1,000 characters."
         }
       },
       "required": [
@@ -14232,12 +14234,12 @@
           "description": "Support's note on how it was handled, at most 1,000 characters.",
           "readOnly": true
         },
-        "handledByName": {
+        "updatedByName": {
           "type": "string",
-          "description": "Who last changed the status or the note, and when.",
+          "description": "Who last changed the status or the note, and when; empty until a member\nof staff changes one. The platform audit log has every change.",
           "readOnly": true
         },
-        "handledAt": {
+        "updatedAt": {
           "type": "string",
           "format": "date-time",
           "readOnly": true
@@ -18464,7 +18466,7 @@
         "PLATFORM_PERMISSION_CONTACT_REQUEST_READ",
         "PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE"
       ],
-      "description": "PlatformPermission is one action a platform user may perform (FR-IAM-10).\nThe catalogue is fixed and grouped by module, like the garage catalogue,\nbut it is a separate scope: it has no garage. A write permission includes\nthe read permission of its module. A Platform Admin (configured in the\ndeployment) holds every permission; admin staff hold the union of the\nroles of their platform staff groups. Permissions are evaluated on every\nrequest from the database, so a removal applies at once.\n\n - PLATFORM_PERMISSION_PLAN_READ: Plans, and the platform payment details.\n - PLATFORM_PERMISSION_SUBSCRIPTION_READ: Subscriptions, payment requests and credit.\n - PLATFORM_PERMISSION_STATS_READ: Platform dashboards (Phase 14).\n - PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ: Names and owners of garages, no business data.\n - PLATFORM_PERMISSION_USER_READ: Look up a user; never password or token data.\n - PLATFORM_PERMISSION_PLATFORM_STAFF_READ: Platform roles, groups, staff and invitations.\n - PLATFORM_PERMISSION_SUPPORT_READ: Open and use support grants (Release 8.2).\n - PLATFORM_PERMISSION_AUDIT_READ: Read the platform audit log.\n - PLATFORM_PERMISSION_CONTACT_REQUEST_READ: The contact requests of the public website (G-34): read them, and mark\nthem handled with a note."
+      "description": "PlatformPermission is one action a platform user may perform (FR-IAM-10).\nThe catalogue is fixed and grouped by module, like the garage catalogue,\nbut it is a separate scope: it has no garage. A write permission includes\nthe read permission of its module. A Platform Admin (configured in the\ndeployment) holds every permission; admin staff hold the union of the\nroles of their platform staff groups. Permissions are evaluated on every\nrequest from the database, so a removal applies at once.\n\n - PLATFORM_PERMISSION_PLAN_READ: Plans, and the platform payment details.\n - PLATFORM_PERMISSION_SUBSCRIPTION_READ: Subscriptions, payment requests and credit.\n - PLATFORM_PERMISSION_STATS_READ: Platform dashboards (Phase 14).\n - PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ: Names and owners of garages, no business data.\n - PLATFORM_PERMISSION_USER_READ: Look up a user; never password or token data.\n - PLATFORM_PERMISSION_PLATFORM_STAFF_READ: Platform roles, groups, staff and invitations.\n - PLATFORM_PERMISSION_SUPPORT_READ: Open and use support grants (Release 8.2).\n - PLATFORM_PERMISSION_AUDIT_READ: Read the platform audit log.\n - PLATFORM_PERMISSION_CONTACT_REQUEST_READ: Module contact_request: the contact requests of the public website\n(G-34). Read them; write marks one handled or new, with a note."
     },
     "v1PlatformPermissionInfo": {
       "type": "object",
@@ -22251,6 +22253,14 @@
         "session": {
           "$ref": "#/definitions/v1Session",
           "description": "A new session: every other one of the user was revoked."
+        }
+      }
+    },
+    "v1UpdateContactRequestResponse": {
+      "type": "object",
+      "properties": {
+        "contactRequest": {
+          "$ref": "#/definitions/v1ContactRequest"
         }
       }
     },

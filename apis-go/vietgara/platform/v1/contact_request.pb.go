@@ -91,9 +91,10 @@ type ContactRequest struct {
 	Status ContactRequestStatus `protobuf:"varint,8,opt,name=status,proto3,enum=vietgara.platform.v1.ContactRequestStatus" json:"status,omitempty"`
 	// Support's note on how it was handled, at most 1,000 characters.
 	Note string `protobuf:"bytes,9,opt,name=note,proto3" json:"note,omitempty"`
-	// Who last changed the status or the note, and when.
-	HandledByName string                 `protobuf:"bytes,10,opt,name=handled_by_name,json=handledByName,proto3" json:"handled_by_name,omitempty"`
-	HandledAt     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=handled_at,json=handledAt,proto3" json:"handled_at,omitempty"`
+	// Who last changed the status or the note, and when; empty until a member
+	// of staff changes one. The platform audit log has every change.
+	UpdatedByName string                 `protobuf:"bytes,10,opt,name=updated_by_name,json=updatedByName,proto3" json:"updated_by_name,omitempty"`
+	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	// When it will be deleted: 12 months after created_at.
 	DeleteAt      *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=delete_at,json=deleteAt,proto3" json:"delete_at,omitempty"`
@@ -194,16 +195,16 @@ func (x *ContactRequest) GetNote() string {
 	return ""
 }
 
-func (x *ContactRequest) GetHandledByName() string {
+func (x *ContactRequest) GetUpdatedByName() string {
 	if x != nil {
-		return x.HandledByName
+		return x.UpdatedByName
 	}
 	return ""
 }
 
-func (x *ContactRequest) GetHandledAt() *timestamppb.Timestamp {
+func (x *ContactRequest) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
-		return x.HandledAt
+		return x.UpdatedAt
 	}
 	return nil
 }
@@ -225,9 +226,11 @@ func (x *ContactRequest) GetDeleteAt() *timestamppb.Timestamp {
 type ListContactRequestsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Unspecified lists every status.
-	Status        ContactRequestStatus `protobuf:"varint,1,opt,name=status,proto3,enum=vietgara.platform.v1.ContactRequestStatus" json:"status,omitempty"`
-	Page          int32                `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
-	PageSize      int32                `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Status ContactRequestStatus `protobuf:"varint,1,opt,name=status,proto3,enum=vietgara.platform.v1.ContactRequestStatus" json:"status,omitempty"`
+	// 1-based; 0 is the first page.
+	Page int32 `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	// Default 20, at most 100.
+	PageSize      int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -348,10 +351,11 @@ func (x *ListContactRequestsResponse) GetNewCount() int32 {
 type UpdateContactRequestRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	ContactRequestId string                 `protobuf:"bytes,1,opt,name=contact_request_id,json=contactRequestId,proto3" json:"contact_request_id,omitempty"`
-	// NEW or HANDLED.
+	// NEW or HANDLED; UNSPECIFIED is refused (INVALID_ARGUMENT).
 	Status ContactRequestStatus `protobuf:"varint,2,opt,name=status,proto3,enum=vietgara.platform.v1.ContactRequestStatus" json:"status,omitempty"`
-	// Replaces the note; empty clears it. At most 1,000 characters.
-	Note          string `protobuf:"bytes,3,opt,name=note,proto3" json:"note,omitempty"`
+	// Replaces the note when set; empty clears it, absent keeps it. At most
+	// 1,000 characters.
+	Note          *string `protobuf:"bytes,3,opt,name=note,proto3,oneof" json:"note,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -401,10 +405,54 @@ func (x *UpdateContactRequestRequest) GetStatus() ContactRequestStatus {
 }
 
 func (x *UpdateContactRequestRequest) GetNote() string {
-	if x != nil {
-		return x.Note
+	if x != nil && x.Note != nil {
+		return *x.Note
 	}
 	return ""
+}
+
+type UpdateContactRequestResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ContactRequest *ContactRequest        `protobuf:"bytes,1,opt,name=contact_request,json=contactRequest,proto3" json:"contact_request,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *UpdateContactRequestResponse) Reset() {
+	*x = UpdateContactRequestResponse{}
+	mi := &file_vietgara_platform_v1_contact_request_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateContactRequestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateContactRequestResponse) ProtoMessage() {}
+
+func (x *UpdateContactRequestResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_platform_v1_contact_request_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateContactRequestResponse.ProtoReflect.Descriptor instead.
+func (*UpdateContactRequestResponse) Descriptor() ([]byte, []int) {
+	return file_vietgara_platform_v1_contact_request_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdateContactRequestResponse) GetContactRequest() *ContactRequest {
+	if x != nil {
+		return x.ContactRequest
+	}
+	return nil
 }
 
 var File_vietgara_platform_v1_contact_request_proto protoreflect.FileDescriptor
@@ -423,10 +471,10 @@ const file_vietgara_platform_v1_contact_request_proto_rawDesc = "" +
 	"\x06locale\x18\a \x01(\tB\x03\xe0A\x03R\x06locale\x12G\n" +
 	"\x06status\x18\b \x01(\x0e2*.vietgara.platform.v1.ContactRequestStatusB\x03\xe0A\x03R\x06status\x12\x17\n" +
 	"\x04note\x18\t \x01(\tB\x03\xe0A\x03R\x04note\x12+\n" +
-	"\x0fhandled_by_name\x18\n" +
-	" \x01(\tB\x03\xe0A\x03R\rhandledByName\x12>\n" +
+	"\x0fupdated_by_name\x18\n" +
+	" \x01(\tB\x03\xe0A\x03R\rupdatedByName\x12>\n" +
 	"\n" +
-	"handled_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\thandledAt\x12>\n" +
+	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\x12>\n" +
 	"\n" +
 	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tcreatedAt\x12<\n" +
 	"\tdelete_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\bdeleteAt\"\x91\x01\n" +
@@ -439,18 +487,21 @@ const file_vietgara_platform_v1_contact_request_proto_rawDesc = "" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1e.vietgara.common.v1.PaginationR\n" +
 	"pagination\x12\x1b\n" +
-	"\tnew_count\x18\x03 \x01(\x05R\bnewCount\"\xad\x01\n" +
+	"\tnew_count\x18\x03 \x01(\x05R\bnewCount\"\xbb\x01\n" +
 	"\x1bUpdateContactRequestRequest\x121\n" +
 	"\x12contact_request_id\x18\x01 \x01(\tB\x03\xe0A\x02R\x10contactRequestId\x12G\n" +
-	"\x06status\x18\x02 \x01(\x0e2*.vietgara.platform.v1.ContactRequestStatusB\x03\xe0A\x02R\x06status\x12\x12\n" +
-	"\x04note\x18\x03 \x01(\tR\x04note*\x82\x01\n" +
+	"\x06status\x18\x02 \x01(\x0e2*.vietgara.platform.v1.ContactRequestStatusB\x03\xe0A\x02R\x06status\x12\x17\n" +
+	"\x04note\x18\x03 \x01(\tH\x00R\x04note\x88\x01\x01B\a\n" +
+	"\x05_note\"m\n" +
+	"\x1cUpdateContactRequestResponse\x12M\n" +
+	"\x0fcontact_request\x18\x01 \x01(\v2$.vietgara.platform.v1.ContactRequestR\x0econtactRequest*\x82\x01\n" +
 	"\x14ContactRequestStatus\x12&\n" +
 	"\"CONTACT_REQUEST_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aCONTACT_REQUEST_STATUS_NEW\x10\x01\x12\"\n" +
-	"\x1eCONTACT_REQUEST_STATUS_HANDLED\x10\x022\xee\x02\n" +
+	"\x1eCONTACT_REQUEST_STATUS_HANDLED\x10\x022\x8d\x03\n" +
 	"\x15ContactRequestService\x12\xa2\x01\n" +
-	"\x13ListContactRequests\x120.vietgara.platform.v1.ListContactRequestsRequest\x1a1.vietgara.platform.v1.ListContactRequestsResponse\"&\x82\xd3\xe4\x93\x02 \x12\x1e/api/v1/admin/contact-requests\x12\xaf\x01\n" +
-	"\x14UpdateContactRequest\x121.vietgara.platform.v1.UpdateContactRequestRequest\x1a$.vietgara.platform.v1.ContactRequest\">\x82\xd3\xe4\x93\x028:\x01*23/api/v1/admin/contact-requests/{contact_request_id}BNZLgithub.com/viettechno/vietgara-proto/apis-go/vietgara/platform/v1;platformv1b\x06proto3"
+	"\x13ListContactRequests\x120.vietgara.platform.v1.ListContactRequestsRequest\x1a1.vietgara.platform.v1.ListContactRequestsResponse\"&\x82\xd3\xe4\x93\x02 \x12\x1e/api/v1/admin/contact-requests\x12\xce\x01\n" +
+	"\x14UpdateContactRequest\x121.vietgara.platform.v1.UpdateContactRequestRequest\x1a2.vietgara.platform.v1.UpdateContactRequestResponse\"O\x82\xd3\xe4\x93\x02I:\x01*b\x0fcontact_request23/api/v1/admin/contact-requests/{contact_request_id}BNZLgithub.com/viettechno/vietgara-proto/apis-go/vietgara/platform/v1;platformv1b\x06proto3"
 
 var (
 	file_vietgara_platform_v1_contact_request_proto_rawDescOnce sync.Once
@@ -465,34 +516,36 @@ func file_vietgara_platform_v1_contact_request_proto_rawDescGZIP() []byte {
 }
 
 var file_vietgara_platform_v1_contact_request_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_vietgara_platform_v1_contact_request_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_vietgara_platform_v1_contact_request_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_vietgara_platform_v1_contact_request_proto_goTypes = []any{
-	(ContactRequestStatus)(0),           // 0: vietgara.platform.v1.ContactRequestStatus
-	(*ContactRequest)(nil),              // 1: vietgara.platform.v1.ContactRequest
-	(*ListContactRequestsRequest)(nil),  // 2: vietgara.platform.v1.ListContactRequestsRequest
-	(*ListContactRequestsResponse)(nil), // 3: vietgara.platform.v1.ListContactRequestsResponse
-	(*UpdateContactRequestRequest)(nil), // 4: vietgara.platform.v1.UpdateContactRequestRequest
-	(*timestamppb.Timestamp)(nil),       // 5: google.protobuf.Timestamp
-	(*v1.Pagination)(nil),               // 6: vietgara.common.v1.Pagination
+	(ContactRequestStatus)(0),            // 0: vietgara.platform.v1.ContactRequestStatus
+	(*ContactRequest)(nil),               // 1: vietgara.platform.v1.ContactRequest
+	(*ListContactRequestsRequest)(nil),   // 2: vietgara.platform.v1.ListContactRequestsRequest
+	(*ListContactRequestsResponse)(nil),  // 3: vietgara.platform.v1.ListContactRequestsResponse
+	(*UpdateContactRequestRequest)(nil),  // 4: vietgara.platform.v1.UpdateContactRequestRequest
+	(*UpdateContactRequestResponse)(nil), // 5: vietgara.platform.v1.UpdateContactRequestResponse
+	(*timestamppb.Timestamp)(nil),        // 6: google.protobuf.Timestamp
+	(*v1.Pagination)(nil),                // 7: vietgara.common.v1.Pagination
 }
 var file_vietgara_platform_v1_contact_request_proto_depIdxs = []int32{
 	0,  // 0: vietgara.platform.v1.ContactRequest.status:type_name -> vietgara.platform.v1.ContactRequestStatus
-	5,  // 1: vietgara.platform.v1.ContactRequest.handled_at:type_name -> google.protobuf.Timestamp
-	5,  // 2: vietgara.platform.v1.ContactRequest.created_at:type_name -> google.protobuf.Timestamp
-	5,  // 3: vietgara.platform.v1.ContactRequest.delete_at:type_name -> google.protobuf.Timestamp
+	6,  // 1: vietgara.platform.v1.ContactRequest.updated_at:type_name -> google.protobuf.Timestamp
+	6,  // 2: vietgara.platform.v1.ContactRequest.created_at:type_name -> google.protobuf.Timestamp
+	6,  // 3: vietgara.platform.v1.ContactRequest.delete_at:type_name -> google.protobuf.Timestamp
 	0,  // 4: vietgara.platform.v1.ListContactRequestsRequest.status:type_name -> vietgara.platform.v1.ContactRequestStatus
 	1,  // 5: vietgara.platform.v1.ListContactRequestsResponse.data:type_name -> vietgara.platform.v1.ContactRequest
-	6,  // 6: vietgara.platform.v1.ListContactRequestsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	7,  // 6: vietgara.platform.v1.ListContactRequestsResponse.pagination:type_name -> vietgara.common.v1.Pagination
 	0,  // 7: vietgara.platform.v1.UpdateContactRequestRequest.status:type_name -> vietgara.platform.v1.ContactRequestStatus
-	2,  // 8: vietgara.platform.v1.ContactRequestService.ListContactRequests:input_type -> vietgara.platform.v1.ListContactRequestsRequest
-	4,  // 9: vietgara.platform.v1.ContactRequestService.UpdateContactRequest:input_type -> vietgara.platform.v1.UpdateContactRequestRequest
-	3,  // 10: vietgara.platform.v1.ContactRequestService.ListContactRequests:output_type -> vietgara.platform.v1.ListContactRequestsResponse
-	1,  // 11: vietgara.platform.v1.ContactRequestService.UpdateContactRequest:output_type -> vietgara.platform.v1.ContactRequest
-	10, // [10:12] is the sub-list for method output_type
-	8,  // [8:10] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	1,  // 8: vietgara.platform.v1.UpdateContactRequestResponse.contact_request:type_name -> vietgara.platform.v1.ContactRequest
+	2,  // 9: vietgara.platform.v1.ContactRequestService.ListContactRequests:input_type -> vietgara.platform.v1.ListContactRequestsRequest
+	4,  // 10: vietgara.platform.v1.ContactRequestService.UpdateContactRequest:input_type -> vietgara.platform.v1.UpdateContactRequestRequest
+	3,  // 11: vietgara.platform.v1.ContactRequestService.ListContactRequests:output_type -> vietgara.platform.v1.ListContactRequestsResponse
+	5,  // 12: vietgara.platform.v1.ContactRequestService.UpdateContactRequest:output_type -> vietgara.platform.v1.UpdateContactRequestResponse
+	11, // [11:13] is the sub-list for method output_type
+	9,  // [9:11] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_platform_v1_contact_request_proto_init() }
@@ -500,13 +553,14 @@ func file_vietgara_platform_v1_contact_request_proto_init() {
 	if File_vietgara_platform_v1_contact_request_proto != nil {
 		return
 	}
+	file_vietgara_platform_v1_contact_request_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_platform_v1_contact_request_proto_rawDesc), len(file_vietgara_platform_v1_contact_request_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

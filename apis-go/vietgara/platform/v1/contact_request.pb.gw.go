@@ -159,7 +159,7 @@ func RegisterContactRequestServiceHandlerServer(ctx context.Context, mux *runtim
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		forward_ContactRequestService_UpdateContactRequest_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_ContactRequestService_UpdateContactRequest_0(annotatedContext, mux, outboundMarshaler, w, req, response_ContactRequestService_UpdateContactRequest_0{resp.(*UpdateContactRequestResponse)}, mux.GetForwardResponseOptions()...)
 	})
 
 	return nil
@@ -233,9 +233,18 @@ func RegisterContactRequestServiceHandlerClient(ctx context.Context, mux *runtim
 			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
 			return
 		}
-		forward_ContactRequestService_UpdateContactRequest_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+		forward_ContactRequestService_UpdateContactRequest_0(annotatedContext, mux, outboundMarshaler, w, req, response_ContactRequestService_UpdateContactRequest_0{resp.(*UpdateContactRequestResponse)}, mux.GetForwardResponseOptions()...)
 	})
 	return nil
+}
+
+type response_ContactRequestService_UpdateContactRequest_0 struct {
+	*UpdateContactRequestResponse
+}
+
+func (m response_ContactRequestService_UpdateContactRequest_0) XXX_ResponseBody() interface{} {
+	response := m.UpdateContactRequestResponse
+	return response.ContactRequest
 }
 
 var (

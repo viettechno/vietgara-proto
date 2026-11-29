@@ -32,9 +32,10 @@ message ContactRequest {
   ContactRequestStatus status = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
   // Support's note on how it was handled, at most 1,000 characters.
   string note = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // Who last changed the status or the note, and when.
-  string handled_by_name = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
-  google.protobuf.Timestamp handled_at = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Who last changed the status or the note, and when; empty until a member
+  // of staff changes one. The platform audit log has every change.
+  string updated_by_name = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp created_at = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
   // When it will be deleted: 12 months after created_at.
   google.protobuf.Timestamp delete_at = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -43,7 +44,9 @@ message ContactRequest {
 message ListContactRequestsRequest {
   // Unspecified lists every status.
   ContactRequestStatus status = 1;
+  // 1-based; 0 is the first page.
   int32 page = 2;
+  // Default 20, at most 100.
   int32 page_size = 3;
 }
 
@@ -57,10 +60,15 @@ message ListContactRequestsResponse {
 
 message UpdateContactRequestRequest {
   string contact_request_id = 1 [(google.api.field_behavior) = REQUIRED];
-  // NEW or HANDLED.
+  // NEW or HANDLED; UNSPECIFIED is refused (INVALID_ARGUMENT).
   ContactRequestStatus status = 2 [(google.api.field_behavior) = REQUIRED];
-  // Replaces the note; empty clears it. At most 1,000 characters.
-  string note = 3;
+  // Replaces the note when set; empty clears it, absent keeps it. At most
+  // 1,000 characters.
+  optional string note = 3;
+}
+
+message UpdateContactRequestResponse {
+  ContactRequest contact_request = 1;
 }
 
 // ContactRequestService lets platform staff answer the contact requests of
@@ -72,10 +80,11 @@ service ContactRequestService {
   }
 
   // Sets a request's status and note. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE.
-  rpc UpdateContactRequest(UpdateContactRequestRequest) returns (ContactRequest) {
+  rpc UpdateContactRequest(UpdateContactRequestRequest) returns (UpdateContactRequestResponse) {
     option (google.api.http) = {
       patch: "/api/v1/admin/contact-requests/{contact_request_id}"
       body: "*"
+      response_body: "contact_request"
     };
   }
 }
