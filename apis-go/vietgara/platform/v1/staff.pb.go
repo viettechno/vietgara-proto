@@ -56,6 +56,10 @@ const (
 	PlatformPermission_PLATFORM_PERMISSION_SUPPORT_WRITE PlatformPermission = 11
 	// Read the platform audit log.
 	PlatformPermission_PLATFORM_PERMISSION_AUDIT_READ PlatformPermission = 12
+	// Module contact_request: the contact requests of the public website
+	// (G-34). Read them; write marks one handled or new, with a note.
+	PlatformPermission_PLATFORM_PERMISSION_CONTACT_REQUEST_READ  PlatformPermission = 13
+	PlatformPermission_PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE PlatformPermission = 14
 )
 
 // Enum value maps for PlatformPermission.
@@ -74,6 +78,8 @@ var (
 		10: "PLATFORM_PERMISSION_SUPPORT_READ",
 		11: "PLATFORM_PERMISSION_SUPPORT_WRITE",
 		12: "PLATFORM_PERMISSION_AUDIT_READ",
+		13: "PLATFORM_PERMISSION_CONTACT_REQUEST_READ",
+		14: "PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE",
 	}
 	PlatformPermission_value = map[string]int32{
 		"PLATFORM_PERMISSION_UNSPECIFIED":           0,
@@ -89,6 +95,8 @@ var (
 		"PLATFORM_PERMISSION_SUPPORT_READ":          10,
 		"PLATFORM_PERMISSION_SUPPORT_WRITE":         11,
 		"PLATFORM_PERMISSION_AUDIT_READ":            12,
+		"PLATFORM_PERMISSION_CONTACT_REQUEST_READ":  13,
+		"PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE": 14,
 	}
 )
 
@@ -2978,7 +2986,7 @@ const file_vietgara_platform_v1_staff_proto_rawDesc = "" +
 	"!DeclinePlatformInvitationResponse\x12H\n" +
 	"\n" +
 	"invitation\x18\x01 \x01(\v2(.vietgara.platform.v1.PlatformInvitationR\n" +
-	"invitation*\x99\x04\n" +
+	"invitation*\xf6\x04\n" +
 	"\x12PlatformPermission\x12#\n" +
 	"\x1fPLATFORM_PERMISSION_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dPLATFORM_PERMISSION_PLAN_READ\x10\x01\x12\"\n" +
@@ -2993,7 +3001,9 @@ const file_vietgara_platform_v1_staff_proto_rawDesc = "" +
 	" PLATFORM_PERMISSION_SUPPORT_READ\x10\n" +
 	"\x12%\n" +
 	"!PLATFORM_PERMISSION_SUPPORT_WRITE\x10\v\x12\"\n" +
-	"\x1ePLATFORM_PERMISSION_AUDIT_READ\x10\f*\x90\x02\n" +
+	"\x1ePLATFORM_PERMISSION_AUDIT_READ\x10\f\x12,\n" +
+	"(PLATFORM_PERMISSION_CONTACT_REQUEST_READ\x10\r\x12-\n" +
+	")PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE\x10\x0e*\x90\x02\n" +
 	"\x18PlatformInvitationStatus\x12*\n" +
 	"&PLATFORM_INVITATION_STATUS_UNSPECIFIED\x10\x00\x12&\n" +
 	"\"PLATFORM_INVITATION_STATUS_PENDING\x10\x01\x12'\n" +

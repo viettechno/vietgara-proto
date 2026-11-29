@@ -99,6 +99,10 @@
       "description": "NotificationService serves the garage's e-mail settings and delivery log\n(Release 10.1). The e-mails themselves are sent by consuming events, and\nthe customer's opt-out page and the provider's webhook are plain HTTP\nroutes, not RPCs."
     },
     {
+      "name": "ContactRequestService",
+      "description": "ContactRequestService lets platform staff answer the contact requests of\nthe public website (G-34). Every change is in the platform audit log."
+    },
+    {
       "name": "PlatformStaffService",
       "description": "PlatformStaffService manages platform roles, platform staff groups and\ntheir members (FR-IAM-10). Every call needs PLATFORM_PERMISSION_PLATFORM_\nSTAFF_READ (reads) or PLATFORM_PERMISSION_PLATFORM_STAFF_WRITE (changes),\nexcept reading the audit log, which needs PLATFORM_PERMISSION_AUDIT_READ;\na Platform Admin passes. A user without the Platform Admin right can only\ngive permissions they hold themselves."
     },
@@ -244,6 +248,97 @@
         ],
         "tags": [
           "PlatformStaffService"
+        ]
+      }
+    },
+    "/api/v1/admin/contact-requests": {
+      "get": {
+        "summary": "Lists the requests, newest first. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_READ.",
+        "operationId": "ContactRequestService_ListContactRequests",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListContactRequestsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "description": "Unspecified lists every status.\n\n - CONTACT_REQUEST_STATUS_NEW: Not answered yet.\n - CONTACT_REQUEST_STATUS_HANDLED: Support answered it.",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "CONTACT_REQUEST_STATUS_NEW",
+              "CONTACT_REQUEST_STATUS_HANDLED"
+            ]
+          },
+          {
+            "name": "page",
+            "description": "1-based; 0 is the first page.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "pageSize",
+            "description": "Default 20, at most 100.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          }
+        ],
+        "tags": [
+          "ContactRequestService"
+        ]
+      }
+    },
+    "/api/v1/admin/contact-requests/{contactRequestId}": {
+      "patch": {
+        "summary": "Sets a request's status and note. Needs PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE.",
+        "operationId": "ContactRequestService_UpdateContactRequest",
+        "responses": {
+          "200": {
+            "description": "",
+            "schema": {
+              "$ref": "#/definitions/v1ContactRequest"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "contactRequestId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ContactRequestServiceUpdateContactRequestBody"
+            }
+          }
+        ],
+        "tags": [
+          "ContactRequestService"
         ]
       }
     },
@@ -12847,6 +12942,22 @@
         }
       }
     },
+    "ContactRequestServiceUpdateContactRequestBody": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/v1ContactRequestStatus",
+          "description": "NEW or HANDLED; UNSPECIFIED is refused (INVALID_ARGUMENT)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Replaces the note when set; empty clears it, absent keeps it. At most\n1,000 characters."
+        }
+      },
+      "required": [
+        "status"
+      ]
+    },
     "CustomerLinkServiceConfirmCustomerUserLinkBody": {
       "type": "object",
       "properties": {
@@ -14081,6 +14192,79 @@
           "readOnly": true
         }
       }
+    },
+    "v1ContactRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "readOnly": true
+        },
+        "garageName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "phone": {
+          "type": "string",
+          "readOnly": true
+        },
+        "email": {
+          "type": "string",
+          "readOnly": true
+        },
+        "message": {
+          "type": "string",
+          "readOnly": true
+        },
+        "locale": {
+          "type": "string",
+          "description": "\"vi\" or \"en\": the language of the page it was sent from.",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1ContactRequestStatus",
+          "readOnly": true
+        },
+        "note": {
+          "type": "string",
+          "description": "Support's note on how it was handled, at most 1,000 characters.",
+          "readOnly": true
+        },
+        "updatedByName": {
+          "type": "string",
+          "description": "Who last changed the status or the note, and when; empty until a member\nof staff changes one. The platform audit log has every change.",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "deleteAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it will be deleted: 12 months after created_at.",
+          "readOnly": true
+        }
+      },
+      "description": "ContactRequest is a contact or demo request sent from the public website\n(FR-WEB-02). It is kept 12 months from when it was sent, then deleted\n(CS-05)."
+    },
+    "v1ContactRequestStatus": {
+      "type": "string",
+      "enum": [
+        "CONTACT_REQUEST_STATUS_NEW",
+        "CONTACT_REQUEST_STATUS_HANDLED"
+      ],
+      "description": " - CONTACT_REQUEST_STATUS_NEW: Not answered yet.\n - CONTACT_REQUEST_STATUS_HANDLED: Support answered it."
     },
     "v1ConvertQuoteResponse": {
       "type": "object",
@@ -16216,6 +16400,27 @@
         }
       }
     },
+    "v1ListContactRequestsResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ContactRequest"
+          },
+          "description": "Newest first."
+        },
+        "pagination": {
+          "$ref": "#/definitions/v1Pagination"
+        },
+        "newCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The requests still new, whatever the filter."
+        }
+      }
+    },
     "v1ListCustomerTaxProfilesResponse": {
       "type": "object",
       "properties": {
@@ -18257,9 +18462,11 @@
         "PLATFORM_PERMISSION_PLATFORM_STAFF_WRITE",
         "PLATFORM_PERMISSION_SUPPORT_READ",
         "PLATFORM_PERMISSION_SUPPORT_WRITE",
-        "PLATFORM_PERMISSION_AUDIT_READ"
+        "PLATFORM_PERMISSION_AUDIT_READ",
+        "PLATFORM_PERMISSION_CONTACT_REQUEST_READ",
+        "PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE"
       ],
-      "description": "PlatformPermission is one action a platform user may perform (FR-IAM-10).\nThe catalogue is fixed and grouped by module, like the garage catalogue,\nbut it is a separate scope: it has no garage. A write permission includes\nthe read permission of its module. A Platform Admin (configured in the\ndeployment) holds every permission; admin staff hold the union of the\nroles of their platform staff groups. Permissions are evaluated on every\nrequest from the database, so a removal applies at once.\n\n - PLATFORM_PERMISSION_PLAN_READ: Plans, and the platform payment details.\n - PLATFORM_PERMISSION_SUBSCRIPTION_READ: Subscriptions, payment requests and credit.\n - PLATFORM_PERMISSION_STATS_READ: Platform dashboards (Phase 14).\n - PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ: Names and owners of garages, no business data.\n - PLATFORM_PERMISSION_USER_READ: Look up a user; never password or token data.\n - PLATFORM_PERMISSION_PLATFORM_STAFF_READ: Platform roles, groups, staff and invitations.\n - PLATFORM_PERMISSION_SUPPORT_READ: Open and use support grants (Release 8.2).\n - PLATFORM_PERMISSION_AUDIT_READ: Read the platform audit log."
+      "description": "PlatformPermission is one action a platform user may perform (FR-IAM-10).\nThe catalogue is fixed and grouped by module, like the garage catalogue,\nbut it is a separate scope: it has no garage. A write permission includes\nthe read permission of its module. A Platform Admin (configured in the\ndeployment) holds every permission; admin staff hold the union of the\nroles of their platform staff groups. Permissions are evaluated on every\nrequest from the database, so a removal applies at once.\n\n - PLATFORM_PERMISSION_PLAN_READ: Plans, and the platform payment details.\n - PLATFORM_PERMISSION_SUBSCRIPTION_READ: Subscriptions, payment requests and credit.\n - PLATFORM_PERMISSION_STATS_READ: Platform dashboards (Phase 14).\n - PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ: Names and owners of garages, no business data.\n - PLATFORM_PERMISSION_USER_READ: Look up a user; never password or token data.\n - PLATFORM_PERMISSION_PLATFORM_STAFF_READ: Platform roles, groups, staff and invitations.\n - PLATFORM_PERMISSION_SUPPORT_READ: Open and use support grants (Release 8.2).\n - PLATFORM_PERMISSION_AUDIT_READ: Read the platform audit log.\n - PLATFORM_PERMISSION_CONTACT_REQUEST_READ: Module contact_request: the contact requests of the public website\n(G-34). Read them; write marks one handled or new, with a note."
     },
     "v1PlatformPermissionInfo": {
       "type": "object",
@@ -22046,6 +22253,14 @@
         "session": {
           "$ref": "#/definitions/v1Session",
           "description": "A new session: every other one of the user was revoked."
+        }
+      }
+    },
+    "v1UpdateContactRequestResponse": {
+      "type": "object",
+      "properties": {
+        "contactRequest": {
+          "$ref": "#/definitions/v1ContactRequest"
         }
       }
     },

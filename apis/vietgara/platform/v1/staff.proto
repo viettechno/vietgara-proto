@@ -39,6 +39,10 @@ enum PlatformPermission {
   PLATFORM_PERMISSION_SUPPORT_WRITE = 11;
   // Read the platform audit log.
   PLATFORM_PERMISSION_AUDIT_READ = 12;
+  // Module contact_request: the contact requests of the public website
+  // (G-34). Read them; write marks one handled or new, with a note.
+  PLATFORM_PERMISSION_CONTACT_REQUEST_READ = 13;
+  PLATFORM_PERMISSION_CONTACT_REQUEST_WRITE = 14;
 }
 
 enum PlatformInvitationStatus {
