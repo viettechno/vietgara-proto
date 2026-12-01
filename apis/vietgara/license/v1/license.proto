@@ -27,16 +27,27 @@ enum SubscriptionStatus {
   SUBSCRIPTION_STATUS_CANCELLED = 5;
 }
 
-// Feature is a module a plan may include.
+// Feature is a module a plan may exclude (release 12.1). Everything else a
+// garage needs is core and can never be excluded. A new value is included in
+// every existing plan.
 enum Feature {
   FEATURE_UNSPECIFIED = 0;
-  FEATURE_CUSTOMERS = 1;
-  FEATURE_QUOTES = 2;
-  FEATURE_REPAIR_ORDERS = 3;
+  // Core since 12.1: never returned, refused on write.
+  FEATURE_CUSTOMERS = 1 [deprecated = true];
+  // Core since 12.1: never returned, refused on write.
+  FEATURE_QUOTES = 2 [deprecated = true];
+  // Core since 12.1: never returned, refused on write.
+  FEATURE_REPAIR_ORDERS = 3 [deprecated = true];
+  // Stock, goods receipts, counts, returns and purchase orders.
   FEATURE_INVENTORY = 4;
-  FEATURE_BILLING = 5;
-  FEATURE_DOCUMENTS = 6;
+  // Core since 12.1: never returned, refused on write.
+  FEATURE_BILLING = 5 [deprecated = true];
+  // Core since 12.1: never returned, refused on write.
+  FEATURE_DOCUMENTS = 6 [deprecated = true];
+  // Revenue, technician and profit reports.
   FEATURE_REPORTS = 7;
+  // Receivables and payables.
+  FEATURE_RECEIVABLES = 8;
 }
 
 // TransactionKind is a kind of business document a plan may count against
@@ -71,7 +82,10 @@ message Plan {
   string currency = 6;
   BillingCycle billing_cycle = 7;
   PlanLimits limits = 8 [(google.api.field_behavior) = REQUIRED];
-  repeated Feature features = 9;
+  // The features the plan includes: the feature catalogue minus
+  // excluded_features. Output only; a request that sets it is refused with
+  // VALIDATION_ERROR (send excluded_features).
+  repeated Feature features = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
   // Shown to garage owners.
   bool is_public = 10;
   // Inactive plans cannot be chosen; existing subscribers keep them.
@@ -85,6 +99,10 @@ message Plan {
   // The document kinds that count against limits.max_transactions_per_day;
   // other kinds are neither counted nor limited. Defaults to repair orders.
   repeated TransactionKind counted_transaction_kinds = 16;
+  // The features the plan does not include. Empty (every feature) by default;
+  // the "trial" plan cannot exclude any. A feature added later is included
+  // in the plan. On update, absent from update_mask leaves it unchanged.
+  repeated Feature excluded_features = 17;
 }
 
 // PlanPaymentKind says what a payment request pays for (FR-LIC-07).
@@ -248,6 +266,7 @@ message Entitlements {
   string garage_id = 1;
   SubscriptionStatus status = 2;
   string plan_code = 3;
+  // The features the garage's plan includes (catalogue values only).
   repeated Feature features = 4;
   PlanLimits limits = 5;
   bool read_only = 6;
@@ -259,6 +278,8 @@ message ListPlansRequest {}
 message ListPlansResponse {
   // Public, active plans, cheapest first.
   repeated Plan data = 1;
+  // Every excludable feature, in display order.
+  repeated Feature feature_catalogue = 2;
 }
 
 message GetMySubscriptionRequest {}
@@ -441,6 +462,8 @@ message ListAllPlansRequest {}
 
 message ListAllPlansResponse {
   repeated Plan data = 1;
+  // Every excludable feature, in display order.
+  repeated Feature feature_catalogue = 2;
 }
 
 message CreatePlanRequest {
@@ -610,7 +633,7 @@ service LicenseAdminService {
 
   // Edits a plan. While a subscription uses the plan its commercial terms are
   // locked: price, currency, billing cycle, limits, counted transaction kinds
-  // and features cannot change (PLAN_HAS_SUBSCRIBERS); a change of terms is a
+  // and excluded features cannot change (PLAN_HAS_SUBSCRIBERS); a change of terms is a
   // new plan. The name, description, visibility, availability and order stay
   // editable, and so does everything on the "trial" plan, which every owner
   // starts on. Sending a term back unchanged is not a change.
