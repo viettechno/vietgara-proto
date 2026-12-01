@@ -134,18 +134,39 @@ func (SubscriptionStatus) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{1}
 }
 
-// Feature is a module a plan may include.
+// Feature is a module a plan may exclude (release 12.1). Everything else a
+// garage needs is core and can never be excluded. A new value is included in
+// every existing plan.
 type Feature int32
 
 const (
-	Feature_FEATURE_UNSPECIFIED   Feature = 0
-	Feature_FEATURE_CUSTOMERS     Feature = 1
-	Feature_FEATURE_QUOTES        Feature = 2
+	Feature_FEATURE_UNSPECIFIED Feature = 0
+	// Core since 12.1: never returned, refused on write.
+	//
+	// Deprecated: Marked as deprecated in vietgara/license/v1/license.proto.
+	Feature_FEATURE_CUSTOMERS Feature = 1
+	// Core since 12.1: never returned, refused on write.
+	//
+	// Deprecated: Marked as deprecated in vietgara/license/v1/license.proto.
+	Feature_FEATURE_QUOTES Feature = 2
+	// Core since 12.1: never returned, refused on write.
+	//
+	// Deprecated: Marked as deprecated in vietgara/license/v1/license.proto.
 	Feature_FEATURE_REPAIR_ORDERS Feature = 3
-	Feature_FEATURE_INVENTORY     Feature = 4
-	Feature_FEATURE_BILLING       Feature = 5
-	Feature_FEATURE_DOCUMENTS     Feature = 6
-	Feature_FEATURE_REPORTS       Feature = 7
+	// Stock, goods receipts, counts, returns and purchase orders.
+	Feature_FEATURE_INVENTORY Feature = 4
+	// Core since 12.1: never returned, refused on write.
+	//
+	// Deprecated: Marked as deprecated in vietgara/license/v1/license.proto.
+	Feature_FEATURE_BILLING Feature = 5
+	// Core since 12.1: never returned, refused on write.
+	//
+	// Deprecated: Marked as deprecated in vietgara/license/v1/license.proto.
+	Feature_FEATURE_DOCUMENTS Feature = 6
+	// Revenue, technician and profit reports.
+	Feature_FEATURE_REPORTS Feature = 7
+	// Receivables and payables.
+	Feature_FEATURE_RECEIVABLES Feature = 8
 )
 
 // Enum value maps for Feature.
@@ -159,6 +180,7 @@ var (
 		5: "FEATURE_BILLING",
 		6: "FEATURE_DOCUMENTS",
 		7: "FEATURE_REPORTS",
+		8: "FEATURE_RECEIVABLES",
 	}
 	Feature_value = map[string]int32{
 		"FEATURE_UNSPECIFIED":   0,
@@ -169,6 +191,7 @@ var (
 		"FEATURE_BILLING":       5,
 		"FEATURE_DOCUMENTS":     6,
 		"FEATURE_REPORTS":       7,
+		"FEATURE_RECEIVABLES":   8,
 	}
 )
 
@@ -557,7 +580,10 @@ type Plan struct {
 	Currency     string       `protobuf:"bytes,6,opt,name=currency,proto3" json:"currency,omitempty"`
 	BillingCycle BillingCycle `protobuf:"varint,7,opt,name=billing_cycle,json=billingCycle,proto3,enum=vietgara.license.v1.BillingCycle" json:"billing_cycle,omitempty"`
 	Limits       *PlanLimits  `protobuf:"bytes,8,opt,name=limits,proto3" json:"limits,omitempty"`
-	Features     []Feature    `protobuf:"varint,9,rep,packed,name=features,proto3,enum=vietgara.license.v1.Feature" json:"features,omitempty"`
+	// The features the plan includes: the feature catalogue minus
+	// excluded_features. Output only; a request that sets it is refused with
+	// VALIDATION_ERROR (send excluded_features).
+	Features []Feature `protobuf:"varint,9,rep,packed,name=features,proto3,enum=vietgara.license.v1.Feature" json:"features,omitempty"`
 	// Shown to garage owners.
 	IsPublic bool `protobuf:"varint,10,opt,name=is_public,json=isPublic,proto3" json:"is_public,omitempty"`
 	// Inactive plans cannot be chosen; existing subscribers keep them.
@@ -571,8 +597,14 @@ type Plan struct {
 	// The document kinds that count against limits.max_transactions_per_day;
 	// other kinds are neither counted nor limited. Defaults to repair orders.
 	CountedTransactionKinds []TransactionKind `protobuf:"varint,16,rep,packed,name=counted_transaction_kinds,json=countedTransactionKinds,proto3,enum=vietgara.license.v1.TransactionKind" json:"counted_transaction_kinds,omitempty"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	// The features the plan does not include. Empty (every feature) by default;
+	// the "trial" plan cannot exclude any. A feature added later is included
+	// in the plan. On update, leaving "excluded_features" out of update_mask
+	// leaves it unchanged. Only catalogue values are accepted: unspecified and
+	// the deprecated values are refused with VALIDATION_ERROR.
+	ExcludedFeatures []Feature `protobuf:"varint,17,rep,packed,name=excluded_features,json=excludedFeatures,proto3,enum=vietgara.license.v1.Feature" json:"excluded_features,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Plan) Reset() {
@@ -713,6 +745,13 @@ func (x *Plan) GetTrialDays() int32 {
 func (x *Plan) GetCountedTransactionKinds() []TransactionKind {
 	if x != nil {
 		return x.CountedTransactionKinds
+	}
+	return nil
+}
+
+func (x *Plan) GetExcludedFeatures() []Feature {
+	if x != nil {
+		return x.ExcludedFeatures
 	}
 	return nil
 }
@@ -1437,10 +1476,11 @@ func (x *Subscription) GetNextCreditExpiry() *timestamppb.Timestamp {
 // Entitlements is what a garage may currently use, derived from its
 // owner's subscription; the web admin uses it to lock UI.
 type Entitlements struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	GarageId         string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
-	Status           SubscriptionStatus     `protobuf:"varint,2,opt,name=status,proto3,enum=vietgara.license.v1.SubscriptionStatus" json:"status,omitempty"`
-	PlanCode         string                 `protobuf:"bytes,3,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	GarageId string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	Status   SubscriptionStatus     `protobuf:"varint,2,opt,name=status,proto3,enum=vietgara.license.v1.SubscriptionStatus" json:"status,omitempty"`
+	PlanCode string                 `protobuf:"bytes,3,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
+	// The features the garage's plan includes (catalogue values only).
 	Features         []Feature              `protobuf:"varint,4,rep,packed,name=features,proto3,enum=vietgara.license.v1.Feature" json:"features,omitempty"`
 	Limits           *PlanLimits            `protobuf:"bytes,5,opt,name=limits,proto3" json:"limits,omitempty"`
 	ReadOnly         bool                   `protobuf:"varint,6,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
@@ -1567,9 +1607,11 @@ func (*ListPlansRequest) Descriptor() ([]byte, []int) {
 type ListPlansResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Public, active plans, cheapest first.
-	Data          []*Plan `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Data []*Plan `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
+	// Every excludable feature, in display order.
+	FeatureCatalogue []Feature `protobuf:"varint,2,rep,packed,name=feature_catalogue,json=featureCatalogue,proto3,enum=vietgara.license.v1.Feature" json:"feature_catalogue,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListPlansResponse) Reset() {
@@ -1605,6 +1647,13 @@ func (*ListPlansResponse) Descriptor() ([]byte, []int) {
 func (x *ListPlansResponse) GetData() []*Plan {
 	if x != nil {
 		return x.Data
+	}
+	return nil
+}
+
+func (x *ListPlansResponse) GetFeatureCatalogue() []Feature {
+	if x != nil {
+		return x.FeatureCatalogue
 	}
 	return nil
 }
@@ -2614,10 +2663,12 @@ func (*ListAllPlansRequest) Descriptor() ([]byte, []int) {
 }
 
 type ListAllPlansResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Data          []*Plan                `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Data  []*Plan                `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
+	// Every excludable feature, in display order.
+	FeatureCatalogue []Feature `protobuf:"varint,2,rep,packed,name=feature_catalogue,json=featureCatalogue,proto3,enum=vietgara.license.v1.Feature" json:"feature_catalogue,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListAllPlansResponse) Reset() {
@@ -2653,6 +2704,13 @@ func (*ListAllPlansResponse) Descriptor() ([]byte, []int) {
 func (x *ListAllPlansResponse) GetData() []*Plan {
 	if x != nil {
 		return x.Data
+	}
+	return nil
+}
+
+func (x *ListAllPlansResponse) GetFeatureCatalogue() []Feature {
+	if x != nil {
+		return x.FeatureCatalogue
 	}
 	return nil
 }
@@ -4068,7 +4126,7 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\vmax_garages\x18\x01 \x01(\x05R\n" +
 	"maxGarages\x12\x1b\n" +
 	"\tmax_staff\x18\x02 \x01(\x05R\bmaxStaff\x127\n" +
-	"\x18max_transactions_per_day\x18\x03 \x01(\x05R\x15maxTransactionsPerDay\"\xbb\x05\n" +
+	"\x18max_transactions_per_day\x18\x03 \x01(\x05R\x15maxTransactionsPerDay\"\x8b\x06\n" +
 	"\x04Plan\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12\x17\n" +
 	"\x04code\x18\x02 \x01(\tB\x03\xe0A\x02R\x04code\x12\x17\n" +
@@ -4077,8 +4135,8 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x05price\x18\x05 \x01(\x03R\x05price\x12\x1a\n" +
 	"\bcurrency\x18\x06 \x01(\tR\bcurrency\x12F\n" +
 	"\rbilling_cycle\x18\a \x01(\x0e2!.vietgara.license.v1.BillingCycleR\fbillingCycle\x12<\n" +
-	"\x06limits\x18\b \x01(\v2\x1f.vietgara.license.v1.PlanLimitsB\x03\xe0A\x02R\x06limits\x128\n" +
-	"\bfeatures\x18\t \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\bfeatures\x12\x1b\n" +
+	"\x06limits\x18\b \x01(\v2\x1f.vietgara.license.v1.PlanLimitsB\x03\xe0A\x02R\x06limits\x12=\n" +
+	"\bfeatures\x18\t \x03(\x0e2\x1c.vietgara.license.v1.FeatureB\x03\xe0A\x03R\bfeatures\x12\x1b\n" +
 	"\tis_public\x18\n" +
 	" \x01(\bR\bisPublic\x12\x1b\n" +
 	"\tis_active\x18\v \x01(\bR\bisActive\x12\x1d\n" +
@@ -4090,7 +4148,8 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"updated_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\x12\x1d\n" +
 	"\n" +
 	"trial_days\x18\x0f \x01(\x05R\ttrialDays\x12`\n" +
-	"\x19counted_transaction_kinds\x18\x10 \x03(\x0e2$.vietgara.license.v1.TransactionKindR\x17countedTransactionKinds\"\xd6\x02\n" +
+	"\x19counted_transaction_kinds\x18\x10 \x03(\x0e2$.vietgara.license.v1.TransactionKindR\x17countedTransactionKinds\x12I\n" +
+	"\x11excluded_features\x18\x11 \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\x10excludedFeatures\"\xd6\x02\n" +
 	"\x13PaymentInstructions\x12\x1b\n" +
 	"\tbank_name\x18\x01 \x01(\tR\bbankName\x12%\n" +
 	"\x0eaccount_number\x18\x02 \x01(\tR\raccountNumber\x12%\n" +
@@ -4183,9 +4242,10 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x06limits\x18\x05 \x01(\v2\x1f.vietgara.license.v1.PlanLimitsR\x06limits\x12\x1b\n" +
 	"\tread_only\x18\x06 \x01(\bR\breadOnly\x12H\n" +
 	"\x12current_period_end\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x10currentPeriodEnd\"\x12\n" +
-	"\x10ListPlansRequest\"B\n" +
+	"\x10ListPlansRequest\"\x8d\x01\n" +
 	"\x11ListPlansResponse\x12-\n" +
-	"\x04data\x18\x01 \x03(\v2\x19.vietgara.license.v1.PlanR\x04data\"\x1a\n" +
+	"\x04data\x18\x01 \x03(\v2\x19.vietgara.license.v1.PlanR\x04data\x12I\n" +
+	"\x11feature_catalogue\x18\x02 \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\x10featureCatalogue\"\x1a\n" +
 	"\x18GetMySubscriptionRequest\"b\n" +
 	"\x19GetMySubscriptionResponse\x12E\n" +
 	"\fsubscription\x18\x01 \x01(\v2!.vietgara.license.v1.SubscriptionR\fsubscription\"~\n" +
@@ -4243,9 +4303,10 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\n" +
 	"user_email\x18\x02 \x01(\tR\tuserEmail\x12\x1b\n" +
 	"\tuser_name\x18\x03 \x01(\tR\buserName\"\x15\n" +
-	"\x13ListAllPlansRequest\"E\n" +
+	"\x13ListAllPlansRequest\"\x90\x01\n" +
 	"\x14ListAllPlansResponse\x12-\n" +
-	"\x04data\x18\x01 \x03(\v2\x19.vietgara.license.v1.PlanR\x04data\"G\n" +
+	"\x04data\x18\x01 \x03(\v2\x19.vietgara.license.v1.PlanR\x04data\x12I\n" +
+	"\x11feature_catalogue\x18\x02 \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\x10featureCatalogue\"G\n" +
 	"\x11CreatePlanRequest\x122\n" +
 	"\x04plan\x18\x01 \x01(\v2\x19.vietgara.license.v1.PlanB\x03\xe0A\x02R\x04plan\"C\n" +
 	"\x12CreatePlanResponse\x12-\n" +
@@ -4350,16 +4411,17 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x1aSUBSCRIPTION_STATUS_ACTIVE\x10\x02\x12 \n" +
 	"\x1cSUBSCRIPTION_STATUS_PAST_DUE\x10\x03\x12!\n" +
 	"\x1dSUBSCRIPTION_STATUS_SUSPENDED\x10\x04\x12!\n" +
-	"\x1dSUBSCRIPTION_STATUS_CANCELLED\x10\x05*\xc0\x01\n" +
+	"\x1dSUBSCRIPTION_STATUS_CANCELLED\x10\x05*\xed\x01\n" +
 	"\aFeature\x12\x17\n" +
-	"\x13FEATURE_UNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11FEATURE_CUSTOMERS\x10\x01\x12\x12\n" +
-	"\x0eFEATURE_QUOTES\x10\x02\x12\x19\n" +
-	"\x15FEATURE_REPAIR_ORDERS\x10\x03\x12\x15\n" +
-	"\x11FEATURE_INVENTORY\x10\x04\x12\x13\n" +
-	"\x0fFEATURE_BILLING\x10\x05\x12\x15\n" +
-	"\x11FEATURE_DOCUMENTS\x10\x06\x12\x13\n" +
-	"\x0fFEATURE_REPORTS\x10\a*\x93\x01\n" +
+	"\x13FEATURE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x11FEATURE_CUSTOMERS\x10\x01\x1a\x02\b\x01\x12\x16\n" +
+	"\x0eFEATURE_QUOTES\x10\x02\x1a\x02\b\x01\x12\x1d\n" +
+	"\x15FEATURE_REPAIR_ORDERS\x10\x03\x1a\x02\b\x01\x12\x15\n" +
+	"\x11FEATURE_INVENTORY\x10\x04\x12\x17\n" +
+	"\x0fFEATURE_BILLING\x10\x05\x1a\x02\b\x01\x12\x19\n" +
+	"\x11FEATURE_DOCUMENTS\x10\x06\x1a\x02\b\x01\x12\x13\n" +
+	"\x0fFEATURE_REPORTS\x10\a\x12\x17\n" +
+	"\x13FEATURE_RECEIVABLES\x10\b*\x93\x01\n" +
 	"\x0fTransactionKind\x12 \n" +
 	"\x1cTRANSACTION_KIND_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dTRANSACTION_KIND_REPAIR_ORDER\x10\x01\x12\x1a\n" +
@@ -4500,132 +4562,135 @@ var file_vietgara_license_v1_license_proto_goTypes = []any{
 	(*v1.Pagination)(nil),                         // 68: vietgara.common.v1.Pagination
 }
 var file_vietgara_license_v1_license_proto_depIdxs = []int32{
-	0,  // 0: vietgara.license.v1.Plan.billing_cycle:type_name -> vietgara.license.v1.BillingCycle
-	8,  // 1: vietgara.license.v1.Plan.limits:type_name -> vietgara.license.v1.PlanLimits
-	2,  // 2: vietgara.license.v1.Plan.features:type_name -> vietgara.license.v1.Feature
-	66, // 3: vietgara.license.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
-	66, // 4: vietgara.license.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
-	3,  // 5: vietgara.license.v1.Plan.counted_transaction_kinds:type_name -> vietgara.license.v1.TransactionKind
-	4,  // 6: vietgara.license.v1.PlanPaymentRequest.kind:type_name -> vietgara.license.v1.PlanPaymentKind
-	9,  // 7: vietgara.license.v1.PlanPaymentRequest.plan:type_name -> vietgara.license.v1.Plan
-	5,  // 8: vietgara.license.v1.PlanPaymentRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
-	10, // 9: vietgara.license.v1.PlanPaymentRequest.instructions:type_name -> vietgara.license.v1.PaymentInstructions
-	66, // 10: vietgara.license.v1.PlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
-	66, // 11: vietgara.license.v1.PlanPaymentRequest.submitted_at:type_name -> google.protobuf.Timestamp
-	66, // 12: vietgara.license.v1.PlanPaymentRequest.reviewed_at:type_name -> google.protobuf.Timestamp
-	66, // 13: vietgara.license.v1.PlanPaymentRequest.created_at:type_name -> google.protobuf.Timestamp
-	7,  // 14: vietgara.license.v1.PlanPaymentRequest.payment_method:type_name -> vietgara.license.v1.PaymentMethod
-	6,  // 15: vietgara.license.v1.CreditLedgerEntry.kind:type_name -> vietgara.license.v1.CreditEntryKind
-	66, // 16: vietgara.license.v1.CreditLedgerEntry.created_at:type_name -> google.protobuf.Timestamp
-	66, // 17: vietgara.license.v1.CreditLedgerEntry.expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 18: vietgara.license.v1.Subscription.status:type_name -> vietgara.license.v1.SubscriptionStatus
-	9,  // 19: vietgara.license.v1.Subscription.plan:type_name -> vietgara.license.v1.Plan
-	66, // 20: vietgara.license.v1.Subscription.trial_end_at:type_name -> google.protobuf.Timestamp
-	66, // 21: vietgara.license.v1.Subscription.current_period_start:type_name -> google.protobuf.Timestamp
-	66, // 22: vietgara.license.v1.Subscription.current_period_end:type_name -> google.protobuf.Timestamp
-	66, // 23: vietgara.license.v1.Subscription.grace_period_end:type_name -> google.protobuf.Timestamp
-	13, // 24: vietgara.license.v1.Subscription.usage:type_name -> vietgara.license.v1.Usage
-	66, // 25: vietgara.license.v1.Subscription.created_at:type_name -> google.protobuf.Timestamp
-	66, // 26: vietgara.license.v1.Subscription.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 27: vietgara.license.v1.Subscription.open_request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	66, // 28: vietgara.license.v1.Subscription.next_credit_expiry:type_name -> google.protobuf.Timestamp
-	1,  // 29: vietgara.license.v1.Entitlements.status:type_name -> vietgara.license.v1.SubscriptionStatus
-	2,  // 30: vietgara.license.v1.Entitlements.features:type_name -> vietgara.license.v1.Feature
-	8,  // 31: vietgara.license.v1.Entitlements.limits:type_name -> vietgara.license.v1.PlanLimits
-	66, // 32: vietgara.license.v1.Entitlements.current_period_end:type_name -> google.protobuf.Timestamp
-	9,  // 33: vietgara.license.v1.ListPlansResponse.data:type_name -> vietgara.license.v1.Plan
-	14, // 34: vietgara.license.v1.GetMySubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
-	4,  // 35: vietgara.license.v1.CreatePlanPaymentRequestRequest.kind:type_name -> vietgara.license.v1.PlanPaymentKind
-	11, // 36: vietgara.license.v1.CreatePlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	5,  // 37: vietgara.license.v1.ListMyPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
-	11, // 38: vietgara.license.v1.ListMyPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.PlanPaymentRequest
-	11, // 39: vietgara.license.v1.GetMyPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	66, // 40: vietgara.license.v1.SubmitPlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
-	26, // 41: vietgara.license.v1.SubmitPlanPaymentRequest.evidence:type_name -> vietgara.license.v1.PaymentEvidence
-	7,  // 42: vietgara.license.v1.SubmitPlanPaymentRequest.payment_method:type_name -> vietgara.license.v1.PaymentMethod
-	11, // 43: vietgara.license.v1.SubmitPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	11, // 44: vietgara.license.v1.CancelPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	12, // 45: vietgara.license.v1.ListMyCreditLedgerResponse.data:type_name -> vietgara.license.v1.CreditLedgerEntry
-	10, // 46: vietgara.license.v1.GetPaymentInstructionsResponse.instructions:type_name -> vietgara.license.v1.PaymentInstructions
-	15, // 47: vietgara.license.v1.GetGarageEntitlementsResponse.entitlements:type_name -> vietgara.license.v1.Entitlements
-	14, // 48: vietgara.license.v1.SubscriptionSummary.subscription:type_name -> vietgara.license.v1.Subscription
-	9,  // 49: vietgara.license.v1.ListAllPlansResponse.data:type_name -> vietgara.license.v1.Plan
-	9,  // 50: vietgara.license.v1.CreatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
-	9,  // 51: vietgara.license.v1.CreatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
-	9,  // 52: vietgara.license.v1.UpdatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
-	67, // 53: vietgara.license.v1.UpdatePlanRequest.update_mask:type_name -> google.protobuf.FieldMask
-	9,  // 54: vietgara.license.v1.UpdatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
-	1,  // 55: vietgara.license.v1.ListSubscriptionsRequest.status:type_name -> vietgara.license.v1.SubscriptionStatus
-	37, // 56: vietgara.license.v1.ListSubscriptionsResponse.data:type_name -> vietgara.license.v1.SubscriptionSummary
-	68, // 57: vietgara.license.v1.ListSubscriptionsResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	14, // 58: vietgara.license.v1.ExtendSubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
-	11, // 59: vietgara.license.v1.AdminPlanPaymentRequest.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	9,  // 60: vietgara.license.v1.AdminPlanPaymentRequest.current_plan:type_name -> vietgara.license.v1.Plan
-	13, // 61: vietgara.license.v1.AdminPlanPaymentRequest.usage:type_name -> vietgara.license.v1.Usage
-	5,  // 62: vietgara.license.v1.ListPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
-	48, // 63: vietgara.license.v1.ListPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
-	68, // 64: vietgara.license.v1.ListPlanPaymentRequestsResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	48, // 65: vietgara.license.v1.GetPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
-	14, // 66: vietgara.license.v1.ApprovePlanPaymentResponse.subscription:type_name -> vietgara.license.v1.Subscription
-	11, // 67: vietgara.license.v1.RejectPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	12, // 68: vietgara.license.v1.AdjustCreditResponse.entry:type_name -> vietgara.license.v1.CreditLedgerEntry
-	66, // 69: vietgara.license.v1.PlatformPaymentSettings.updated_at:type_name -> google.protobuf.Timestamp
-	59, // 70: vietgara.license.v1.GetPlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	59, // 71: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	67, // 72: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.update_mask:type_name -> google.protobuf.FieldMask
-	59, // 73: vietgara.license.v1.UpdatePlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	59, // 74: vietgara.license.v1.UploadPaymentQrResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	16, // 75: vietgara.license.v1.LicenseService.ListPlans:input_type -> vietgara.license.v1.ListPlansRequest
-	18, // 76: vietgara.license.v1.LicenseService.GetMySubscription:input_type -> vietgara.license.v1.GetMySubscriptionRequest
-	20, // 77: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:input_type -> vietgara.license.v1.CreatePlanPaymentRequestRequest
-	22, // 78: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:input_type -> vietgara.license.v1.ListMyPlanPaymentRequestsRequest
-	24, // 79: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:input_type -> vietgara.license.v1.GetMyPlanPaymentRequestRequest
-	27, // 80: vietgara.license.v1.LicenseService.SubmitPlanPayment:input_type -> vietgara.license.v1.SubmitPlanPaymentRequest
-	29, // 81: vietgara.license.v1.LicenseService.CancelPlanPayment:input_type -> vietgara.license.v1.CancelPlanPaymentRequest
-	31, // 82: vietgara.license.v1.LicenseService.ListMyCreditLedger:input_type -> vietgara.license.v1.ListMyCreditLedgerRequest
-	33, // 83: vietgara.license.v1.LicenseService.GetPaymentInstructions:input_type -> vietgara.license.v1.GetPaymentInstructionsRequest
-	35, // 84: vietgara.license.v1.LicenseService.GetGarageEntitlements:input_type -> vietgara.license.v1.GetGarageEntitlementsRequest
-	38, // 85: vietgara.license.v1.LicenseAdminService.ListAllPlans:input_type -> vietgara.license.v1.ListAllPlansRequest
-	40, // 86: vietgara.license.v1.LicenseAdminService.CreatePlan:input_type -> vietgara.license.v1.CreatePlanRequest
-	42, // 87: vietgara.license.v1.LicenseAdminService.UpdatePlan:input_type -> vietgara.license.v1.UpdatePlanRequest
-	44, // 88: vietgara.license.v1.LicenseAdminService.ListSubscriptions:input_type -> vietgara.license.v1.ListSubscriptionsRequest
-	46, // 89: vietgara.license.v1.LicenseAdminService.ExtendSubscription:input_type -> vietgara.license.v1.ExtendSubscriptionRequest
-	49, // 90: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:input_type -> vietgara.license.v1.ListPlanPaymentRequestsRequest
-	51, // 91: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:input_type -> vietgara.license.v1.GetPlanPaymentRequestRequest
-	53, // 92: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:input_type -> vietgara.license.v1.ApprovePlanPaymentRequest
-	55, // 93: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:input_type -> vietgara.license.v1.RejectPlanPaymentRequest
-	57, // 94: vietgara.license.v1.LicenseAdminService.AdjustCredit:input_type -> vietgara.license.v1.AdjustCreditRequest
-	60, // 95: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:input_type -> vietgara.license.v1.GetPlatformPaymentSettingsRequest
-	62, // 96: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:input_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsRequest
-	64, // 97: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:input_type -> vietgara.license.v1.UploadPaymentQrRequest
-	17, // 98: vietgara.license.v1.LicenseService.ListPlans:output_type -> vietgara.license.v1.ListPlansResponse
-	19, // 99: vietgara.license.v1.LicenseService.GetMySubscription:output_type -> vietgara.license.v1.GetMySubscriptionResponse
-	21, // 100: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:output_type -> vietgara.license.v1.CreatePlanPaymentRequestResponse
-	23, // 101: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:output_type -> vietgara.license.v1.ListMyPlanPaymentRequestsResponse
-	25, // 102: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:output_type -> vietgara.license.v1.GetMyPlanPaymentRequestResponse
-	28, // 103: vietgara.license.v1.LicenseService.SubmitPlanPayment:output_type -> vietgara.license.v1.SubmitPlanPaymentResponse
-	30, // 104: vietgara.license.v1.LicenseService.CancelPlanPayment:output_type -> vietgara.license.v1.CancelPlanPaymentResponse
-	32, // 105: vietgara.license.v1.LicenseService.ListMyCreditLedger:output_type -> vietgara.license.v1.ListMyCreditLedgerResponse
-	34, // 106: vietgara.license.v1.LicenseService.GetPaymentInstructions:output_type -> vietgara.license.v1.GetPaymentInstructionsResponse
-	36, // 107: vietgara.license.v1.LicenseService.GetGarageEntitlements:output_type -> vietgara.license.v1.GetGarageEntitlementsResponse
-	39, // 108: vietgara.license.v1.LicenseAdminService.ListAllPlans:output_type -> vietgara.license.v1.ListAllPlansResponse
-	41, // 109: vietgara.license.v1.LicenseAdminService.CreatePlan:output_type -> vietgara.license.v1.CreatePlanResponse
-	43, // 110: vietgara.license.v1.LicenseAdminService.UpdatePlan:output_type -> vietgara.license.v1.UpdatePlanResponse
-	45, // 111: vietgara.license.v1.LicenseAdminService.ListSubscriptions:output_type -> vietgara.license.v1.ListSubscriptionsResponse
-	47, // 112: vietgara.license.v1.LicenseAdminService.ExtendSubscription:output_type -> vietgara.license.v1.ExtendSubscriptionResponse
-	50, // 113: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:output_type -> vietgara.license.v1.ListPlanPaymentRequestsResponse
-	52, // 114: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:output_type -> vietgara.license.v1.GetPlanPaymentRequestResponse
-	54, // 115: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:output_type -> vietgara.license.v1.ApprovePlanPaymentResponse
-	56, // 116: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:output_type -> vietgara.license.v1.RejectPlanPaymentResponse
-	58, // 117: vietgara.license.v1.LicenseAdminService.AdjustCredit:output_type -> vietgara.license.v1.AdjustCreditResponse
-	61, // 118: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:output_type -> vietgara.license.v1.GetPlatformPaymentSettingsResponse
-	63, // 119: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:output_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsResponse
-	65, // 120: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:output_type -> vietgara.license.v1.UploadPaymentQrResponse
-	98, // [98:121] is the sub-list for method output_type
-	75, // [75:98] is the sub-list for method input_type
-	75, // [75:75] is the sub-list for extension type_name
-	75, // [75:75] is the sub-list for extension extendee
-	0,  // [0:75] is the sub-list for field type_name
+	0,   // 0: vietgara.license.v1.Plan.billing_cycle:type_name -> vietgara.license.v1.BillingCycle
+	8,   // 1: vietgara.license.v1.Plan.limits:type_name -> vietgara.license.v1.PlanLimits
+	2,   // 2: vietgara.license.v1.Plan.features:type_name -> vietgara.license.v1.Feature
+	66,  // 3: vietgara.license.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 4: vietgara.license.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
+	3,   // 5: vietgara.license.v1.Plan.counted_transaction_kinds:type_name -> vietgara.license.v1.TransactionKind
+	2,   // 6: vietgara.license.v1.Plan.excluded_features:type_name -> vietgara.license.v1.Feature
+	4,   // 7: vietgara.license.v1.PlanPaymentRequest.kind:type_name -> vietgara.license.v1.PlanPaymentKind
+	9,   // 8: vietgara.license.v1.PlanPaymentRequest.plan:type_name -> vietgara.license.v1.Plan
+	5,   // 9: vietgara.license.v1.PlanPaymentRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
+	10,  // 10: vietgara.license.v1.PlanPaymentRequest.instructions:type_name -> vietgara.license.v1.PaymentInstructions
+	66,  // 11: vietgara.license.v1.PlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
+	66,  // 12: vietgara.license.v1.PlanPaymentRequest.submitted_at:type_name -> google.protobuf.Timestamp
+	66,  // 13: vietgara.license.v1.PlanPaymentRequest.reviewed_at:type_name -> google.protobuf.Timestamp
+	66,  // 14: vietgara.license.v1.PlanPaymentRequest.created_at:type_name -> google.protobuf.Timestamp
+	7,   // 15: vietgara.license.v1.PlanPaymentRequest.payment_method:type_name -> vietgara.license.v1.PaymentMethod
+	6,   // 16: vietgara.license.v1.CreditLedgerEntry.kind:type_name -> vietgara.license.v1.CreditEntryKind
+	66,  // 17: vietgara.license.v1.CreditLedgerEntry.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 18: vietgara.license.v1.CreditLedgerEntry.expires_at:type_name -> google.protobuf.Timestamp
+	1,   // 19: vietgara.license.v1.Subscription.status:type_name -> vietgara.license.v1.SubscriptionStatus
+	9,   // 20: vietgara.license.v1.Subscription.plan:type_name -> vietgara.license.v1.Plan
+	66,  // 21: vietgara.license.v1.Subscription.trial_end_at:type_name -> google.protobuf.Timestamp
+	66,  // 22: vietgara.license.v1.Subscription.current_period_start:type_name -> google.protobuf.Timestamp
+	66,  // 23: vietgara.license.v1.Subscription.current_period_end:type_name -> google.protobuf.Timestamp
+	66,  // 24: vietgara.license.v1.Subscription.grace_period_end:type_name -> google.protobuf.Timestamp
+	13,  // 25: vietgara.license.v1.Subscription.usage:type_name -> vietgara.license.v1.Usage
+	66,  // 26: vietgara.license.v1.Subscription.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 27: vietgara.license.v1.Subscription.updated_at:type_name -> google.protobuf.Timestamp
+	11,  // 28: vietgara.license.v1.Subscription.open_request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	66,  // 29: vietgara.license.v1.Subscription.next_credit_expiry:type_name -> google.protobuf.Timestamp
+	1,   // 30: vietgara.license.v1.Entitlements.status:type_name -> vietgara.license.v1.SubscriptionStatus
+	2,   // 31: vietgara.license.v1.Entitlements.features:type_name -> vietgara.license.v1.Feature
+	8,   // 32: vietgara.license.v1.Entitlements.limits:type_name -> vietgara.license.v1.PlanLimits
+	66,  // 33: vietgara.license.v1.Entitlements.current_period_end:type_name -> google.protobuf.Timestamp
+	9,   // 34: vietgara.license.v1.ListPlansResponse.data:type_name -> vietgara.license.v1.Plan
+	2,   // 35: vietgara.license.v1.ListPlansResponse.feature_catalogue:type_name -> vietgara.license.v1.Feature
+	14,  // 36: vietgara.license.v1.GetMySubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
+	4,   // 37: vietgara.license.v1.CreatePlanPaymentRequestRequest.kind:type_name -> vietgara.license.v1.PlanPaymentKind
+	11,  // 38: vietgara.license.v1.CreatePlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	5,   // 39: vietgara.license.v1.ListMyPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
+	11,  // 40: vietgara.license.v1.ListMyPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.PlanPaymentRequest
+	11,  // 41: vietgara.license.v1.GetMyPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	66,  // 42: vietgara.license.v1.SubmitPlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
+	26,  // 43: vietgara.license.v1.SubmitPlanPaymentRequest.evidence:type_name -> vietgara.license.v1.PaymentEvidence
+	7,   // 44: vietgara.license.v1.SubmitPlanPaymentRequest.payment_method:type_name -> vietgara.license.v1.PaymentMethod
+	11,  // 45: vietgara.license.v1.SubmitPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	11,  // 46: vietgara.license.v1.CancelPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	12,  // 47: vietgara.license.v1.ListMyCreditLedgerResponse.data:type_name -> vietgara.license.v1.CreditLedgerEntry
+	10,  // 48: vietgara.license.v1.GetPaymentInstructionsResponse.instructions:type_name -> vietgara.license.v1.PaymentInstructions
+	15,  // 49: vietgara.license.v1.GetGarageEntitlementsResponse.entitlements:type_name -> vietgara.license.v1.Entitlements
+	14,  // 50: vietgara.license.v1.SubscriptionSummary.subscription:type_name -> vietgara.license.v1.Subscription
+	9,   // 51: vietgara.license.v1.ListAllPlansResponse.data:type_name -> vietgara.license.v1.Plan
+	2,   // 52: vietgara.license.v1.ListAllPlansResponse.feature_catalogue:type_name -> vietgara.license.v1.Feature
+	9,   // 53: vietgara.license.v1.CreatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
+	9,   // 54: vietgara.license.v1.CreatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
+	9,   // 55: vietgara.license.v1.UpdatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
+	67,  // 56: vietgara.license.v1.UpdatePlanRequest.update_mask:type_name -> google.protobuf.FieldMask
+	9,   // 57: vietgara.license.v1.UpdatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
+	1,   // 58: vietgara.license.v1.ListSubscriptionsRequest.status:type_name -> vietgara.license.v1.SubscriptionStatus
+	37,  // 59: vietgara.license.v1.ListSubscriptionsResponse.data:type_name -> vietgara.license.v1.SubscriptionSummary
+	68,  // 60: vietgara.license.v1.ListSubscriptionsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	14,  // 61: vietgara.license.v1.ExtendSubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
+	11,  // 62: vietgara.license.v1.AdminPlanPaymentRequest.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	9,   // 63: vietgara.license.v1.AdminPlanPaymentRequest.current_plan:type_name -> vietgara.license.v1.Plan
+	13,  // 64: vietgara.license.v1.AdminPlanPaymentRequest.usage:type_name -> vietgara.license.v1.Usage
+	5,   // 65: vietgara.license.v1.ListPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
+	48,  // 66: vietgara.license.v1.ListPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
+	68,  // 67: vietgara.license.v1.ListPlanPaymentRequestsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	48,  // 68: vietgara.license.v1.GetPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
+	14,  // 69: vietgara.license.v1.ApprovePlanPaymentResponse.subscription:type_name -> vietgara.license.v1.Subscription
+	11,  // 70: vietgara.license.v1.RejectPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	12,  // 71: vietgara.license.v1.AdjustCreditResponse.entry:type_name -> vietgara.license.v1.CreditLedgerEntry
+	66,  // 72: vietgara.license.v1.PlatformPaymentSettings.updated_at:type_name -> google.protobuf.Timestamp
+	59,  // 73: vietgara.license.v1.GetPlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	59,  // 74: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	67,  // 75: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.update_mask:type_name -> google.protobuf.FieldMask
+	59,  // 76: vietgara.license.v1.UpdatePlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	59,  // 77: vietgara.license.v1.UploadPaymentQrResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	16,  // 78: vietgara.license.v1.LicenseService.ListPlans:input_type -> vietgara.license.v1.ListPlansRequest
+	18,  // 79: vietgara.license.v1.LicenseService.GetMySubscription:input_type -> vietgara.license.v1.GetMySubscriptionRequest
+	20,  // 80: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:input_type -> vietgara.license.v1.CreatePlanPaymentRequestRequest
+	22,  // 81: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:input_type -> vietgara.license.v1.ListMyPlanPaymentRequestsRequest
+	24,  // 82: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:input_type -> vietgara.license.v1.GetMyPlanPaymentRequestRequest
+	27,  // 83: vietgara.license.v1.LicenseService.SubmitPlanPayment:input_type -> vietgara.license.v1.SubmitPlanPaymentRequest
+	29,  // 84: vietgara.license.v1.LicenseService.CancelPlanPayment:input_type -> vietgara.license.v1.CancelPlanPaymentRequest
+	31,  // 85: vietgara.license.v1.LicenseService.ListMyCreditLedger:input_type -> vietgara.license.v1.ListMyCreditLedgerRequest
+	33,  // 86: vietgara.license.v1.LicenseService.GetPaymentInstructions:input_type -> vietgara.license.v1.GetPaymentInstructionsRequest
+	35,  // 87: vietgara.license.v1.LicenseService.GetGarageEntitlements:input_type -> vietgara.license.v1.GetGarageEntitlementsRequest
+	38,  // 88: vietgara.license.v1.LicenseAdminService.ListAllPlans:input_type -> vietgara.license.v1.ListAllPlansRequest
+	40,  // 89: vietgara.license.v1.LicenseAdminService.CreatePlan:input_type -> vietgara.license.v1.CreatePlanRequest
+	42,  // 90: vietgara.license.v1.LicenseAdminService.UpdatePlan:input_type -> vietgara.license.v1.UpdatePlanRequest
+	44,  // 91: vietgara.license.v1.LicenseAdminService.ListSubscriptions:input_type -> vietgara.license.v1.ListSubscriptionsRequest
+	46,  // 92: vietgara.license.v1.LicenseAdminService.ExtendSubscription:input_type -> vietgara.license.v1.ExtendSubscriptionRequest
+	49,  // 93: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:input_type -> vietgara.license.v1.ListPlanPaymentRequestsRequest
+	51,  // 94: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:input_type -> vietgara.license.v1.GetPlanPaymentRequestRequest
+	53,  // 95: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:input_type -> vietgara.license.v1.ApprovePlanPaymentRequest
+	55,  // 96: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:input_type -> vietgara.license.v1.RejectPlanPaymentRequest
+	57,  // 97: vietgara.license.v1.LicenseAdminService.AdjustCredit:input_type -> vietgara.license.v1.AdjustCreditRequest
+	60,  // 98: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:input_type -> vietgara.license.v1.GetPlatformPaymentSettingsRequest
+	62,  // 99: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:input_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsRequest
+	64,  // 100: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:input_type -> vietgara.license.v1.UploadPaymentQrRequest
+	17,  // 101: vietgara.license.v1.LicenseService.ListPlans:output_type -> vietgara.license.v1.ListPlansResponse
+	19,  // 102: vietgara.license.v1.LicenseService.GetMySubscription:output_type -> vietgara.license.v1.GetMySubscriptionResponse
+	21,  // 103: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:output_type -> vietgara.license.v1.CreatePlanPaymentRequestResponse
+	23,  // 104: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:output_type -> vietgara.license.v1.ListMyPlanPaymentRequestsResponse
+	25,  // 105: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:output_type -> vietgara.license.v1.GetMyPlanPaymentRequestResponse
+	28,  // 106: vietgara.license.v1.LicenseService.SubmitPlanPayment:output_type -> vietgara.license.v1.SubmitPlanPaymentResponse
+	30,  // 107: vietgara.license.v1.LicenseService.CancelPlanPayment:output_type -> vietgara.license.v1.CancelPlanPaymentResponse
+	32,  // 108: vietgara.license.v1.LicenseService.ListMyCreditLedger:output_type -> vietgara.license.v1.ListMyCreditLedgerResponse
+	34,  // 109: vietgara.license.v1.LicenseService.GetPaymentInstructions:output_type -> vietgara.license.v1.GetPaymentInstructionsResponse
+	36,  // 110: vietgara.license.v1.LicenseService.GetGarageEntitlements:output_type -> vietgara.license.v1.GetGarageEntitlementsResponse
+	39,  // 111: vietgara.license.v1.LicenseAdminService.ListAllPlans:output_type -> vietgara.license.v1.ListAllPlansResponse
+	41,  // 112: vietgara.license.v1.LicenseAdminService.CreatePlan:output_type -> vietgara.license.v1.CreatePlanResponse
+	43,  // 113: vietgara.license.v1.LicenseAdminService.UpdatePlan:output_type -> vietgara.license.v1.UpdatePlanResponse
+	45,  // 114: vietgara.license.v1.LicenseAdminService.ListSubscriptions:output_type -> vietgara.license.v1.ListSubscriptionsResponse
+	47,  // 115: vietgara.license.v1.LicenseAdminService.ExtendSubscription:output_type -> vietgara.license.v1.ExtendSubscriptionResponse
+	50,  // 116: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:output_type -> vietgara.license.v1.ListPlanPaymentRequestsResponse
+	52,  // 117: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:output_type -> vietgara.license.v1.GetPlanPaymentRequestResponse
+	54,  // 118: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:output_type -> vietgara.license.v1.ApprovePlanPaymentResponse
+	56,  // 119: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:output_type -> vietgara.license.v1.RejectPlanPaymentResponse
+	58,  // 120: vietgara.license.v1.LicenseAdminService.AdjustCredit:output_type -> vietgara.license.v1.AdjustCreditResponse
+	61,  // 121: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:output_type -> vietgara.license.v1.GetPlatformPaymentSettingsResponse
+	63,  // 122: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:output_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsResponse
+	65,  // 123: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:output_type -> vietgara.license.v1.UploadPaymentQrResponse
+	101, // [101:124] is the sub-list for method output_type
+	78,  // [78:101] is the sub-list for method input_type
+	78,  // [78:78] is the sub-list for extension type_name
+	78,  // [78:78] is the sub-list for extension extendee
+	0,   // [0:78] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_license_v1_license_proto_init() }

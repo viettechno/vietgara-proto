@@ -718,7 +718,7 @@
     },
     "/api/v1/admin/plans/{planId}": {
       "patch": {
-        "summary": "Edits a plan. While a subscription uses the plan its commercial terms are\nlocked: price, currency, billing cycle, limits, counted transaction kinds\nand features cannot change (PLAN_HAS_SUBSCRIBERS); a change of terms is a\nnew plan. The name, description, visibility, availability and order stay\neditable, and so does everything on the \"trial\" plan, which every owner\nstarts on. Sending a term back unchanged is not a change.",
+        "summary": "Edits a plan. While a subscription uses the plan its commercial terms are\nlocked: price, currency, billing cycle, limits, counted transaction kinds\nand excluded features cannot change (PLAN_HAS_SUBSCRIBERS); a change of\nterms is a new plan. The name, description, visibility, availability and order stay\neditable, and so does everything on the \"trial\" plan, which every owner\nstarts on. Sending a term back unchanged is not a change.",
         "operationId": "LicenseAdminService_UpdatePlan",
         "responses": {
           "200": {
@@ -15117,7 +15117,8 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/v1Feature"
-          }
+          },
+          "description": "The features the garage's plan includes (catalogue values only)."
         },
         "limits": {
           "$ref": "#/definitions/v1PlanLimits"
@@ -15194,9 +15195,10 @@
         "FEATURE_INVENTORY",
         "FEATURE_BILLING",
         "FEATURE_DOCUMENTS",
-        "FEATURE_REPORTS"
+        "FEATURE_REPORTS",
+        "FEATURE_RECEIVABLES"
       ],
-      "description": "Feature is a module a plan may include."
+      "description": "Feature is a module a plan may exclude (release 12.1). Everything else a\ngarage needs is core and can never be excluded. A new value is included in\nevery existing plan.\n\n - FEATURE_CUSTOMERS: Core since 12.1: never returned, refused on write.\n - FEATURE_QUOTES: Core since 12.1: never returned, refused on write.\n - FEATURE_REPAIR_ORDERS: Core since 12.1: never returned, refused on write.\n - FEATURE_INVENTORY: Stock, goods receipts, counts, returns and purchase orders.\n - FEATURE_BILLING: Core since 12.1: never returned, refused on write.\n - FEATURE_DOCUMENTS: Core since 12.1: never returned, refused on write.\n - FEATURE_REPORTS: Revenue, technician and profit reports.\n - FEATURE_RECEIVABLES: Receivables and payables."
     },
     "v1File": {
       "type": "object",
@@ -16397,6 +16399,13 @@
             "type": "object",
             "$ref": "#/definitions/v1Plan"
           }
+        },
+        "featureCatalogue": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Feature"
+          },
+          "description": "Every excludable feature, in display order."
         }
       }
     },
@@ -16739,6 +16748,13 @@
             "$ref": "#/definitions/v1Plan"
           },
           "description": "Public, active plans, cheapest first."
+        },
+        "featureCatalogue": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Feature"
+          },
+          "description": "Every excludable feature, in display order."
         }
       }
     },
@@ -18097,7 +18113,9 @@
           "type": "array",
           "items": {
             "$ref": "#/definitions/v1Feature"
-          }
+          },
+          "description": "The features the plan includes: the feature catalogue minus\nexcluded_features. Output only; a request that sets it is refused with\nVALIDATION_ERROR (send excluded_features).",
+          "readOnly": true
         },
         "isPublic": {
           "type": "boolean",
@@ -18132,6 +18150,13 @@
             "$ref": "#/definitions/v1TransactionKind"
           },
           "description": "The document kinds that count against limits.max_transactions_per_day;\nother kinds are neither counted nor limited. Defaults to repair orders."
+        },
+        "excludedFeatures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/v1Feature"
+          },
+          "description": "The features the plan does not include. Empty (every feature) by default;\nthe \"trial\" plan cannot exclude any. A feature added later is included\nin the plan. On update, leaving \"excluded_features\" out of update_mask\nleaves it unchanged. Only catalogue values are accepted: unspecified and\nthe deprecated values are refused with VALIDATION_ERROR."
         }
       },
       "description": "Plan is a subscription offer (FR-LIC-05).",

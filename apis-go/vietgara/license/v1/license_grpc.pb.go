@@ -521,8 +521,8 @@ type LicenseAdminServiceClient interface {
 	CreatePlan(ctx context.Context, in *CreatePlanRequest, opts ...grpc.CallOption) (*CreatePlanResponse, error)
 	// Edits a plan. While a subscription uses the plan its commercial terms are
 	// locked: price, currency, billing cycle, limits, counted transaction kinds
-	// and features cannot change (PLAN_HAS_SUBSCRIBERS); a change of terms is a
-	// new plan. The name, description, visibility, availability and order stay
+	// and excluded features cannot change (PLAN_HAS_SUBSCRIBERS); a change of
+	// terms is a new plan. The name, description, visibility, availability and order stay
 	// editable, and so does everything on the "trial" plan, which every owner
 	// starts on. Sending a term back unchanged is not a change.
 	UpdatePlan(ctx context.Context, in *UpdatePlanRequest, opts ...grpc.CallOption) (*UpdatePlanResponse, error)
@@ -694,8 +694,8 @@ type LicenseAdminServiceServer interface {
 	CreatePlan(context.Context, *CreatePlanRequest) (*CreatePlanResponse, error)
 	// Edits a plan. While a subscription uses the plan its commercial terms are
 	// locked: price, currency, billing cycle, limits, counted transaction kinds
-	// and features cannot change (PLAN_HAS_SUBSCRIBERS); a change of terms is a
-	// new plan. The name, description, visibility, availability and order stay
+	// and excluded features cannot change (PLAN_HAS_SUBSCRIBERS); a change of
+	// terms is a new plan. The name, description, visibility, availability and order stay
 	// editable, and so does everything on the "trial" plan, which every owner
 	// starts on. Sending a term back unchanged is not a change.
 	UpdatePlan(context.Context, *UpdatePlanRequest) (*UpdatePlanResponse, error)
