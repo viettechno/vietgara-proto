@@ -101,7 +101,9 @@ message Plan {
   repeated TransactionKind counted_transaction_kinds = 16;
   // The features the plan does not include. Empty (every feature) by default;
   // the "trial" plan cannot exclude any. A feature added later is included
-  // in the plan. On update, absent from update_mask leaves it unchanged.
+  // in the plan. On update, leaving "excluded_features" out of update_mask
+  // leaves it unchanged. Only catalogue values are accepted: unspecified and
+  // the deprecated values are refused with VALIDATION_ERROR.
   repeated Feature excluded_features = 17;
 }
 
@@ -633,8 +635,8 @@ service LicenseAdminService {
 
   // Edits a plan. While a subscription uses the plan its commercial terms are
   // locked: price, currency, billing cycle, limits, counted transaction kinds
-  // and excluded features cannot change (PLAN_HAS_SUBSCRIBERS); a change of terms is a
-  // new plan. The name, description, visibility, availability and order stay
+  // and excluded features cannot change (PLAN_HAS_SUBSCRIBERS); a change of
+  // terms is a new plan. The name, description, visibility, availability and order stay
   // editable, and so does everything on the "trial" plan, which every owner
   // starts on. Sending a term back unchanged is not a change.
   rpc UpdatePlan(UpdatePlanRequest) returns (UpdatePlanResponse) {

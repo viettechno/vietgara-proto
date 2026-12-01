@@ -599,7 +599,9 @@ type Plan struct {
 	CountedTransactionKinds []TransactionKind `protobuf:"varint,16,rep,packed,name=counted_transaction_kinds,json=countedTransactionKinds,proto3,enum=vietgara.license.v1.TransactionKind" json:"counted_transaction_kinds,omitempty"`
 	// The features the plan does not include. Empty (every feature) by default;
 	// the "trial" plan cannot exclude any. A feature added later is included
-	// in the plan. On update, absent from update_mask leaves it unchanged.
+	// in the plan. On update, leaving "excluded_features" out of update_mask
+	// leaves it unchanged. Only catalogue values are accepted: unspecified and
+	// the deprecated values are refused with VALIDATION_ERROR.
 	ExcludedFeatures []Feature `protobuf:"varint,17,rep,packed,name=excluded_features,json=excludedFeatures,proto3,enum=vietgara.license.v1.Feature" json:"excluded_features,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
