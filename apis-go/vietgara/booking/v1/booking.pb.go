@@ -331,9 +331,12 @@ func (x *WorkingDay) GetRanges() []*TimeRange {
 // never saved them has booking off, no working hours, 60-minute slots,
 // capacity 2, a lead time of 120 minutes, 30 days of advance booking, a
 // cancellation window of 120 minutes and manual confirmation. An update
-// replaces all of it: it is refused (INVALID_ARGUMENT) when one of the
-// optional fields is missing, so that an incomplete request cannot switch
-// booking off or change a rule by accident.
+// replaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields
+// marked optional is missing, so that an incomplete request cannot switch
+// booking off or change a rule by accident; the others are checked by their
+// range (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A
+// missing slug clears the page address, missing working_hours close the
+// garage on every day, and a weekday listed twice is refused.
 type BookingSettings struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether the garage takes bookings on its public page (Release 14.1).
@@ -574,8 +577,9 @@ type BlockedPeriod struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	GarageId string                 `protobuf:"bytes,2,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	// Required on create; an update changes only the fields it names.
 	StartsAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
-	// After starts_at.
+	// Required on create, after starts_at.
 	EndsAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=ends_at,json=endsAt,proto3" json:"ends_at,omitempty"`
 	// At most 200 characters.
 	Reason        string                 `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
@@ -1241,7 +1245,9 @@ type Booking struct {
 	Description  string                 `protobuf:"bytes,14,opt,name=description,proto3" json:"description,omitempty"`
 	// Only on a booking that is not verified yet.
 	HoldExpiresAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=hold_expires_at,json=holdExpiresAt,proto3" json:"hold_expires_at,omitempty"`
-	// "vi" or "en": the language of the e-mails to the contact.
+	// "vi" or "en": the language of the e-mails to the contact. The value sets
+	// of locale, cancelled_by, converted_to_type and reminder_channel are open:
+	// a client shows any other value as it is.
 	Locale      string                 `protobuf:"bytes,16,opt,name=locale,proto3" json:"locale,omitempty"`
 	ConfirmedAt *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=confirmed_at,json=confirmedAt,proto3" json:"confirmed_at,omitempty"`
 	ArrivedAt   *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=arrived_at,json=arrivedAt,proto3" json:"arrived_at,omitempty"`
@@ -2170,12 +2176,12 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\"\x87\x01\n" +
 	"\x1cUpdateBookingSettingsRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12E\n" +
-	"\bsettings\x18\x02 \x01(\v2$.vietgara.booking.v1.BookingSettingsB\x03\xe0A\x02R\bsettings\"\xd6\x02\n" +
+	"\bsettings\x18\x02 \x01(\v2$.vietgara.booking.v1.BookingSettingsB\x03\xe0A\x02R\bsettings\"\xcc\x02\n" +
 	"\rBlockedPeriod\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12 \n" +
-	"\tgarage_id\x18\x02 \x01(\tB\x03\xe0A\x03R\bgarageId\x12<\n" +
-	"\tstarts_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x02R\bstartsAt\x128\n" +
-	"\aends_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x02R\x06endsAt\x12\x16\n" +
+	"\tgarage_id\x18\x02 \x01(\tB\x03\xe0A\x03R\bgarageId\x127\n" +
+	"\tstarts_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bstartsAt\x123\n" +
+	"\aends_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06endsAt\x12\x16\n" +
 	"\x06reason\x18\x05 \x01(\tR\x06reason\x12>\n" +
 	"\n" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tcreatedAt\x12>\n" +

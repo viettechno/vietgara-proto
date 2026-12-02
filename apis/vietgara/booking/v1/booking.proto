@@ -69,9 +69,12 @@ message WorkingDay {
 // never saved them has booking off, no working hours, 60-minute slots,
 // capacity 2, a lead time of 120 minutes, 30 days of advance booking, a
 // cancellation window of 120 minutes and manual confirmation. An update
-// replaces all of it: it is refused (INVALID_ARGUMENT) when one of the
-// optional fields is missing, so that an incomplete request cannot switch
-// booking off or change a rule by accident.
+// replaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields
+// marked optional is missing, so that an incomplete request cannot switch
+// booking off or change a rule by accident; the others are checked by their
+// range (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A
+// missing slug clears the page address, missing working_hours close the
+// garage on every day, and a weekday listed twice is refused.
 message BookingSettings {
   // Whether the garage takes bookings on its public page (Release 14.1).
   // Staff can always book by hand.
@@ -114,9 +117,10 @@ message UpdateBookingSettingsRequest {
 message BlockedPeriod {
   string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
   string garage_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
-  google.protobuf.Timestamp starts_at = 3 [(google.api.field_behavior) = REQUIRED];
-  // After starts_at.
-  google.protobuf.Timestamp ends_at = 4 [(google.api.field_behavior) = REQUIRED];
+  // Required on create; an update changes only the fields it names.
+  google.protobuf.Timestamp starts_at = 3;
+  // Required on create, after starts_at.
+  google.protobuf.Timestamp ends_at = 4;
   // At most 200 characters.
   string reason = 5;
   google.protobuf.Timestamp created_at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -207,7 +211,9 @@ message Booking {
   string description = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
   // Only on a booking that is not verified yet.
   google.protobuf.Timestamp hold_expires_at = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // "vi" or "en": the language of the e-mails to the contact.
+  // "vi" or "en": the language of the e-mails to the contact. The value sets
+  // of locale, cancelled_by, converted_to_type and reminder_channel are open:
+  // a client shows any other value as it is.
   string locale = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp confirmed_at = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp arrived_at = 18 [(google.api.field_behavior) = OUTPUT_ONLY];

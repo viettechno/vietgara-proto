@@ -167,7 +167,8 @@ const (
 	Feature_FEATURE_REPORTS Feature = 7
 	// Receivables and payables.
 	Feature_FEATURE_RECEIVABLES Feature = 8
-	// Booking: settings, the calendar and the public page (Release 14.0).
+	// Booking: settings, the calendar and manual bookings (Release 14.0); the
+	// public booking page follows in Release 14.1.
 	Feature_FEATURE_BOOKING Feature = 9
 )
 

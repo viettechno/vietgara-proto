@@ -48,7 +48,8 @@ enum Feature {
   FEATURE_REPORTS = 7;
   // Receivables and payables.
   FEATURE_RECEIVABLES = 8;
-  // Booking: settings, the calendar and the public page (Release 14.0).
+  // Booking: settings, the calendar and manual bookings (Release 14.0); the
+  // public booking page follows in Release 14.1.
   FEATURE_BOOKING = 9;
 }
 

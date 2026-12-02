@@ -72,11 +72,13 @@ const (
 	// Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).
 	// Held by managers and inventory staff by default.
 	Permission_PERMISSION_INVENTORY_COUNT Permission = 23
-	// Bookings: the calendar and slots (read); manual bookings, confirm, reject,
-	// arrived, no-show, reschedule and cancel (write) (Release 14.0, FR-BKG-05).
-	// Held by managers and service advisors (both) and accountants (read) by
-	// default. The booking settings need PERMISSION_GARAGE_WRITE.
-	Permission_PERMISSION_BOOKING_READ  Permission = 24
+	// See the booking calendar and the slots (Release 14.0, FR-BKG-05). Held by
+	// managers, service advisors and accountants by default. The booking settings
+	// are changed with PERMISSION_GARAGE_WRITE.
+	Permission_PERMISSION_BOOKING_READ Permission = 24
+	// Make bookings by hand, and confirm, reject, mark arrived or no-show,
+	// reschedule and cancel them. Held by managers and service advisors by
+	// default.
 	Permission_PERMISSION_BOOKING_WRITE Permission = 25
 )
 

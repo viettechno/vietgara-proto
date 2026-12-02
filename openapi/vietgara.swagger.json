@@ -14805,12 +14805,13 @@
         },
         "startsAt": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "Required on create; an update changes only the fields it names."
         },
         "endsAt": {
           "type": "string",
           "format": "date-time",
-          "description": "After starts_at."
+          "description": "Required on create, after starts_at."
         },
         "reason": {
           "type": "string",
@@ -14827,11 +14828,7 @@
           "readOnly": true
         }
       },
-      "description": "BlockedPeriod is a holiday or closure: no slot overlapping it is offered\n(FR-BKG-01). An existing booking inside it stays.",
-      "required": [
-        "startsAt",
-        "endsAt"
-      ]
+      "description": "BlockedPeriod is a holiday or closure: no slot overlapping it is offered\n(FR-BKG-01). An existing booking inside it stays."
     },
     "v1Booking": {
       "type": "object",
@@ -14905,7 +14902,7 @@
         },
         "locale": {
           "type": "string",
-          "description": "\"vi\" or \"en\": the language of the e-mails to the contact.",
+          "description": "\"vi\" or \"en\": the language of the e-mails to the contact. The value sets\nof locale, cancelled_by, converted_to_type and reminder_channel are open:\na client shows any other value as it is.",
           "readOnly": true
         },
         "confirmedAt": {
@@ -15044,7 +15041,7 @@
           "readOnly": true
         }
       },
-      "description": "BookingSettings is a garage's booking rules (FR-BKG-01). A garage that\nnever saved them has booking off, no working hours, 60-minute slots,\ncapacity 2, a lead time of 120 minutes, 30 days of advance booking, a\ncancellation window of 120 minutes and manual confirmation. An update\nreplaces all of it: it is refused (INVALID_ARGUMENT) when one of the\noptional fields is missing, so that an incomplete request cannot switch\nbooking off or change a rule by accident."
+      "description": "BookingSettings is a garage's booking rules (FR-BKG-01). A garage that\nnever saved them has booking off, no working hours, 60-minute slots,\ncapacity 2, a lead time of 120 minutes, 30 days of advance booking, a\ncancellation window of 120 minutes and manual confirmation. An update\nreplaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields\nmarked optional is missing, so that an incomplete request cannot switch\nbooking off or change a rule by accident; the others are checked by their\nrange (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A\nmissing slug clears the page address, missing working_hours close the\ngarage on every day, and a weekday listed twice is refused."
     },
     "v1BookingSlot": {
       "type": "object",
@@ -16308,7 +16305,7 @@
         "FEATURE_RECEIVABLES",
         "FEATURE_BOOKING"
       ],
-      "description": "Feature is a module a plan may exclude (release 12.1). Everything else a\ngarage needs is core and can never be excluded. A new value is included in\nevery existing plan.\n\n - FEATURE_CUSTOMERS: Core since 12.1: never returned, refused on write.\n - FEATURE_QUOTES: Core since 12.1: never returned, refused on write.\n - FEATURE_REPAIR_ORDERS: Core since 12.1: never returned, refused on write.\n - FEATURE_INVENTORY: Stock, goods receipts, counts, returns and purchase orders.\n - FEATURE_BILLING: Core since 12.1: never returned, refused on write.\n - FEATURE_DOCUMENTS: Core since 12.1: never returned, refused on write.\n - FEATURE_REPORTS: Revenue, technician and profit reports.\n - FEATURE_RECEIVABLES: Receivables and payables.\n - FEATURE_BOOKING: Booking: settings, the calendar and the public page (Release 14.0)."
+      "description": "Feature is a module a plan may exclude (release 12.1). Everything else a\ngarage needs is core and can never be excluded. A new value is included in\nevery existing plan.\n\n - FEATURE_CUSTOMERS: Core since 12.1: never returned, refused on write.\n - FEATURE_QUOTES: Core since 12.1: never returned, refused on write.\n - FEATURE_REPAIR_ORDERS: Core since 12.1: never returned, refused on write.\n - FEATURE_INVENTORY: Stock, goods receipts, counts, returns and purchase orders.\n - FEATURE_BILLING: Core since 12.1: never returned, refused on write.\n - FEATURE_DOCUMENTS: Core since 12.1: never returned, refused on write.\n - FEATURE_REPORTS: Revenue, technician and profit reports.\n - FEATURE_RECEIVABLES: Receivables and payables.\n - FEATURE_BOOKING: Booking: settings, the calendar and manual bookings (Release 14.0); the\npublic booking page follows in Release 14.1."
     },
     "v1File": {
       "type": "object",
@@ -19231,7 +19228,7 @@
         "PERMISSION_BOOKING_READ",
         "PERMISSION_BOOKING_WRITE"
       ],
-      "description": "Permission is one action a staff member may perform in a garage\n(FR-IAM-03). The catalog is fixed by the platform and grouped by module,\neach module offering a read and/or a write action; garage owners combine\npermissions into roles. A write permission includes the read permission\nof its module. Owners always hold every permission; every active member\nmay read the garage profile.\n\n - PERMISSION_GARAGE_WRITE: Edit the garage profile, configuration and logo.\n - PERMISSION_STAFF_WRITE: Invite, activate/deactivate and remove staff, and change their groups.\n - PERMISSION_CUSTOMER_READ: Customers and their vehicles.\n - PERMISSION_SUPPLIER_READ: The garage's suppliers (FR-SUP-01).\n - PERMISSION_CUSTOMER_CORRECT: Correct a locked vehicle identity field and move a vehicle to another\ncustomer (FR-CUS-09). Held by the manager role by default.\n - PERMISSION_CATALOGUE_READ: Parts, units, packaging, categories, prices and images (Release 6.0).\n - PERMISSION_INVENTORY_COST_READ: See a part's cost, average cost and the valuation report (FR-INV-08,\nRelease 7.0). Held by managers and accountants by default; advisors and\ntechnicians see quantities only.\n - PERMISSION_INVENTORY_ADJUST: Post stock adjustments other than counts: write-offs, returns to\nsupplier and returns of unused parts from a repair order (FR-INV-09/10/11,\nRelease 7.1). Held by managers and inventory staff by default.\n - PERMISSION_INVENTORY_COUNT: Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).\nHeld by managers and inventory staff by default.\n - PERMISSION_BOOKING_READ: Bookings: the calendar and slots (read); manual bookings, confirm, reject,\narrived, no-show, reschedule and cancel (write) (Release 14.0, FR-BKG-05).\nHeld by managers and service advisors (both) and accountants (read) by\ndefault. The booking settings need PERMISSION_GARAGE_WRITE."
+      "description": "Permission is one action a staff member may perform in a garage\n(FR-IAM-03). The catalog is fixed by the platform and grouped by module,\neach module offering a read and/or a write action; garage owners combine\npermissions into roles. A write permission includes the read permission\nof its module. Owners always hold every permission; every active member\nmay read the garage profile.\n\n - PERMISSION_GARAGE_WRITE: Edit the garage profile, configuration and logo.\n - PERMISSION_STAFF_WRITE: Invite, activate/deactivate and remove staff, and change their groups.\n - PERMISSION_CUSTOMER_READ: Customers and their vehicles.\n - PERMISSION_SUPPLIER_READ: The garage's suppliers (FR-SUP-01).\n - PERMISSION_CUSTOMER_CORRECT: Correct a locked vehicle identity field and move a vehicle to another\ncustomer (FR-CUS-09). Held by the manager role by default.\n - PERMISSION_CATALOGUE_READ: Parts, units, packaging, categories, prices and images (Release 6.0).\n - PERMISSION_INVENTORY_COST_READ: See a part's cost, average cost and the valuation report (FR-INV-08,\nRelease 7.0). Held by managers and accountants by default; advisors and\ntechnicians see quantities only.\n - PERMISSION_INVENTORY_ADJUST: Post stock adjustments other than counts: write-offs, returns to\nsupplier and returns of unused parts from a repair order (FR-INV-09/10/11,\nRelease 7.1). Held by managers and inventory staff by default.\n - PERMISSION_INVENTORY_COUNT: Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).\nHeld by managers and inventory staff by default.\n - PERMISSION_BOOKING_READ: See the booking calendar and the slots (Release 14.0, FR-BKG-05). Held by\nmanagers, service advisors and accountants by default. The booking settings\nare changed with PERMISSION_GARAGE_WRITE.\n - PERMISSION_BOOKING_WRITE: Make bookings by hand, and confirm, reject, mark arrived or no-show,\nreschedule and cancel them. Held by managers and service advisors by\ndefault."
     },
     "v1PermissionInfo": {
       "type": "object",
