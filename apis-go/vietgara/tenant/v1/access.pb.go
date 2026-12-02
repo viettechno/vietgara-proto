@@ -72,6 +72,12 @@ const (
 	// Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).
 	// Held by managers and inventory staff by default.
 	Permission_PERMISSION_INVENTORY_COUNT Permission = 23
+	// Bookings: the calendar and slots (read); manual bookings, confirm, reject,
+	// arrived, no-show, reschedule and cancel (write) (Release 14.0, FR-BKG-05).
+	// Held by managers and service advisors (both) and accountants (read) by
+	// default. The booking settings need PERMISSION_GARAGE_WRITE.
+	Permission_PERMISSION_BOOKING_READ  Permission = 24
+	Permission_PERMISSION_BOOKING_WRITE Permission = 25
 )
 
 // Enum value maps for Permission.
@@ -101,6 +107,8 @@ var (
 		21: "PERMISSION_INVENTORY_COST_READ",
 		22: "PERMISSION_INVENTORY_ADJUST",
 		23: "PERMISSION_INVENTORY_COUNT",
+		24: "PERMISSION_BOOKING_READ",
+		25: "PERMISSION_BOOKING_WRITE",
 	}
 	Permission_value = map[string]int32{
 		"PERMISSION_UNSPECIFIED":         0,
@@ -127,6 +135,8 @@ var (
 		"PERMISSION_INVENTORY_COST_READ": 21,
 		"PERMISSION_INVENTORY_ADJUST":    22,
 		"PERMISSION_INVENTORY_COUNT":     23,
+		"PERMISSION_BOOKING_READ":        24,
+		"PERMISSION_BOOKING_WRITE":       25,
 	}
 )
 
@@ -1434,7 +1444,7 @@ const file_vietgara_tenant_v1_access_proto_rawDesc = "" +
 	"\x17DeleteStaffGroupRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12\x1e\n" +
 	"\bgroup_id\x18\x02 \x01(\tB\x03\xe0A\x02R\agroupId\"\x1a\n" +
-	"\x18DeleteStaffGroupResponse*\xef\x05\n" +
+	"\x18DeleteStaffGroupResponse*\xaa\x06\n" +
 	"\n" +
 	"Permission\x12\x1a\n" +
 	"\x16PERMISSION_UNSPECIFIED\x10\x00\x12\x1b\n" +
@@ -1461,7 +1471,9 @@ const file_vietgara_tenant_v1_access_proto_rawDesc = "" +
 	"\x1aPERMISSION_CATALOGUE_WRITE\x10\x14\x12\"\n" +
 	"\x1ePERMISSION_INVENTORY_COST_READ\x10\x15\x12\x1f\n" +
 	"\x1bPERMISSION_INVENTORY_ADJUST\x10\x16\x12\x1e\n" +
-	"\x1aPERMISSION_INVENTORY_COUNT\x10\x172\x8c\x06\n" +
+	"\x1aPERMISSION_INVENTORY_COUNT\x10\x17\x12\x1b\n" +
+	"\x17PERMISSION_BOOKING_READ\x10\x18\x12\x1c\n" +
+	"\x18PERMISSION_BOOKING_WRITE\x10\x192\x8c\x06\n" +
 	"\vRoleService\x12\x87\x01\n" +
 	"\x0fListPermissions\x12*.vietgara.tenant.v1.ListPermissionsRequest\x1a+.vietgara.tenant.v1.ListPermissionsResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/api/v1/permissions\x12o\n" +
 	"\tListRoles\x12$.vietgara.tenant.v1.ListRolesRequest\x1a%.vietgara.tenant.v1.ListRolesResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/api/v1/roles\x12y\n" +
