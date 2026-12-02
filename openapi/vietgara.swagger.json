@@ -3713,7 +3713,7 @@
     },
     "/api/v1/garages/{garageId}/inventory/stock-count-recommendation": {
       "get": {
-        "summary": "Whether the garage should do a stock count (Release 12.1): stock changes\nare not recorded while the plan excludes inventory, so after the plan\nincludes it again the on-hand quantities are the last tracked state. The\nrecommendation ends when a stock count of the garage is completed.\nNeeds PERMISSION_INVENTORY_READ.",
+        "summary": "Whether the garage should do a stock count (Release 12.1): stock changes\nare not recorded while the plan excludes inventory, so after the plan\nincludes it again the on-hand quantities are the last tracked state. The\nrecommendation ends when a stock count of the garage is completed.\nNeeds PERMISSION_INVENTORY_READ. Like every inventory RPC it is refused\nwith 402 FEATURE_NOT_IN_PLAN while the plan excludes inventory.",
         "operationId": "InventoryService_GetStockCountRecommendation",
         "responses": {
           "200": {
@@ -15815,7 +15815,7 @@
           "description": "When the recommendation started; unset when recommended is false."
         }
       },
-      "description": "StockCountRecommendation tells whether the garage should count its stock."
+      "description": "Whether the garage should count its stock."
     },
     "v1GetStockCountResponse": {
       "type": "object",

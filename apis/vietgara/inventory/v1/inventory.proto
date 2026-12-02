@@ -635,7 +635,7 @@ message GetStockCountRecommendationRequest {
   string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
-// StockCountRecommendation tells whether the garage should count its stock.
+// Whether the garage should count its stock.
 message GetStockCountRecommendationResponse {
   // True from the moment the plan changed to one that includes inventory
   // after one that did not, until a stock count of the garage is completed.
@@ -1159,7 +1159,8 @@ service InventoryService {
   // are not recorded while the plan excludes inventory, so after the plan
   // includes it again the on-hand quantities are the last tracked state. The
   // recommendation ends when a stock count of the garage is completed.
-  // Needs PERMISSION_INVENTORY_READ.
+  // Needs PERMISSION_INVENTORY_READ. Like every inventory RPC it is refused
+  // with 402 FEATURE_NOT_IN_PLAN while the plan excludes inventory.
   rpc GetStockCountRecommendation(GetStockCountRecommendationRequest) returns (GetStockCountRecommendationResponse) {
     option (google.api.http) = {get: "/api/v1/garages/{garage_id}/inventory/stock-count-recommendation"};
   }

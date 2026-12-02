@@ -4491,7 +4491,7 @@ func (x *GetStockCountRecommendationRequest) GetGarageId() string {
 	return ""
 }
 
-// StockCountRecommendation tells whether the garage should count its stock.
+// Whether the garage should count its stock.
 type GetStockCountRecommendationResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// True from the moment the plan changed to one that includes inventory

@@ -123,7 +123,8 @@ type InventoryServiceClient interface {
 	// are not recorded while the plan excludes inventory, so after the plan
 	// includes it again the on-hand quantities are the last tracked state. The
 	// recommendation ends when a stock count of the garage is completed.
-	// Needs PERMISSION_INVENTORY_READ.
+	// Needs PERMISSION_INVENTORY_READ. Like every inventory RPC it is refused
+	// with 402 FEATURE_NOT_IN_PLAN while the plan excludes inventory.
 	GetStockCountRecommendation(ctx context.Context, in *GetStockCountRecommendationRequest, opts ...grpc.CallOption) (*GetStockCountRecommendationResponse, error)
 	// Write-offs (FR-INV-09, Release 7.1). Reads need PERMISSION_INVENTORY_READ,
 	// changes PERMISSION_INVENTORY_ADJUST. Creating one posts it; it is
@@ -595,7 +596,8 @@ type InventoryServiceServer interface {
 	// are not recorded while the plan excludes inventory, so after the plan
 	// includes it again the on-hand quantities are the last tracked state. The
 	// recommendation ends when a stock count of the garage is completed.
-	// Needs PERMISSION_INVENTORY_READ.
+	// Needs PERMISSION_INVENTORY_READ. Like every inventory RPC it is refused
+	// with 402 FEATURE_NOT_IN_PLAN while the plan excludes inventory.
 	GetStockCountRecommendation(context.Context, *GetStockCountRecommendationRequest) (*GetStockCountRecommendationResponse, error)
 	// Write-offs (FR-INV-09, Release 7.1). Reads need PERMISSION_INVENTORY_READ,
 	// changes PERMISSION_INVENTORY_ADJUST. Creating one posts it; it is
