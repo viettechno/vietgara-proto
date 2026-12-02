@@ -11,6 +11,14 @@
       "description": "SettlementService manages settlements (FRD 3.8/3.9). Reads need\nPERMISSION_BILLING_READ, changes PERMISSION_BILLING_WRITE."
     },
     {
+      "name": "BookingSettingsService",
+      "description": "BookingSettingsService serves a garage's booking rules and holidays\n(FR-BKG-01). Every call is part of the plan feature \"booking\": a plan that\nleaves it out answers 402 FEATURE_NOT_IN_PLAN. Reading needs any\nmembership; changing needs garage.write."
+    },
+    {
+      "name": "BookingService",
+      "description": "BookingService is the staff side of bookings (FR-BKG-02, FR-BKG-05). Every\ncall is part of the plan feature \"booking\" (402 FEATURE_NOT_IN_PLAN).\nReading needs booking.read, changing needs booking.write."
+    },
+    {
       "name": "CatalogueService",
       "description": "CatalogueService manages the parts of a garage and the reference data\naround them. Reads need PERMISSION_CATALOGUE_READ, changes\nPERMISSION_CATALOGUE_WRITE."
     },
@@ -2156,6 +2164,676 @@
         ],
         "tags": [
           "CatalogueService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/booking-blocked-periods": {
+      "get": {
+        "summary": "Holidays and closures, oldest start first.",
+        "operationId": "BookingSettingsService_ListBlockedPeriods",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListBlockedPeriodsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "includePast",
+            "description": "Periods that already ended are hidden unless asked for.",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "tags": [
+          "BookingSettingsService"
+        ]
+      },
+      "post": {
+        "operationId": "BookingSettingsService_CreateBlockedPeriod",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BlockedPeriod"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "period",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1BlockedPeriod"
+            }
+          }
+        ],
+        "tags": [
+          "BookingSettingsService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/booking-blocked-periods/{periodId}": {
+      "delete": {
+        "operationId": "BookingSettingsService_DeleteBlockedPeriod",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1DeleteBlockedPeriodResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "periodId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "BookingSettingsService"
+        ]
+      },
+      "patch": {
+        "operationId": "BookingSettingsService_UpdateBlockedPeriod",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BlockedPeriod"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "periodId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "period",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1BlockedPeriod"
+            }
+          }
+        ],
+        "tags": [
+          "BookingSettingsService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/booking-settings": {
+      "get": {
+        "summary": "The booking rules.",
+        "operationId": "BookingSettingsService_GetBookingSettings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BookingSettings"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "BookingSettingsService"
+        ]
+      },
+      "put": {
+        "summary": "Replaces the booking rules. Existing bookings are never moved: one\noutside the new hours stays and shows a warning on the calendar. A slug\nanother garage uses is refused with ALREADY_EXISTS (field slug, issue\ntaken).",
+        "operationId": "BookingSettingsService_UpdateBookingSettings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BookingSettings"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "settings",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1BookingSettings"
+            }
+          }
+        ],
+        "tags": [
+          "BookingSettingsService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/booking-slots": {
+      "get": {
+        "summary": "FR-BKG-02: the garage's slots in a range of at most 14 days with their\ncapacity and taken places. Staff are not bound by the lead time or the\nmaximum advance; a start in the past is not listed.",
+        "operationId": "BookingService_ListBookingSlots",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListBookingSlotsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "from",
+            "description": "First local day, \"YYYY-MM-DD\" in the garage's time zone.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "to",
+            "description": "Exclusive, \"YYYY-MM-DD\"; at most 14 days after from.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings": {
+      "get": {
+        "summary": "The calendar: bookings starting in a range of at most 62 days, with an\noptional status filter. A longer range is refused (VALIDATION_ERROR).",
+        "operationId": "BookingService_ListBookings",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListBookingsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "from",
+            "description": "First local day, \"YYYY-MM-DD\" in the garage's time zone.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "to",
+            "description": "Exclusive, \"YYYY-MM-DD\"; at most 62 days after from.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "description": "Only this status; unspecified lists every status except\npending_verification.\n\n - BOOKING_STATUS_PENDING_VERIFICATION: A public booking whose e-mail is not verified yet (Release 14.1); it\nholds its slot for 15 minutes.\n - BOOKING_STATUS_REQUESTED: Waits for staff to confirm or reject.\n - BOOKING_STATUS_ARRIVED: The customer came to the garage.\n - BOOKING_STATUS_CONVERTED: Turned into a quote or repair order (Release 14.2).",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "BOOKING_STATUS_PENDING_VERIFICATION",
+              "BOOKING_STATUS_REQUESTED",
+              "BOOKING_STATUS_CONFIRMED",
+              "BOOKING_STATUS_REJECTED",
+              "BOOKING_STATUS_ARRIVED",
+              "BOOKING_STATUS_CONVERTED",
+              "BOOKING_STATUS_CANCELLED",
+              "BOOKING_STATUS_NO_SHOW"
+            ]
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      },
+      "post": {
+        "summary": "A manual booking, which starts confirmed. The capacity is checked under a\nlock of the garage and the local day, so two requests cannot take the\nlast place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose\ndetails list the next free starts, unless overbook is set. Needs an\nIdempotency-Key header.",
+        "operationId": "BookingService_CreateBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceCreateBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}": {
+      "get": {
+        "operationId": "BookingService_GetBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:cancel": {
+      "post": {
+        "summary": "Cancels a requested or confirmed booking.",
+        "operationId": "BookingService_CancelBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceCancelBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:confirm": {
+      "post": {
+        "summary": "requested to confirmed.",
+        "operationId": "BookingService_ConfirmBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceConfirmBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:mark-arrived": {
+      "post": {
+        "summary": "confirmed to arrived.",
+        "operationId": "BookingService_MarkBookingArrived",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceMarkBookingArrivedBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:mark-no-show": {
+      "post": {
+        "summary": "confirmed to no_show, only once the booking's start has passed.",
+        "operationId": "BookingService_MarkBookingNoShow",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceMarkBookingNoShowBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:reject": {
+      "post": {
+        "summary": "requested to rejected, with a reason.",
+        "operationId": "BookingService_RejectBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceRejectBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:reschedule": {
+      "post": {
+        "summary": "Moves a requested or confirmed booking to another slot; its status is\nkept. The capacity is checked as for a new booking.",
+        "operationId": "BookingService_RescheduleBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceRescheduleBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
         ]
       }
     },
@@ -12932,6 +13610,98 @@
     }
   },
   "definitions": {
+    "BookingServiceCancelBookingBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "At most 500 characters."
+        }
+      }
+    },
+    "BookingServiceConfirmBookingBody": {
+      "type": "object"
+    },
+    "BookingServiceCreateBookingBody": {
+      "type": "object",
+      "properties": {
+        "customerId": {
+          "type": "string",
+          "description": "An active customer of the garage; when empty, contact is required."
+        },
+        "vehicleId": {
+          "type": "string",
+          "description": "One of the customer's vehicles; when empty, vehicle_plate is used."
+        },
+        "contact": {
+          "$ref": "#/definitions/v1BookingContact"
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "description": "The plate as typed, when no vehicle is picked."
+        },
+        "jobIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "1 to 10 active jobs of the job catalogue."
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "A start of the slot list."
+        },
+        "description": {
+          "type": "string",
+          "description": "What is wrong, at most 1000 characters."
+        },
+        "overbook": {
+          "type": "boolean",
+          "description": "Allow more bookings than the slot's capacity."
+        }
+      },
+      "description": "CreateBookingRequest books a slot by hand. Give a customer (and vehicle),\nor a contact: a walk-in customer is then created at once, and a vehicle\nfrom vehicle_plate.",
+      "required": [
+        "jobIds",
+        "startsAt"
+      ]
+    },
+    "BookingServiceMarkBookingArrivedBody": {
+      "type": "object"
+    },
+    "BookingServiceMarkBookingNoShowBody": {
+      "type": "object"
+    },
+    "BookingServiceRejectBookingBody": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "type": "string",
+          "description": "Required, at most 500 characters."
+        }
+      },
+      "required": [
+        "reason"
+      ]
+    },
+    "BookingServiceRescheduleBookingBody": {
+      "type": "object",
+      "properties": {
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "A start of the slot list."
+        },
+        "overbook": {
+          "type": "boolean",
+          "description": "Allow more bookings than the slot's capacity."
+        }
+      },
+      "required": [
+        "startsAt"
+      ]
+    },
     "CatalogueServiceActivatePartBody": {
       "type": "object"
     },
@@ -14022,6 +14792,308 @@
       },
       "description": "BillingParty is who a quote or settlement is billed to (FR-CUS-07). A\nclient sends only tax_profile_id; the other fields are the snapshot kept\non the document, so later edits of the profile never change a document\nalready issued. Without a tax_profile_id the customer is billed under\ntheir own name as a retail receipt."
     },
+    "v1BlockedPeriod": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "garageId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Required on create; an update changes only the fields it names."
+        },
+        "endsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Required on create, after starts_at."
+        },
+        "reason": {
+          "type": "string",
+          "description": "At most 200 characters."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "BlockedPeriod is a holiday or closure: no slot overlapping it is offered\n(FR-BKG-01). An existing booking inside it stays."
+    },
+    "v1Booking": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "garageId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "status": {
+          "$ref": "#/definitions/v1BookingStatus",
+          "readOnly": true
+        },
+        "source": {
+          "$ref": "#/definitions/v1BookingSource",
+          "readOnly": true
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "endsAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "customerId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "vehicleId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "contactName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "contactEmail": {
+          "type": "string",
+          "readOnly": true
+        },
+        "contactPhone": {
+          "type": "string",
+          "readOnly": true
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "readOnly": true
+        },
+        "jobIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "readOnly": true
+        },
+        "description": {
+          "type": "string",
+          "readOnly": true
+        },
+        "holdExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Only on a booking that is not verified yet.",
+          "readOnly": true
+        },
+        "locale": {
+          "type": "string",
+          "description": "\"vi\" or \"en\": the language of the e-mails to the contact. The value sets\nof locale, cancelled_by, converted_to_type and reminder_channel are open:\na client shows any other value as it is.",
+          "readOnly": true
+        },
+        "confirmedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "arrivedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "rescheduledAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Set on every reschedule.",
+          "readOnly": true
+        },
+        "reminderSentAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "cancelledBy": {
+          "type": "string",
+          "description": "\"customer\" or \"staff\"; empty unless cancelled.",
+          "readOnly": true
+        },
+        "statusReason": {
+          "type": "string",
+          "description": "The reason of a rejection or cancellation.",
+          "readOnly": true
+        },
+        "convertedToType": {
+          "type": "string",
+          "description": "\"quote\" or \"repair_order\" once converted (Release 14.2).",
+          "readOnly": true
+        },
+        "convertedToId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "outsideWorkingHours": {
+          "type": "boolean",
+          "description": "The booking does not fit the garage's working hours as they are now:\nthe hours changed after it was made. The calendar shows a warning.",
+          "readOnly": true
+        },
+        "reminderChannel": {
+          "type": "string",
+          "description": "\"email\" when the contact has an address to receive notices, else \"none\".",
+          "readOnly": true
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Booking is one appointment (FR-BKG-05)."
+    },
+    "v1BookingContact": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string",
+          "description": "National or international form; returned in E.164."
+        }
+      },
+      "description": "BookingContact is who a booking is for when no customer is picked."
+    },
+    "v1BookingSettings": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the garage takes bookings on its public page (Release 14.1).\nStaff can always book by hand."
+        },
+        "slug": {
+          "type": "string",
+          "description": "The public page address, `/b/{slug}`: 3 to 60 characters of a-z, 0-9 and\n\"-\", unique across garages and compared without case. Empty means none."
+        },
+        "workingHours": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1WorkingDay"
+          }
+        },
+        "slotMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Length of a slot in minutes, 15 to 240."
+        },
+        "capacityPerSlot": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Vehicles taken at once in a slot, 1 to 50."
+        },
+        "minLeadMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "description": "A customer cannot book a start closer than this many minutes, 0 to 10080."
+        },
+        "maxAdvanceDays": {
+          "type": "integer",
+          "format": "int32",
+          "description": "A customer cannot book further ahead than this many days, 1 to 180.\nStaff are not bound by it."
+        },
+        "cancelWindowMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "description": "A customer cannot cancel or move a booking closer than this many\nminutes to its start, 0 to 10080."
+        },
+        "autoConfirm": {
+          "type": "boolean",
+          "description": "A verified public booking is confirmed without staff."
+        },
+        "manualAfterNoShows": {
+          "type": "boolean",
+          "description": "Requires manual confirmation for a contact with 2 or more no-shows."
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The garage's time zone, which hours and holidays follow.",
+          "readOnly": true
+        }
+      },
+      "description": "BookingSettings is a garage's booking rules (FR-BKG-01). A garage that\nnever saved them has booking off, no working hours, 60-minute slots,\ncapacity 2, a lead time of 120 minutes, 30 days of advance booking, a\ncancellation window of 120 minutes and manual confirmation. An update\nreplaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields\nmarked optional is missing, so that an incomplete request cannot switch\nbooking off or change a rule by accident; the others are checked by their\nrange (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A\nmissing slug clears the page address, missing working_hours close the\ngarage on every day, and a weekday listed twice is refused."
+    },
+    "v1BookingSlot": {
+      "type": "object",
+      "properties": {
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "endsAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "capacity": {
+          "type": "integer",
+          "format": "int32",
+          "description": "The garage's capacity per slot.",
+          "readOnly": true
+        },
+        "taken": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Bookings that overlap the slot and hold a place; more than capacity\nwhen staff overbooked it. The free places are capacity less taken.",
+          "readOnly": true
+        }
+      },
+      "description": "BookingSlot is one start the garage offers (FR-BKG-02), computed from the\nsettings and the existing bookings when asked; nothing is stored."
+    },
+    "v1BookingSource": {
+      "type": "string",
+      "enum": [
+        "BOOKING_SOURCE_PUBLIC",
+        "BOOKING_SOURCE_STAFF",
+        "BOOKING_SOURCE_APP"
+      ],
+      "description": "BookingSource is how a booking was made.\n\n - BOOKING_SOURCE_PUBLIC: The public booking page (Release 14.1).\n - BOOKING_SOURCE_STAFF: Staff created it by hand.\n - BOOKING_SOURCE_APP: The Customer App (Release 16.4)."
+    },
+    "v1BookingStatus": {
+      "type": "string",
+      "enum": [
+        "BOOKING_STATUS_PENDING_VERIFICATION",
+        "BOOKING_STATUS_REQUESTED",
+        "BOOKING_STATUS_CONFIRMED",
+        "BOOKING_STATUS_REJECTED",
+        "BOOKING_STATUS_ARRIVED",
+        "BOOKING_STATUS_CONVERTED",
+        "BOOKING_STATUS_CANCELLED",
+        "BOOKING_STATUS_NO_SHOW"
+      ],
+      "description": "BookingStatus is the state of a booking (LLD Section 12.5).\n\n - BOOKING_STATUS_PENDING_VERIFICATION: A public booking whose e-mail is not verified yet (Release 14.1); it\nholds its slot for 15 minutes.\n - BOOKING_STATUS_REQUESTED: Waits for staff to confirm or reject.\n - BOOKING_STATUS_ARRIVED: The customer came to the garage.\n - BOOKING_STATUS_CONVERTED: Turned into a quote or repair order (Release 14.2)."
+    },
     "v1CancelGoodsReceiptResponse": {
       "type": "object",
       "properties": {
@@ -14950,6 +16022,9 @@
         }
       }
     },
+    "v1DeleteBlockedPeriodResponse": {
+      "type": "object"
+    },
     "v1DeleteCustomerResponse": {
       "type": "object",
       "properties": {
@@ -15227,9 +16302,10 @@
         "FEATURE_BILLING",
         "FEATURE_DOCUMENTS",
         "FEATURE_REPORTS",
-        "FEATURE_RECEIVABLES"
+        "FEATURE_RECEIVABLES",
+        "FEATURE_BOOKING"
       ],
-      "description": "Feature is a module a plan may exclude (release 12.1). Everything else a\ngarage needs is core and can never be excluded. A new value is included in\nevery existing plan.\n\n - FEATURE_CUSTOMERS: Core since 12.1: never returned, refused on write.\n - FEATURE_QUOTES: Core since 12.1: never returned, refused on write.\n - FEATURE_REPAIR_ORDERS: Core since 12.1: never returned, refused on write.\n - FEATURE_INVENTORY: Stock, goods receipts, counts, returns and purchase orders.\n - FEATURE_BILLING: Core since 12.1: never returned, refused on write.\n - FEATURE_DOCUMENTS: Core since 12.1: never returned, refused on write.\n - FEATURE_REPORTS: Revenue, technician and profit reports.\n - FEATURE_RECEIVABLES: Receivables and payables."
+      "description": "Feature is a module a plan may exclude (release 12.1). Everything else a\ngarage needs is core and can never be excluded. A new value is included in\nevery existing plan.\n\n - FEATURE_CUSTOMERS: Core since 12.1: never returned, refused on write.\n - FEATURE_QUOTES: Core since 12.1: never returned, refused on write.\n - FEATURE_REPAIR_ORDERS: Core since 12.1: never returned, refused on write.\n - FEATURE_INVENTORY: Stock, goods receipts, counts, returns and purchase orders.\n - FEATURE_BILLING: Core since 12.1: never returned, refused on write.\n - FEATURE_DOCUMENTS: Core since 12.1: never returned, refused on write.\n - FEATURE_REPORTS: Revenue, technician and profit reports.\n - FEATURE_RECEIVABLES: Receivables and payables.\n - FEATURE_BOOKING: Booking: settings, the calendar and manual bookings (Release 14.0); the\npublic booking page follows in Release 14.1."
     },
     "v1File": {
       "type": "object",
@@ -16452,6 +17528,51 @@
             "$ref": "#/definitions/v1Feature"
           },
           "description": "Every excludable feature, in display order."
+        }
+      }
+    },
+    "v1ListBlockedPeriodsResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1BlockedPeriod"
+          },
+          "description": "Oldest start first."
+        }
+      }
+    },
+    "v1ListBookingSlotsResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1BookingSlot"
+          },
+          "description": "Earliest first. A closed day, a blocked period and a slot in the past\nhave none."
+        },
+        "timezone": {
+          "type": "string"
+        }
+      }
+    },
+    "v1ListBookingsResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Booking"
+          },
+          "description": "Earliest start first."
+        },
+        "timezone": {
+          "type": "string"
         }
       }
     },
@@ -18103,9 +19224,11 @@
         "PERMISSION_CATALOGUE_WRITE",
         "PERMISSION_INVENTORY_COST_READ",
         "PERMISSION_INVENTORY_ADJUST",
-        "PERMISSION_INVENTORY_COUNT"
+        "PERMISSION_INVENTORY_COUNT",
+        "PERMISSION_BOOKING_READ",
+        "PERMISSION_BOOKING_WRITE"
       ],
-      "description": "Permission is one action a staff member may perform in a garage\n(FR-IAM-03). The catalog is fixed by the platform and grouped by module,\neach module offering a read and/or a write action; garage owners combine\npermissions into roles. A write permission includes the read permission\nof its module. Owners always hold every permission; every active member\nmay read the garage profile.\n\n - PERMISSION_GARAGE_WRITE: Edit the garage profile, configuration and logo.\n - PERMISSION_STAFF_WRITE: Invite, activate/deactivate and remove staff, and change their groups.\n - PERMISSION_CUSTOMER_READ: Customers and their vehicles.\n - PERMISSION_SUPPLIER_READ: The garage's suppliers (FR-SUP-01).\n - PERMISSION_CUSTOMER_CORRECT: Correct a locked vehicle identity field and move a vehicle to another\ncustomer (FR-CUS-09). Held by the manager role by default.\n - PERMISSION_CATALOGUE_READ: Parts, units, packaging, categories, prices and images (Release 6.0).\n - PERMISSION_INVENTORY_COST_READ: See a part's cost, average cost and the valuation report (FR-INV-08,\nRelease 7.0). Held by managers and accountants by default; advisors and\ntechnicians see quantities only.\n - PERMISSION_INVENTORY_ADJUST: Post stock adjustments other than counts: write-offs, returns to\nsupplier and returns of unused parts from a repair order (FR-INV-09/10/11,\nRelease 7.1). Held by managers and inventory staff by default.\n - PERMISSION_INVENTORY_COUNT: Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).\nHeld by managers and inventory staff by default."
+      "description": "Permission is one action a staff member may perform in a garage\n(FR-IAM-03). The catalog is fixed by the platform and grouped by module,\neach module offering a read and/or a write action; garage owners combine\npermissions into roles. A write permission includes the read permission\nof its module. Owners always hold every permission; every active member\nmay read the garage profile.\n\n - PERMISSION_GARAGE_WRITE: Edit the garage profile, configuration and logo.\n - PERMISSION_STAFF_WRITE: Invite, activate/deactivate and remove staff, and change their groups.\n - PERMISSION_CUSTOMER_READ: Customers and their vehicles.\n - PERMISSION_SUPPLIER_READ: The garage's suppliers (FR-SUP-01).\n - PERMISSION_CUSTOMER_CORRECT: Correct a locked vehicle identity field and move a vehicle to another\ncustomer (FR-CUS-09). Held by the manager role by default.\n - PERMISSION_CATALOGUE_READ: Parts, units, packaging, categories, prices and images (Release 6.0).\n - PERMISSION_INVENTORY_COST_READ: See a part's cost, average cost and the valuation report (FR-INV-08,\nRelease 7.0). Held by managers and accountants by default; advisors and\ntechnicians see quantities only.\n - PERMISSION_INVENTORY_ADJUST: Post stock adjustments other than counts: write-offs, returns to\nsupplier and returns of unused parts from a repair order (FR-INV-09/10/11,\nRelease 7.1). Held by managers and inventory staff by default.\n - PERMISSION_INVENTORY_COUNT: Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).\nHeld by managers and inventory staff by default.\n - PERMISSION_BOOKING_READ: See the booking calendar and the slots (Release 14.0, FR-BKG-05). Held by\nmanagers, service advisors and accountants by default. The booking settings\nare changed with PERMISSION_GARAGE_WRITE.\n - PERMISSION_BOOKING_WRITE: Make bookings by hand, and confirm, reject, mark arrived or no-show,\nreschedule and cancel them. Held by managers and service advisors by\ndefault."
     },
     "v1PermissionInfo": {
       "type": "object",
@@ -22226,6 +23349,18 @@
       },
       "description": "TechnicianPerformance is one technician's work in a period (FR-RPT-02)."
     },
+    "v1TimeRange": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string"
+        },
+        "end": {
+          "type": "string"
+        }
+      },
+      "description": "TimeRange is a span of one local day, \"HH:MM\" on a 24-hour clock in the\ngarage's time zone. The end is after the start and may be \"24:00\"."
+    },
     "v1TransactionKind": {
       "type": "string",
       "enum": [
@@ -22859,6 +23994,19 @@
         }
       }
     },
+    "v1Weekday": {
+      "type": "string",
+      "enum": [
+        "WEEKDAY_MONDAY",
+        "WEEKDAY_TUESDAY",
+        "WEEKDAY_WEDNESDAY",
+        "WEEKDAY_THURSDAY",
+        "WEEKDAY_FRIDAY",
+        "WEEKDAY_SATURDAY",
+        "WEEKDAY_SUNDAY"
+      ],
+      "description": "Weekday names a day of the week, Monday first (ISO 8601)."
+    },
     "v1WorkOrder": {
       "type": "object",
       "properties": {
@@ -22907,6 +24055,22 @@
         }
       },
       "description": "WorkOrder is a repair order with the lines assigned to the signed-in\ntechnician (FR-TAPP-01)."
+    },
+    "v1WorkingDay": {
+      "type": "object",
+      "properties": {
+        "weekday": {
+          "$ref": "#/definitions/v1Weekday"
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1TimeRange"
+          }
+        }
+      },
+      "description": "WorkingDay lists the ranges a garage takes bookings on one weekday. A\nweekday that is missing, or has no range, is closed. At most 6 ranges per\nday; they may not overlap."
     },
     "v1WriteOff": {
       "type": "object",

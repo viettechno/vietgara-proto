@@ -1,0 +1,447 @@
+syntax = "proto3";
+
+package vietgara.booking.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/viettechno/vietgara-proto/apis-go/vietgara/booking/v1;bookingv1";
+
+// Weekday names a day of the week, Monday first (ISO 8601).
+enum Weekday {
+  WEEKDAY_UNSPECIFIED = 0;
+  WEEKDAY_MONDAY = 1;
+  WEEKDAY_TUESDAY = 2;
+  WEEKDAY_WEDNESDAY = 3;
+  WEEKDAY_THURSDAY = 4;
+  WEEKDAY_FRIDAY = 5;
+  WEEKDAY_SATURDAY = 6;
+  WEEKDAY_SUNDAY = 7;
+}
+
+// BookingStatus is the state of a booking (LLD Section 12.5).
+enum BookingStatus {
+  BOOKING_STATUS_UNSPECIFIED = 0;
+  // A public booking whose e-mail is not verified yet (Release 14.1); it
+  // holds its slot for 15 minutes.
+  BOOKING_STATUS_PENDING_VERIFICATION = 1;
+  // Waits for staff to confirm or reject.
+  BOOKING_STATUS_REQUESTED = 2;
+  BOOKING_STATUS_CONFIRMED = 3;
+  BOOKING_STATUS_REJECTED = 4;
+  // The customer came to the garage.
+  BOOKING_STATUS_ARRIVED = 5;
+  // Turned into a quote or repair order (Release 14.2).
+  BOOKING_STATUS_CONVERTED = 6;
+  BOOKING_STATUS_CANCELLED = 7;
+  BOOKING_STATUS_NO_SHOW = 8;
+}
+
+// BookingSource is how a booking was made.
+enum BookingSource {
+  BOOKING_SOURCE_UNSPECIFIED = 0;
+  // The public booking page (Release 14.1).
+  BOOKING_SOURCE_PUBLIC = 1;
+  // Staff created it by hand.
+  BOOKING_SOURCE_STAFF = 2;
+  // The Customer App (Release 16.4).
+  BOOKING_SOURCE_APP = 3;
+}
+
+// TimeRange is a span of one local day, "HH:MM" on a 24-hour clock in the
+// garage's time zone. The end is after the start and may be "24:00".
+message TimeRange {
+  string start = 1;
+  string end = 2;
+}
+
+// WorkingDay lists the ranges a garage takes bookings on one weekday. A
+// weekday that is missing, or has no range, is closed. At most 6 ranges per
+// day; they may not overlap.
+message WorkingDay {
+  Weekday weekday = 1;
+  repeated TimeRange ranges = 2;
+}
+
+// BookingSettings is a garage's booking rules (FR-BKG-01). A garage that
+// never saved them has booking off, no working hours, 60-minute slots,
+// capacity 2, a lead time of 120 minutes, 30 days of advance booking, a
+// cancellation window of 120 minutes and manual confirmation. An update
+// replaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields
+// marked optional is missing, so that an incomplete request cannot switch
+// booking off or change a rule by accident; the others are checked by their
+// range (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A
+// missing slug clears the page address, missing working_hours close the
+// garage on every day, and a weekday listed twice is refused.
+message BookingSettings {
+  // Whether the garage takes bookings on its public page (Release 14.1).
+  // Staff can always book by hand.
+  optional bool enabled = 1;
+  // The public page address, `/b/{slug}`: 3 to 60 characters of a-z, 0-9 and
+  // "-", unique across garages and compared without case. Empty means none.
+  string slug = 2;
+  repeated WorkingDay working_hours = 3;
+  // Length of a slot in minutes, 15 to 240.
+  int32 slot_minutes = 4;
+  // Vehicles taken at once in a slot, 1 to 50.
+  int32 capacity_per_slot = 5;
+  // A customer cannot book a start closer than this many minutes, 0 to 10080.
+  optional int32 min_lead_minutes = 6;
+  // A customer cannot book further ahead than this many days, 1 to 180.
+  // Staff are not bound by it.
+  int32 max_advance_days = 7;
+  // A customer cannot cancel or move a booking closer than this many
+  // minutes to its start, 0 to 10080.
+  optional int32 cancel_window_minutes = 8;
+  // A verified public booking is confirmed without staff.
+  optional bool auto_confirm = 9;
+  // Requires manual confirmation for a contact with 2 or more no-shows.
+  optional bool manual_after_no_shows = 10;
+  // The garage's time zone, which hours and holidays follow.
+  string timezone = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message GetBookingSettingsRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateBookingSettingsRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  BookingSettings settings = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// BlockedPeriod is a holiday or closure: no slot overlapping it is offered
+// (FR-BKG-01). An existing booking inside it stays.
+message BlockedPeriod {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string garage_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Required on create; an update changes only the fields it names.
+  google.protobuf.Timestamp starts_at = 3;
+  // Required on create, after starts_at.
+  google.protobuf.Timestamp ends_at = 4;
+  // At most 200 characters.
+  string reason = 5;
+  google.protobuf.Timestamp created_at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message ListBlockedPeriodsRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Periods that already ended are hidden unless asked for.
+  bool include_past = 2;
+}
+
+message ListBlockedPeriodsResponse {
+  // Oldest start first.
+  repeated BlockedPeriod data = 1;
+}
+
+message CreateBlockedPeriodRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  BlockedPeriod period = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateBlockedPeriodRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string period_id = 2 [(google.api.field_behavior) = REQUIRED];
+  BlockedPeriod period = 3 [(google.api.field_behavior) = REQUIRED];
+  // Filled from the JSON body keys when omitted.
+  google.protobuf.FieldMask update_mask = 4;
+}
+
+message DeleteBlockedPeriodRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string period_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message DeleteBlockedPeriodResponse {}
+
+// BookingSlot is one start the garage offers (FR-BKG-02), computed from the
+// settings and the existing bookings when asked; nothing is stored.
+message BookingSlot {
+  google.protobuf.Timestamp starts_at = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp ends_at = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // The garage's capacity per slot.
+  int32 capacity = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Bookings that overlap the slot and hold a place; more than capacity
+  // when staff overbooked it. The free places are capacity less taken.
+  int32 taken = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message ListBookingSlotsRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // First local day, "YYYY-MM-DD" in the garage's time zone.
+  string from = 2 [(google.api.field_behavior) = REQUIRED];
+  // Exclusive, "YYYY-MM-DD"; at most 14 days after from.
+  string to = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListBookingSlotsResponse {
+  // Earliest first. A closed day, a blocked period and a slot in the past
+  // have none.
+  repeated BookingSlot data = 1;
+  string timezone = 2;
+}
+
+// BookingContact is who a booking is for when no customer is picked.
+message BookingContact {
+  string name = 1;
+  string email = 2;
+  // National or international form; returned in E.164.
+  string phone = 3;
+}
+
+// Booking is one appointment (FR-BKG-05).
+message Booking {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string garage_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  BookingStatus status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  BookingSource source = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp starts_at = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp ends_at = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string customer_id = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string vehicle_id = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string contact_name = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string contact_email = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string contact_phone = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string vehicle_plate = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+  repeated string job_ids = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string description = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Only on a booking that is not verified yet.
+  google.protobuf.Timestamp hold_expires_at = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // "vi" or "en": the language of the e-mails to the contact. The value sets
+  // of locale, cancelled_by, converted_to_type and reminder_channel are open:
+  // a client shows any other value as it is.
+  string locale = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp confirmed_at = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp arrived_at = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Set on every reschedule.
+  google.protobuf.Timestamp rescheduled_at = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp reminder_sent_at = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // "customer" or "staff"; empty unless cancelled.
+  string cancelled_by = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // The reason of a rejection or cancellation.
+  string status_reason = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // "quote" or "repair_order" once converted (Release 14.2).
+  string converted_to_type = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string converted_to_id = 24 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // The booking does not fit the garage's working hours as they are now:
+  // the hours changed after it was made. The calendar shows a warning.
+  bool outside_working_hours = 25 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // "email" when the contact has an address to receive notices, else "none".
+  string reminder_channel = 26 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp created_at = 27 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 28 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message ListBookingsRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // First local day, "YYYY-MM-DD" in the garage's time zone.
+  string from = 2 [(google.api.field_behavior) = REQUIRED];
+  // Exclusive, "YYYY-MM-DD"; at most 62 days after from.
+  string to = 3 [(google.api.field_behavior) = REQUIRED];
+  // Only this status; unspecified lists every status except
+  // pending_verification.
+  BookingStatus status = 4;
+}
+
+message ListBookingsResponse {
+  // Earliest start first.
+  repeated Booking data = 1;
+  string timezone = 2;
+}
+
+message GetBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CreateBookingRequest books a slot by hand. Give a customer (and vehicle),
+// or a contact: a walk-in customer is then created at once, and a vehicle
+// from vehicle_plate.
+message CreateBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // An active customer of the garage; when empty, contact is required.
+  string customer_id = 2;
+  // One of the customer's vehicles; when empty, vehicle_plate is used.
+  string vehicle_id = 3;
+  BookingContact contact = 4;
+  // The plate as typed, when no vehicle is picked.
+  string vehicle_plate = 5;
+  // 1 to 10 active jobs of the job catalogue.
+  repeated string job_ids = 6 [(google.api.field_behavior) = REQUIRED];
+  // A start of the slot list.
+  google.protobuf.Timestamp starts_at = 7 [(google.api.field_behavior) = REQUIRED];
+  // What is wrong, at most 1000 characters.
+  string description = 8;
+  // Allow more bookings than the slot's capacity.
+  bool overbook = 9;
+}
+
+message ConfirmBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RejectBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // Required, at most 500 characters.
+  string reason = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message MarkBookingArrivedRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message MarkBookingNoShowRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message RescheduleBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // A start of the slot list.
+  google.protobuf.Timestamp starts_at = 3 [(google.api.field_behavior) = REQUIRED];
+  // Allow more bookings than the slot's capacity.
+  bool overbook = 4;
+}
+
+message CancelBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // At most 500 characters.
+  string reason = 3;
+}
+
+// BookingSettingsService serves a garage's booking rules and holidays
+// (FR-BKG-01). Every call is part of the plan feature "booking": a plan that
+// leaves it out answers 402 FEATURE_NOT_IN_PLAN. Reading needs any
+// membership; changing needs garage.write.
+service BookingSettingsService {
+  // The booking rules.
+  rpc GetBookingSettings(GetBookingSettingsRequest) returns (BookingSettings) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/booking-settings"};
+  }
+
+  // Replaces the booking rules. Existing bookings are never moved: one
+  // outside the new hours stays and shows a warning on the calendar. A slug
+  // another garage uses is refused with ALREADY_EXISTS (field slug, issue
+  // taken).
+  rpc UpdateBookingSettings(UpdateBookingSettingsRequest) returns (BookingSettings) {
+    option (google.api.http) = {
+      put: "/api/v1/garages/{garage_id}/booking-settings"
+      body: "settings"
+    };
+  }
+
+  // Holidays and closures, oldest start first.
+  rpc ListBlockedPeriods(ListBlockedPeriodsRequest) returns (ListBlockedPeriodsResponse) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/booking-blocked-periods"};
+  }
+
+  rpc CreateBlockedPeriod(CreateBlockedPeriodRequest) returns (BlockedPeriod) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/booking-blocked-periods"
+      body: "period"
+    };
+  }
+
+  rpc UpdateBlockedPeriod(UpdateBlockedPeriodRequest) returns (BlockedPeriod) {
+    option (google.api.http) = {
+      patch: "/api/v1/garages/{garage_id}/booking-blocked-periods/{period_id}"
+      body: "period"
+    };
+  }
+
+  rpc DeleteBlockedPeriod(DeleteBlockedPeriodRequest) returns (DeleteBlockedPeriodResponse) {
+    option (google.api.http) = {delete: "/api/v1/garages/{garage_id}/booking-blocked-periods/{period_id}"};
+  }
+}
+
+// BookingService is the staff side of bookings (FR-BKG-02, FR-BKG-05). Every
+// call is part of the plan feature "booking" (402 FEATURE_NOT_IN_PLAN).
+// Reading needs booking.read, changing needs booking.write.
+service BookingService {
+  // FR-BKG-02: the garage's slots in a range of at most 14 days with their
+  // capacity and taken places. Staff are not bound by the lead time or the
+  // maximum advance; a start in the past is not listed.
+  rpc ListBookingSlots(ListBookingSlotsRequest) returns (ListBookingSlotsResponse) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/booking-slots"};
+  }
+
+  // The calendar: bookings starting in a range of at most 62 days, with an
+  // optional status filter. A longer range is refused (VALIDATION_ERROR).
+  rpc ListBookings(ListBookingsRequest) returns (ListBookingsResponse) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bookings"};
+  }
+
+  rpc GetBooking(GetBookingRequest) returns (Booking) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bookings/{booking_id}"};
+  }
+
+  // A manual booking, which starts confirmed. The capacity is checked under a
+  // lock of the garage and the local day, so two requests cannot take the
+  // last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
+  // details list the next free starts, unless overbook is set. Needs an
+  // Idempotency-Key header.
+  rpc CreateBooking(CreateBookingRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings"
+      body: "*"
+    };
+  }
+
+  // requested to confirmed.
+  rpc ConfirmBooking(ConfirmBookingRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:confirm"
+      body: "*"
+    };
+  }
+
+  // requested to rejected, with a reason.
+  rpc RejectBooking(RejectBookingRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:reject"
+      body: "*"
+    };
+  }
+
+  // confirmed to arrived.
+  rpc MarkBookingArrived(MarkBookingArrivedRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:mark-arrived"
+      body: "*"
+    };
+  }
+
+  // confirmed to no_show, only once the booking's start has passed.
+  rpc MarkBookingNoShow(MarkBookingNoShowRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:mark-no-show"
+      body: "*"
+    };
+  }
+
+  // Moves a requested or confirmed booking to another slot; its status is
+  // kept. The capacity is checked as for a new booking.
+  rpc RescheduleBooking(RescheduleBookingRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:reschedule"
+      body: "*"
+    };
+  }
+
+  // Cancels a requested or confirmed booking.
+  rpc CancelBooking(CancelBookingRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:cancel"
+      body: "*"
+    };
+  }
+}

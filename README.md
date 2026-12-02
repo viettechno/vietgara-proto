@@ -71,6 +71,7 @@ Protocol Buffers. The same `.proto` files describe:
 | `vietgara.customer.v1` (Release 11.1) | Customer & Vehicle (HLD #4) | `DataRequestService` and `PublicDataRequestService` (FR-CUS-05): requests to view, correct or delete personal data |
 | `vietgara.notification.v1` | Notification (HLD #14) | `NotificationService`: GetNotificationSettings, UpdateNotificationSettings, ListNotificationLog (Release 10.1: the garage's e-mail switches, sender name and delivery log) |
 | `vietgara.receivable.v1` | Receivables (HLD #9) | `ReceivableService`: ListReceivables, GetReceivable, receivable settings, GetReconciliationReport (Release 11.0, FR-REC-01, 03, 04); `PayableService`: supplier payables and their aging, payment-out vouchers (FR-INV-17, FR-BIL-07) |
+| `vietgara.booking.v1` | Booking (HLD #19) | `BookingSettingsService`: booking settings and blocked periods (FR-BKG-01); `BookingService`: slots, calendar, manual booking, confirm, reject, arrived, no-show, reschedule, cancel (Release 14.0, FR-BKG-02, 05) |
 | `vietgara.file.v1` | File registry | `FileService`: UploadFile, GetFileUrl, DeleteFile |
 | `vietgara.common.v1` | Shared messages | `Pagination`, `BankDetails`, `DeleteOutcome`, `BillingParty` and `TaxProfileKind`, `ErrorResponse` and the OpenAPI document options (no services) |
 

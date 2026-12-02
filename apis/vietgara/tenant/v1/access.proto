@@ -55,6 +55,14 @@ enum Permission {
   // Create, merge, complete and cancel stock counts (FR-INV-12, Release 7.1).
   // Held by managers and inventory staff by default.
   PERMISSION_INVENTORY_COUNT = 23;
+  // See the booking calendar and the slots (Release 14.0, FR-BKG-05). Held by
+  // managers, service advisors and accountants by default. The booking settings
+  // are changed with PERMISSION_GARAGE_WRITE.
+  PERMISSION_BOOKING_READ = 24;
+  // Make bookings by hand, and confirm, reject, mark arrived or no-show,
+  // reschedule and cancel them. Held by managers and service advisors by
+  // default.
+  PERMISSION_BOOKING_WRITE = 25;
 }
 
 // PermissionInfo describes one catalog entry.
