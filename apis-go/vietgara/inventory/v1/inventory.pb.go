@@ -4447,6 +4447,106 @@ func (x *CancelStockCountResponse) GetStockCount() *StockCount {
 	return nil
 }
 
+type GetStockCountRecommendationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStockCountRecommendationRequest) Reset() {
+	*x = GetStockCountRecommendationRequest{}
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStockCountRecommendationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStockCountRecommendationRequest) ProtoMessage() {}
+
+func (x *GetStockCountRecommendationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStockCountRecommendationRequest.ProtoReflect.Descriptor instead.
+func (*GetStockCountRecommendationRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *GetStockCountRecommendationRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+// Whether the garage should count its stock.
+type GetStockCountRecommendationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True from the moment the plan changed to one that includes inventory
+	// after one that did not, until a stock count of the garage is completed.
+	Recommended bool `protobuf:"varint,1,opt,name=recommended,proto3" json:"recommended,omitempty"`
+	// When the recommendation started; unset when recommended is false.
+	Since         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=since,proto3" json:"since,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStockCountRecommendationResponse) Reset() {
+	*x = GetStockCountRecommendationResponse{}
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStockCountRecommendationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStockCountRecommendationResponse) ProtoMessage() {}
+
+func (x *GetStockCountRecommendationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStockCountRecommendationResponse.ProtoReflect.Descriptor instead.
+func (*GetStockCountRecommendationResponse) Descriptor() ([]byte, []int) {
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{56}
+}
+
+func (x *GetStockCountRecommendationResponse) GetRecommended() bool {
+	if x != nil {
+		return x.Recommended
+	}
+	return false
+}
+
+func (x *GetStockCountRecommendationResponse) GetSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Since
+	}
+	return nil
+}
+
 // WriteOffLine is one part of a write-off.
 type WriteOffLine struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
@@ -4474,7 +4574,7 @@ type WriteOffLine struct {
 
 func (x *WriteOffLine) Reset() {
 	*x = WriteOffLine{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[55]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4486,7 +4586,7 @@ func (x *WriteOffLine) String() string {
 func (*WriteOffLine) ProtoMessage() {}
 
 func (x *WriteOffLine) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[55]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4499,7 +4599,7 @@ func (x *WriteOffLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteOffLine.ProtoReflect.Descriptor instead.
 func (*WriteOffLine) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{55}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *WriteOffLine) GetId() string {
@@ -4605,7 +4705,7 @@ type WriteOff struct {
 
 func (x *WriteOff) Reset() {
 	*x = WriteOff{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[56]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4617,7 +4717,7 @@ func (x *WriteOff) String() string {
 func (*WriteOff) ProtoMessage() {}
 
 func (x *WriteOff) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[56]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4630,7 +4730,7 @@ func (x *WriteOff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteOff.ProtoReflect.Descriptor instead.
 func (*WriteOff) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{56}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *WriteOff) GetId() string {
@@ -4732,7 +4832,7 @@ type ListWriteOffsRequest struct {
 
 func (x *ListWriteOffsRequest) Reset() {
 	*x = ListWriteOffsRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[57]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4744,7 +4844,7 @@ func (x *ListWriteOffsRequest) String() string {
 func (*ListWriteOffsRequest) ProtoMessage() {}
 
 func (x *ListWriteOffsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[57]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4757,7 +4857,7 @@ func (x *ListWriteOffsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWriteOffsRequest.ProtoReflect.Descriptor instead.
 func (*ListWriteOffsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{57}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ListWriteOffsRequest) GetGarageId() string {
@@ -4812,7 +4912,7 @@ type ListWriteOffsResponse struct {
 
 func (x *ListWriteOffsResponse) Reset() {
 	*x = ListWriteOffsResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[58]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4824,7 +4924,7 @@ func (x *ListWriteOffsResponse) String() string {
 func (*ListWriteOffsResponse) ProtoMessage() {}
 
 func (x *ListWriteOffsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[58]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4837,7 +4937,7 @@ func (x *ListWriteOffsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWriteOffsResponse.ProtoReflect.Descriptor instead.
 func (*ListWriteOffsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{58}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ListWriteOffsResponse) GetData() []*WriteOff {
@@ -4864,7 +4964,7 @@ type GetWriteOffRequest struct {
 
 func (x *GetWriteOffRequest) Reset() {
 	*x = GetWriteOffRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[59]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4876,7 +4976,7 @@ func (x *GetWriteOffRequest) String() string {
 func (*GetWriteOffRequest) ProtoMessage() {}
 
 func (x *GetWriteOffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[59]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4889,7 +4989,7 @@ func (x *GetWriteOffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWriteOffRequest.ProtoReflect.Descriptor instead.
 func (*GetWriteOffRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{59}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *GetWriteOffRequest) GetGarageId() string {
@@ -4915,7 +5015,7 @@ type GetWriteOffResponse struct {
 
 func (x *GetWriteOffResponse) Reset() {
 	*x = GetWriteOffResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[60]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4927,7 +5027,7 @@ func (x *GetWriteOffResponse) String() string {
 func (*GetWriteOffResponse) ProtoMessage() {}
 
 func (x *GetWriteOffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[60]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4940,7 +5040,7 @@ func (x *GetWriteOffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWriteOffResponse.ProtoReflect.Descriptor instead.
 func (*GetWriteOffResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{60}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *GetWriteOffResponse) GetWriteOff() *WriteOff {
@@ -4960,7 +5060,7 @@ type CreateWriteOffRequest struct {
 
 func (x *CreateWriteOffRequest) Reset() {
 	*x = CreateWriteOffRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[61]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4972,7 +5072,7 @@ func (x *CreateWriteOffRequest) String() string {
 func (*CreateWriteOffRequest) ProtoMessage() {}
 
 func (x *CreateWriteOffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[61]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4985,7 +5085,7 @@ func (x *CreateWriteOffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWriteOffRequest.ProtoReflect.Descriptor instead.
 func (*CreateWriteOffRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{61}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *CreateWriteOffRequest) GetGarageId() string {
@@ -5011,7 +5111,7 @@ type CreateWriteOffResponse struct {
 
 func (x *CreateWriteOffResponse) Reset() {
 	*x = CreateWriteOffResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[62]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5023,7 +5123,7 @@ func (x *CreateWriteOffResponse) String() string {
 func (*CreateWriteOffResponse) ProtoMessage() {}
 
 func (x *CreateWriteOffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[62]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5036,7 +5136,7 @@ func (x *CreateWriteOffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWriteOffResponse.ProtoReflect.Descriptor instead.
 func (*CreateWriteOffResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{62}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *CreateWriteOffResponse) GetWriteOff() *WriteOff {
@@ -5056,7 +5156,7 @@ type CancelWriteOffRequest struct {
 
 func (x *CancelWriteOffRequest) Reset() {
 	*x = CancelWriteOffRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[63]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5068,7 +5168,7 @@ func (x *CancelWriteOffRequest) String() string {
 func (*CancelWriteOffRequest) ProtoMessage() {}
 
 func (x *CancelWriteOffRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[63]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5081,7 +5181,7 @@ func (x *CancelWriteOffRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelWriteOffRequest.ProtoReflect.Descriptor instead.
 func (*CancelWriteOffRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{63}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *CancelWriteOffRequest) GetGarageId() string {
@@ -5107,7 +5207,7 @@ type CancelWriteOffResponse struct {
 
 func (x *CancelWriteOffResponse) Reset() {
 	*x = CancelWriteOffResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[64]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5119,7 +5219,7 @@ func (x *CancelWriteOffResponse) String() string {
 func (*CancelWriteOffResponse) ProtoMessage() {}
 
 func (x *CancelWriteOffResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[64]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5132,7 +5232,7 @@ func (x *CancelWriteOffResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelWriteOffResponse.ProtoReflect.Descriptor instead.
 func (*CancelWriteOffResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{64}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *CancelWriteOffResponse) GetWriteOff() *WriteOff {
@@ -5169,7 +5269,7 @@ type SupplierReturnLine struct {
 
 func (x *SupplierReturnLine) Reset() {
 	*x = SupplierReturnLine{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[65]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5181,7 +5281,7 @@ func (x *SupplierReturnLine) String() string {
 func (*SupplierReturnLine) ProtoMessage() {}
 
 func (x *SupplierReturnLine) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[65]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5194,7 +5294,7 @@ func (x *SupplierReturnLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SupplierReturnLine.ProtoReflect.Descriptor instead.
 func (*SupplierReturnLine) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{65}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *SupplierReturnLine) GetId() string {
@@ -5306,7 +5406,7 @@ type SupplierReturn struct {
 
 func (x *SupplierReturn) Reset() {
 	*x = SupplierReturn{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[66]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5318,7 +5418,7 @@ func (x *SupplierReturn) String() string {
 func (*SupplierReturn) ProtoMessage() {}
 
 func (x *SupplierReturn) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[66]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5331,7 +5431,7 @@ func (x *SupplierReturn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SupplierReturn.ProtoReflect.Descriptor instead.
 func (*SupplierReturn) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{66}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *SupplierReturn) GetId() string {
@@ -5461,7 +5561,7 @@ type ListSupplierReturnsRequest struct {
 
 func (x *ListSupplierReturnsRequest) Reset() {
 	*x = ListSupplierReturnsRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[67]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5473,7 +5573,7 @@ func (x *ListSupplierReturnsRequest) String() string {
 func (*ListSupplierReturnsRequest) ProtoMessage() {}
 
 func (x *ListSupplierReturnsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[67]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5486,7 +5586,7 @@ func (x *ListSupplierReturnsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSupplierReturnsRequest.ProtoReflect.Descriptor instead.
 func (*ListSupplierReturnsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{67}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *ListSupplierReturnsRequest) GetGarageId() string {
@@ -5541,7 +5641,7 @@ type ListSupplierReturnsResponse struct {
 
 func (x *ListSupplierReturnsResponse) Reset() {
 	*x = ListSupplierReturnsResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[68]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5553,7 +5653,7 @@ func (x *ListSupplierReturnsResponse) String() string {
 func (*ListSupplierReturnsResponse) ProtoMessage() {}
 
 func (x *ListSupplierReturnsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[68]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5566,7 +5666,7 @@ func (x *ListSupplierReturnsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSupplierReturnsResponse.ProtoReflect.Descriptor instead.
 func (*ListSupplierReturnsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{68}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *ListSupplierReturnsResponse) GetData() []*SupplierReturn {
@@ -5593,7 +5693,7 @@ type GetSupplierReturnRequest struct {
 
 func (x *GetSupplierReturnRequest) Reset() {
 	*x = GetSupplierReturnRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[69]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5605,7 +5705,7 @@ func (x *GetSupplierReturnRequest) String() string {
 func (*GetSupplierReturnRequest) ProtoMessage() {}
 
 func (x *GetSupplierReturnRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[69]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5618,7 +5718,7 @@ func (x *GetSupplierReturnRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSupplierReturnRequest.ProtoReflect.Descriptor instead.
 func (*GetSupplierReturnRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{69}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *GetSupplierReturnRequest) GetGarageId() string {
@@ -5644,7 +5744,7 @@ type GetSupplierReturnResponse struct {
 
 func (x *GetSupplierReturnResponse) Reset() {
 	*x = GetSupplierReturnResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[70]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5656,7 +5756,7 @@ func (x *GetSupplierReturnResponse) String() string {
 func (*GetSupplierReturnResponse) ProtoMessage() {}
 
 func (x *GetSupplierReturnResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[70]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5669,7 +5769,7 @@ func (x *GetSupplierReturnResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSupplierReturnResponse.ProtoReflect.Descriptor instead.
 func (*GetSupplierReturnResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{70}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *GetSupplierReturnResponse) GetSupplierReturn() *SupplierReturn {
@@ -5689,7 +5789,7 @@ type CreateSupplierReturnRequest struct {
 
 func (x *CreateSupplierReturnRequest) Reset() {
 	*x = CreateSupplierReturnRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[71]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5701,7 +5801,7 @@ func (x *CreateSupplierReturnRequest) String() string {
 func (*CreateSupplierReturnRequest) ProtoMessage() {}
 
 func (x *CreateSupplierReturnRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[71]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5714,7 +5814,7 @@ func (x *CreateSupplierReturnRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSupplierReturnRequest.ProtoReflect.Descriptor instead.
 func (*CreateSupplierReturnRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{71}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *CreateSupplierReturnRequest) GetGarageId() string {
@@ -5740,7 +5840,7 @@ type CreateSupplierReturnResponse struct {
 
 func (x *CreateSupplierReturnResponse) Reset() {
 	*x = CreateSupplierReturnResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[72]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5752,7 +5852,7 @@ func (x *CreateSupplierReturnResponse) String() string {
 func (*CreateSupplierReturnResponse) ProtoMessage() {}
 
 func (x *CreateSupplierReturnResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[72]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5765,7 +5865,7 @@ func (x *CreateSupplierReturnResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSupplierReturnResponse.ProtoReflect.Descriptor instead.
 func (*CreateSupplierReturnResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{72}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *CreateSupplierReturnResponse) GetSupplierReturn() *SupplierReturn {
@@ -5785,7 +5885,7 @@ type CancelSupplierReturnRequest struct {
 
 func (x *CancelSupplierReturnRequest) Reset() {
 	*x = CancelSupplierReturnRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[73]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5797,7 +5897,7 @@ func (x *CancelSupplierReturnRequest) String() string {
 func (*CancelSupplierReturnRequest) ProtoMessage() {}
 
 func (x *CancelSupplierReturnRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[73]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5810,7 +5910,7 @@ func (x *CancelSupplierReturnRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelSupplierReturnRequest.ProtoReflect.Descriptor instead.
 func (*CancelSupplierReturnRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{73}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *CancelSupplierReturnRequest) GetGarageId() string {
@@ -5836,7 +5936,7 @@ type CancelSupplierReturnResponse struct {
 
 func (x *CancelSupplierReturnResponse) Reset() {
 	*x = CancelSupplierReturnResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[74]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5848,7 +5948,7 @@ func (x *CancelSupplierReturnResponse) String() string {
 func (*CancelSupplierReturnResponse) ProtoMessage() {}
 
 func (x *CancelSupplierReturnResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[74]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5861,7 +5961,7 @@ func (x *CancelSupplierReturnResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelSupplierReturnResponse.ProtoReflect.Descriptor instead.
 func (*CancelSupplierReturnResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{74}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *CancelSupplierReturnResponse) GetSupplierReturn() *SupplierReturn {
@@ -5907,7 +6007,7 @@ type RepairOrderPartReturn struct {
 
 func (x *RepairOrderPartReturn) Reset() {
 	*x = RepairOrderPartReturn{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[75]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5919,7 +6019,7 @@ func (x *RepairOrderPartReturn) String() string {
 func (*RepairOrderPartReturn) ProtoMessage() {}
 
 func (x *RepairOrderPartReturn) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[75]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5932,7 +6032,7 @@ func (x *RepairOrderPartReturn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RepairOrderPartReturn.ProtoReflect.Descriptor instead.
 func (*RepairOrderPartReturn) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{75}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *RepairOrderPartReturn) GetId() string {
@@ -6073,7 +6173,7 @@ type ReturnRepairOrderPartRequest struct {
 
 func (x *ReturnRepairOrderPartRequest) Reset() {
 	*x = ReturnRepairOrderPartRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[76]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6085,7 +6185,7 @@ func (x *ReturnRepairOrderPartRequest) String() string {
 func (*ReturnRepairOrderPartRequest) ProtoMessage() {}
 
 func (x *ReturnRepairOrderPartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[76]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6098,7 +6198,7 @@ func (x *ReturnRepairOrderPartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReturnRepairOrderPartRequest.ProtoReflect.Descriptor instead.
 func (*ReturnRepairOrderPartRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{76}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ReturnRepairOrderPartRequest) GetGarageId() string {
@@ -6131,7 +6231,7 @@ type ReturnRepairOrderPartResponse struct {
 
 func (x *ReturnRepairOrderPartResponse) Reset() {
 	*x = ReturnRepairOrderPartResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[77]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6143,7 +6243,7 @@ func (x *ReturnRepairOrderPartResponse) String() string {
 func (*ReturnRepairOrderPartResponse) ProtoMessage() {}
 
 func (x *ReturnRepairOrderPartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[77]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6156,7 +6256,7 @@ func (x *ReturnRepairOrderPartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReturnRepairOrderPartResponse.ProtoReflect.Descriptor instead.
 func (*ReturnRepairOrderPartResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{77}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ReturnRepairOrderPartResponse) GetPartReturn() *RepairOrderPartReturn {
@@ -6176,7 +6276,7 @@ type ListRepairOrderPartReturnsRequest struct {
 
 func (x *ListRepairOrderPartReturnsRequest) Reset() {
 	*x = ListRepairOrderPartReturnsRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[78]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6188,7 +6288,7 @@ func (x *ListRepairOrderPartReturnsRequest) String() string {
 func (*ListRepairOrderPartReturnsRequest) ProtoMessage() {}
 
 func (x *ListRepairOrderPartReturnsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[78]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6201,7 +6301,7 @@ func (x *ListRepairOrderPartReturnsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListRepairOrderPartReturnsRequest.ProtoReflect.Descriptor instead.
 func (*ListRepairOrderPartReturnsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{78}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ListRepairOrderPartReturnsRequest) GetGarageId() string {
@@ -6227,7 +6327,7 @@ type ListRepairOrderPartReturnsResponse struct {
 
 func (x *ListRepairOrderPartReturnsResponse) Reset() {
 	*x = ListRepairOrderPartReturnsResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[79]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6239,7 +6339,7 @@ func (x *ListRepairOrderPartReturnsResponse) String() string {
 func (*ListRepairOrderPartReturnsResponse) ProtoMessage() {}
 
 func (x *ListRepairOrderPartReturnsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[79]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6252,7 +6352,7 @@ func (x *ListRepairOrderPartReturnsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListRepairOrderPartReturnsResponse.ProtoReflect.Descriptor instead.
 func (*ListRepairOrderPartReturnsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{79}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *ListRepairOrderPartReturnsResponse) GetData() []*RepairOrderPartReturn {
@@ -6288,7 +6388,7 @@ type PurchaseLine struct {
 
 func (x *PurchaseLine) Reset() {
 	*x = PurchaseLine{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[80]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6300,7 +6400,7 @@ func (x *PurchaseLine) String() string {
 func (*PurchaseLine) ProtoMessage() {}
 
 func (x *PurchaseLine) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[80]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6313,7 +6413,7 @@ func (x *PurchaseLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PurchaseLine.ProtoReflect.Descriptor instead.
 func (*PurchaseLine) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{80}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *PurchaseLine) GetGoodsReceiptId() string {
@@ -6414,7 +6514,7 @@ type GetPurchasesReportRequest struct {
 
 func (x *GetPurchasesReportRequest) Reset() {
 	*x = GetPurchasesReportRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[81]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6426,7 +6526,7 @@ func (x *GetPurchasesReportRequest) String() string {
 func (*GetPurchasesReportRequest) ProtoMessage() {}
 
 func (x *GetPurchasesReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[81]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6439,7 +6539,7 @@ func (x *GetPurchasesReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPurchasesReportRequest.ProtoReflect.Descriptor instead.
 func (*GetPurchasesReportRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{81}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *GetPurchasesReportRequest) GetGarageId() string {
@@ -6481,7 +6581,7 @@ type GetPurchasesReportResponse struct {
 
 func (x *GetPurchasesReportResponse) Reset() {
 	*x = GetPurchasesReportResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[82]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6493,7 +6593,7 @@ func (x *GetPurchasesReportResponse) String() string {
 func (*GetPurchasesReportResponse) ProtoMessage() {}
 
 func (x *GetPurchasesReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[82]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6506,7 +6606,7 @@ func (x *GetPurchasesReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPurchasesReportResponse.ProtoReflect.Descriptor instead.
 func (*GetPurchasesReportResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{82}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetPurchasesReportResponse) GetData() []*PurchaseLine {
@@ -6545,7 +6645,7 @@ type StockValuationLine struct {
 
 func (x *StockValuationLine) Reset() {
 	*x = StockValuationLine{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[83]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6557,7 +6657,7 @@ func (x *StockValuationLine) String() string {
 func (*StockValuationLine) ProtoMessage() {}
 
 func (x *StockValuationLine) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[83]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6570,7 +6670,7 @@ func (x *StockValuationLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StockValuationLine.ProtoReflect.Descriptor instead.
 func (*StockValuationLine) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{83}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *StockValuationLine) GetPartId() string {
@@ -6648,7 +6748,7 @@ type StockValuationCategory struct {
 
 func (x *StockValuationCategory) Reset() {
 	*x = StockValuationCategory{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[84]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6660,7 +6760,7 @@ func (x *StockValuationCategory) String() string {
 func (*StockValuationCategory) ProtoMessage() {}
 
 func (x *StockValuationCategory) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[84]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6673,7 +6773,7 @@ func (x *StockValuationCategory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StockValuationCategory.ProtoReflect.Descriptor instead.
 func (*StockValuationCategory) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{84}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *StockValuationCategory) GetCategoryId() string {
@@ -6709,7 +6809,7 @@ type GetStockValuationReportRequest struct {
 
 func (x *GetStockValuationReportRequest) Reset() {
 	*x = GetStockValuationReportRequest{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[85]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6721,7 +6821,7 @@ func (x *GetStockValuationReportRequest) String() string {
 func (*GetStockValuationReportRequest) ProtoMessage() {}
 
 func (x *GetStockValuationReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[85]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6734,7 +6834,7 @@ func (x *GetStockValuationReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStockValuationReportRequest.ProtoReflect.Descriptor instead.
 func (*GetStockValuationReportRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{85}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *GetStockValuationReportRequest) GetGarageId() string {
@@ -6765,7 +6865,7 @@ type GetStockValuationReportResponse struct {
 
 func (x *GetStockValuationReportResponse) Reset() {
 	*x = GetStockValuationReportResponse{}
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[86]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6777,7 +6877,7 @@ func (x *GetStockValuationReportResponse) String() string {
 func (*GetStockValuationReportResponse) ProtoMessage() {}
 
 func (x *GetStockValuationReportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[86]
+	mi := &file_vietgara_inventory_v1_inventory_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6790,7 +6890,7 @@ func (x *GetStockValuationReportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStockValuationReportResponse.ProtoReflect.Descriptor instead.
 func (*GetStockValuationReportResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{86}
+	return file_vietgara_inventory_v1_inventory_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *GetStockValuationReportResponse) GetData() []*StockValuationLine {
@@ -7185,7 +7285,12 @@ const file_vietgara_inventory_v1_inventory_proto_rawDesc = "" +
 	"\x0estock_count_id\x18\x02 \x01(\tB\x03\xe0A\x02R\fstockCountId\"^\n" +
 	"\x18CancelStockCountResponse\x12B\n" +
 	"\vstock_count\x18\x01 \x01(\v2!.vietgara.inventory.v1.StockCountR\n" +
-	"stockCount\"\xd8\x03\n" +
+	"stockCount\"F\n" +
+	"\"GetStockCountRecommendationRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\"y\n" +
+	"#GetStockCountRecommendationResponse\x12 \n" +
+	"\vrecommended\x18\x01 \x01(\bR\vrecommended\x120\n" +
+	"\x05since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\"\xd8\x03\n" +
 	"\fWriteOffLine\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12\x1c\n" +
 	"\apart_id\x18\x02 \x01(\tB\x03\xe0A\x02R\x06partId\x12\x1e\n" +
@@ -7456,7 +7561,7 @@ const file_vietgara_inventory_v1_inventory_proto_rawDesc = "" +
 	"\x15WRITE_OFF_REASON_LOST\x10\x02\x12\x1c\n" +
 	"\x18WRITE_OFF_REASON_EXPIRED\x10\x03\x12!\n" +
 	"\x1dWRITE_OFF_REASON_INTERNAL_USE\x10\x04\x12)\n" +
-	"%WRITE_OFF_REASON_WARRANTY_REPLACEMENT\x10\x052\x8a7\n" +
+	"%WRITE_OFF_REASON_WARRANTY_REPLACEMENT\x10\x052\xeb8\n" +
 	"\x10InventoryService\x12\xa2\x01\n" +
 	"\x0fListStockLevels\x12-.vietgara.inventory.v1.ListStockLevelsRequest\x1a..vietgara.inventory.v1.ListStockLevelsResponse\"0\x82\xd3\xe4\x93\x02*\x12(/api/v1/garages/{garage_id}/stock-levels\x12\xb3\x01\n" +
 	"\rGetStockLevel\x12+.vietgara.inventory.v1.GetStockLevelRequest\x1a,.vietgara.inventory.v1.GetStockLevelResponse\"G\x82\xd3\xe4\x93\x02Ab\vstock_level\x122/api/v1/garages/{garage_id}/stock-levels/{part_id}\x12\xbf\x01\n" +
@@ -7480,7 +7585,8 @@ const file_vietgara_inventory_v1_inventory_proto_rawDesc = "" +
 	"\x14DeleteStockCountLine\x122.vietgara.inventory.v1.DeleteStockCountLineRequest\x1a3.vietgara.inventory.v1.DeleteStockCountLineResponse\"^\x82\xd3\xe4\x93\x02Xb\vstock_count*I/api/v1/garages/{garage_id}/stock-counts/{stock_count_id}/lines/{line_id}\x12\xbb\x01\n" +
 	"\x10MergeStockCounts\x12..vietgara.inventory.v1.MergeStockCountsRequest\x1a/.vietgara.inventory.v1.MergeStockCountsResponse\"F\x82\xd3\xe4\x93\x02@:\x01*b\vstock_count\"./api/v1/garages/{garage_id}/stock-counts:merge\x12\xd5\x01\n" +
 	"\x12CompleteStockCount\x120.vietgara.inventory.v1.CompleteStockCountRequest\x1a1.vietgara.inventory.v1.CompleteStockCountResponse\"Z\x82\xd3\xe4\x93\x02T:\x01*b\vstock_count\"B/api/v1/garages/{garage_id}/stock-counts/{stock_count_id}:complete\x12\xcd\x01\n" +
-	"\x10CancelStockCount\x12..vietgara.inventory.v1.CancelStockCountRequest\x1a/.vietgara.inventory.v1.CancelStockCountResponse\"X\x82\xd3\xe4\x93\x02R:\x01*b\vstock_count\"@/api/v1/garages/{garage_id}/stock-counts/{stock_count_id}:cancel\x12\x9a\x01\n" +
+	"\x10CancelStockCount\x12..vietgara.inventory.v1.CancelStockCountRequest\x1a/.vietgara.inventory.v1.CancelStockCountResponse\"X\x82\xd3\xe4\x93\x02R:\x01*b\vstock_count\"@/api/v1/garages/{garage_id}/stock-counts/{stock_count_id}:cancel\x12\xde\x01\n" +
+	"\x1bGetStockCountRecommendation\x129.vietgara.inventory.v1.GetStockCountRecommendationRequest\x1a:.vietgara.inventory.v1.GetStockCountRecommendationResponse\"H\x82\xd3\xe4\x93\x02B\x12@/api/v1/garages/{garage_id}/inventory/stock-count-recommendation\x12\x9a\x01\n" +
 	"\rListWriteOffs\x12+.vietgara.inventory.v1.ListWriteOffsRequest\x1a,.vietgara.inventory.v1.ListWriteOffsResponse\".\x82\xd3\xe4\x93\x02(\x12&/api/v1/garages/{garage_id}/write-offs\x12\xae\x01\n" +
 	"\vGetWriteOff\x12).vietgara.inventory.v1.GetWriteOffRequest\x1a*.vietgara.inventory.v1.GetWriteOffResponse\"H\x82\xd3\xe4\x93\x02Bb\twrite_off\x125/api/v1/garages/{garage_id}/write-offs/{write_off_id}\x12\xb3\x01\n" +
 	"\x0eCreateWriteOff\x12,.vietgara.inventory.v1.CreateWriteOffRequest\x1a-.vietgara.inventory.v1.CreateWriteOffResponse\"D\x82\xd3\xe4\x93\x02>:\twrite_offb\twrite_off\"&/api/v1/garages/{garage_id}/write-offs\x12\xc1\x01\n" +
@@ -7507,132 +7613,134 @@ func file_vietgara_inventory_v1_inventory_proto_rawDescGZIP() []byte {
 }
 
 var file_vietgara_inventory_v1_inventory_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_vietgara_inventory_v1_inventory_proto_msgTypes = make([]protoimpl.MessageInfo, 87)
+var file_vietgara_inventory_v1_inventory_proto_msgTypes = make([]protoimpl.MessageInfo, 89)
 var file_vietgara_inventory_v1_inventory_proto_goTypes = []any{
-	(StockTransactionType)(0),                  // 0: vietgara.inventory.v1.StockTransactionType
-	(StockTransactionRefType)(0),               // 1: vietgara.inventory.v1.StockTransactionRefType
-	(GoodsReceiptStatus)(0),                    // 2: vietgara.inventory.v1.GoodsReceiptStatus
-	(StockIssueStatus)(0),                      // 3: vietgara.inventory.v1.StockIssueStatus
-	(StockCountStatus)(0),                      // 4: vietgara.inventory.v1.StockCountStatus
-	(StockCountLineResult)(0),                  // 5: vietgara.inventory.v1.StockCountLineResult
-	(AdjustmentStatus)(0),                      // 6: vietgara.inventory.v1.AdjustmentStatus
-	(WriteOffReason)(0),                        // 7: vietgara.inventory.v1.WriteOffReason
-	(*StockLevel)(nil),                         // 8: vietgara.inventory.v1.StockLevel
-	(*ListStockLevelsRequest)(nil),             // 9: vietgara.inventory.v1.ListStockLevelsRequest
-	(*ListStockLevelsResponse)(nil),            // 10: vietgara.inventory.v1.ListStockLevelsResponse
-	(*GetStockLevelRequest)(nil),               // 11: vietgara.inventory.v1.GetStockLevelRequest
-	(*GetStockLevelResponse)(nil),              // 12: vietgara.inventory.v1.GetStockLevelResponse
-	(*StockTransaction)(nil),                   // 13: vietgara.inventory.v1.StockTransaction
-	(*ListStockTransactionsRequest)(nil),       // 14: vietgara.inventory.v1.ListStockTransactionsRequest
-	(*ListStockTransactionsResponse)(nil),      // 15: vietgara.inventory.v1.ListStockTransactionsResponse
-	(*GoodsReceiptLine)(nil),                   // 16: vietgara.inventory.v1.GoodsReceiptLine
-	(*GoodsReceipt)(nil),                       // 17: vietgara.inventory.v1.GoodsReceipt
-	(*ListGoodsReceiptsRequest)(nil),           // 18: vietgara.inventory.v1.ListGoodsReceiptsRequest
-	(*ListGoodsReceiptsResponse)(nil),          // 19: vietgara.inventory.v1.ListGoodsReceiptsResponse
-	(*GetGoodsReceiptRequest)(nil),             // 20: vietgara.inventory.v1.GetGoodsReceiptRequest
-	(*GetGoodsReceiptResponse)(nil),            // 21: vietgara.inventory.v1.GetGoodsReceiptResponse
-	(*CreateGoodsReceiptRequest)(nil),          // 22: vietgara.inventory.v1.CreateGoodsReceiptRequest
-	(*CreateGoodsReceiptResponse)(nil),         // 23: vietgara.inventory.v1.CreateGoodsReceiptResponse
-	(*UpdateGoodsReceiptRequest)(nil),          // 24: vietgara.inventory.v1.UpdateGoodsReceiptRequest
-	(*UpdateGoodsReceiptResponse)(nil),         // 25: vietgara.inventory.v1.UpdateGoodsReceiptResponse
-	(*CompleteGoodsReceiptRequest)(nil),        // 26: vietgara.inventory.v1.CompleteGoodsReceiptRequest
-	(*CompleteGoodsReceiptResponse)(nil),       // 27: vietgara.inventory.v1.CompleteGoodsReceiptResponse
-	(*CancelGoodsReceiptRequest)(nil),          // 28: vietgara.inventory.v1.CancelGoodsReceiptRequest
-	(*CancelGoodsReceiptResponse)(nil),         // 29: vietgara.inventory.v1.CancelGoodsReceiptResponse
-	(*PartSupplier)(nil),                       // 30: vietgara.inventory.v1.PartSupplier
-	(*GetPartSuppliersRequest)(nil),            // 31: vietgara.inventory.v1.GetPartSuppliersRequest
-	(*GetPartSuppliersResponse)(nil),           // 32: vietgara.inventory.v1.GetPartSuppliersResponse
-	(*PutPartSuppliersRequest)(nil),            // 33: vietgara.inventory.v1.PutPartSuppliersRequest
-	(*PutPartSuppliersResponse)(nil),           // 34: vietgara.inventory.v1.PutPartSuppliersResponse
-	(*StockIssueLine)(nil),                     // 35: vietgara.inventory.v1.StockIssueLine
-	(*StockIssue)(nil),                         // 36: vietgara.inventory.v1.StockIssue
-	(*GetRepairOrderStockIssueRequest)(nil),    // 37: vietgara.inventory.v1.GetRepairOrderStockIssueRequest
-	(*GetRepairOrderStockIssueResponse)(nil),   // 38: vietgara.inventory.v1.GetRepairOrderStockIssueResponse
-	(*PostStockIssueRequest)(nil),              // 39: vietgara.inventory.v1.PostStockIssueRequest
-	(*PostStockIssueResponse)(nil),             // 40: vietgara.inventory.v1.PostStockIssueResponse
-	(*StockCountLine)(nil),                     // 41: vietgara.inventory.v1.StockCountLine
-	(*StockCount)(nil),                         // 42: vietgara.inventory.v1.StockCount
-	(*ListStockCountsRequest)(nil),             // 43: vietgara.inventory.v1.ListStockCountsRequest
-	(*ListStockCountsResponse)(nil),            // 44: vietgara.inventory.v1.ListStockCountsResponse
-	(*GetStockCountRequest)(nil),               // 45: vietgara.inventory.v1.GetStockCountRequest
-	(*GetStockCountResponse)(nil),              // 46: vietgara.inventory.v1.GetStockCountResponse
-	(*CreateStockCountRequest)(nil),            // 47: vietgara.inventory.v1.CreateStockCountRequest
-	(*CreateStockCountResponse)(nil),           // 48: vietgara.inventory.v1.CreateStockCountResponse
-	(*UpdateStockCountRequest)(nil),            // 49: vietgara.inventory.v1.UpdateStockCountRequest
-	(*UpdateStockCountResponse)(nil),           // 50: vietgara.inventory.v1.UpdateStockCountResponse
-	(*AddStockCountLinesRequest)(nil),          // 51: vietgara.inventory.v1.AddStockCountLinesRequest
-	(*AddStockCountLinesResponse)(nil),         // 52: vietgara.inventory.v1.AddStockCountLinesResponse
-	(*UpdateStockCountLineRequest)(nil),        // 53: vietgara.inventory.v1.UpdateStockCountLineRequest
-	(*UpdateStockCountLineResponse)(nil),       // 54: vietgara.inventory.v1.UpdateStockCountLineResponse
-	(*DeleteStockCountLineRequest)(nil),        // 55: vietgara.inventory.v1.DeleteStockCountLineRequest
-	(*DeleteStockCountLineResponse)(nil),       // 56: vietgara.inventory.v1.DeleteStockCountLineResponse
-	(*MergeStockCountsRequest)(nil),            // 57: vietgara.inventory.v1.MergeStockCountsRequest
-	(*MergeStockCountsResponse)(nil),           // 58: vietgara.inventory.v1.MergeStockCountsResponse
-	(*CompleteStockCountRequest)(nil),          // 59: vietgara.inventory.v1.CompleteStockCountRequest
-	(*CompleteStockCountResponse)(nil),         // 60: vietgara.inventory.v1.CompleteStockCountResponse
-	(*CancelStockCountRequest)(nil),            // 61: vietgara.inventory.v1.CancelStockCountRequest
-	(*CancelStockCountResponse)(nil),           // 62: vietgara.inventory.v1.CancelStockCountResponse
-	(*WriteOffLine)(nil),                       // 63: vietgara.inventory.v1.WriteOffLine
-	(*WriteOff)(nil),                           // 64: vietgara.inventory.v1.WriteOff
-	(*ListWriteOffsRequest)(nil),               // 65: vietgara.inventory.v1.ListWriteOffsRequest
-	(*ListWriteOffsResponse)(nil),              // 66: vietgara.inventory.v1.ListWriteOffsResponse
-	(*GetWriteOffRequest)(nil),                 // 67: vietgara.inventory.v1.GetWriteOffRequest
-	(*GetWriteOffResponse)(nil),                // 68: vietgara.inventory.v1.GetWriteOffResponse
-	(*CreateWriteOffRequest)(nil),              // 69: vietgara.inventory.v1.CreateWriteOffRequest
-	(*CreateWriteOffResponse)(nil),             // 70: vietgara.inventory.v1.CreateWriteOffResponse
-	(*CancelWriteOffRequest)(nil),              // 71: vietgara.inventory.v1.CancelWriteOffRequest
-	(*CancelWriteOffResponse)(nil),             // 72: vietgara.inventory.v1.CancelWriteOffResponse
-	(*SupplierReturnLine)(nil),                 // 73: vietgara.inventory.v1.SupplierReturnLine
-	(*SupplierReturn)(nil),                     // 74: vietgara.inventory.v1.SupplierReturn
-	(*ListSupplierReturnsRequest)(nil),         // 75: vietgara.inventory.v1.ListSupplierReturnsRequest
-	(*ListSupplierReturnsResponse)(nil),        // 76: vietgara.inventory.v1.ListSupplierReturnsResponse
-	(*GetSupplierReturnRequest)(nil),           // 77: vietgara.inventory.v1.GetSupplierReturnRequest
-	(*GetSupplierReturnResponse)(nil),          // 78: vietgara.inventory.v1.GetSupplierReturnResponse
-	(*CreateSupplierReturnRequest)(nil),        // 79: vietgara.inventory.v1.CreateSupplierReturnRequest
-	(*CreateSupplierReturnResponse)(nil),       // 80: vietgara.inventory.v1.CreateSupplierReturnResponse
-	(*CancelSupplierReturnRequest)(nil),        // 81: vietgara.inventory.v1.CancelSupplierReturnRequest
-	(*CancelSupplierReturnResponse)(nil),       // 82: vietgara.inventory.v1.CancelSupplierReturnResponse
-	(*RepairOrderPartReturn)(nil),              // 83: vietgara.inventory.v1.RepairOrderPartReturn
-	(*ReturnRepairOrderPartRequest)(nil),       // 84: vietgara.inventory.v1.ReturnRepairOrderPartRequest
-	(*ReturnRepairOrderPartResponse)(nil),      // 85: vietgara.inventory.v1.ReturnRepairOrderPartResponse
-	(*ListRepairOrderPartReturnsRequest)(nil),  // 86: vietgara.inventory.v1.ListRepairOrderPartReturnsRequest
-	(*ListRepairOrderPartReturnsResponse)(nil), // 87: vietgara.inventory.v1.ListRepairOrderPartReturnsResponse
-	(*PurchaseLine)(nil),                       // 88: vietgara.inventory.v1.PurchaseLine
-	(*GetPurchasesReportRequest)(nil),          // 89: vietgara.inventory.v1.GetPurchasesReportRequest
-	(*GetPurchasesReportResponse)(nil),         // 90: vietgara.inventory.v1.GetPurchasesReportResponse
-	(*StockValuationLine)(nil),                 // 91: vietgara.inventory.v1.StockValuationLine
-	(*StockValuationCategory)(nil),             // 92: vietgara.inventory.v1.StockValuationCategory
-	(*GetStockValuationReportRequest)(nil),     // 93: vietgara.inventory.v1.GetStockValuationReportRequest
-	(*GetStockValuationReportResponse)(nil),    // 94: vietgara.inventory.v1.GetStockValuationReportResponse
-	(*v1.Pagination)(nil),                      // 95: vietgara.common.v1.Pagination
-	(*timestamppb.Timestamp)(nil),              // 96: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),              // 97: google.protobuf.FieldMask
+	(StockTransactionType)(0),                   // 0: vietgara.inventory.v1.StockTransactionType
+	(StockTransactionRefType)(0),                // 1: vietgara.inventory.v1.StockTransactionRefType
+	(GoodsReceiptStatus)(0),                     // 2: vietgara.inventory.v1.GoodsReceiptStatus
+	(StockIssueStatus)(0),                       // 3: vietgara.inventory.v1.StockIssueStatus
+	(StockCountStatus)(0),                       // 4: vietgara.inventory.v1.StockCountStatus
+	(StockCountLineResult)(0),                   // 5: vietgara.inventory.v1.StockCountLineResult
+	(AdjustmentStatus)(0),                       // 6: vietgara.inventory.v1.AdjustmentStatus
+	(WriteOffReason)(0),                         // 7: vietgara.inventory.v1.WriteOffReason
+	(*StockLevel)(nil),                          // 8: vietgara.inventory.v1.StockLevel
+	(*ListStockLevelsRequest)(nil),              // 9: vietgara.inventory.v1.ListStockLevelsRequest
+	(*ListStockLevelsResponse)(nil),             // 10: vietgara.inventory.v1.ListStockLevelsResponse
+	(*GetStockLevelRequest)(nil),                // 11: vietgara.inventory.v1.GetStockLevelRequest
+	(*GetStockLevelResponse)(nil),               // 12: vietgara.inventory.v1.GetStockLevelResponse
+	(*StockTransaction)(nil),                    // 13: vietgara.inventory.v1.StockTransaction
+	(*ListStockTransactionsRequest)(nil),        // 14: vietgara.inventory.v1.ListStockTransactionsRequest
+	(*ListStockTransactionsResponse)(nil),       // 15: vietgara.inventory.v1.ListStockTransactionsResponse
+	(*GoodsReceiptLine)(nil),                    // 16: vietgara.inventory.v1.GoodsReceiptLine
+	(*GoodsReceipt)(nil),                        // 17: vietgara.inventory.v1.GoodsReceipt
+	(*ListGoodsReceiptsRequest)(nil),            // 18: vietgara.inventory.v1.ListGoodsReceiptsRequest
+	(*ListGoodsReceiptsResponse)(nil),           // 19: vietgara.inventory.v1.ListGoodsReceiptsResponse
+	(*GetGoodsReceiptRequest)(nil),              // 20: vietgara.inventory.v1.GetGoodsReceiptRequest
+	(*GetGoodsReceiptResponse)(nil),             // 21: vietgara.inventory.v1.GetGoodsReceiptResponse
+	(*CreateGoodsReceiptRequest)(nil),           // 22: vietgara.inventory.v1.CreateGoodsReceiptRequest
+	(*CreateGoodsReceiptResponse)(nil),          // 23: vietgara.inventory.v1.CreateGoodsReceiptResponse
+	(*UpdateGoodsReceiptRequest)(nil),           // 24: vietgara.inventory.v1.UpdateGoodsReceiptRequest
+	(*UpdateGoodsReceiptResponse)(nil),          // 25: vietgara.inventory.v1.UpdateGoodsReceiptResponse
+	(*CompleteGoodsReceiptRequest)(nil),         // 26: vietgara.inventory.v1.CompleteGoodsReceiptRequest
+	(*CompleteGoodsReceiptResponse)(nil),        // 27: vietgara.inventory.v1.CompleteGoodsReceiptResponse
+	(*CancelGoodsReceiptRequest)(nil),           // 28: vietgara.inventory.v1.CancelGoodsReceiptRequest
+	(*CancelGoodsReceiptResponse)(nil),          // 29: vietgara.inventory.v1.CancelGoodsReceiptResponse
+	(*PartSupplier)(nil),                        // 30: vietgara.inventory.v1.PartSupplier
+	(*GetPartSuppliersRequest)(nil),             // 31: vietgara.inventory.v1.GetPartSuppliersRequest
+	(*GetPartSuppliersResponse)(nil),            // 32: vietgara.inventory.v1.GetPartSuppliersResponse
+	(*PutPartSuppliersRequest)(nil),             // 33: vietgara.inventory.v1.PutPartSuppliersRequest
+	(*PutPartSuppliersResponse)(nil),            // 34: vietgara.inventory.v1.PutPartSuppliersResponse
+	(*StockIssueLine)(nil),                      // 35: vietgara.inventory.v1.StockIssueLine
+	(*StockIssue)(nil),                          // 36: vietgara.inventory.v1.StockIssue
+	(*GetRepairOrderStockIssueRequest)(nil),     // 37: vietgara.inventory.v1.GetRepairOrderStockIssueRequest
+	(*GetRepairOrderStockIssueResponse)(nil),    // 38: vietgara.inventory.v1.GetRepairOrderStockIssueResponse
+	(*PostStockIssueRequest)(nil),               // 39: vietgara.inventory.v1.PostStockIssueRequest
+	(*PostStockIssueResponse)(nil),              // 40: vietgara.inventory.v1.PostStockIssueResponse
+	(*StockCountLine)(nil),                      // 41: vietgara.inventory.v1.StockCountLine
+	(*StockCount)(nil),                          // 42: vietgara.inventory.v1.StockCount
+	(*ListStockCountsRequest)(nil),              // 43: vietgara.inventory.v1.ListStockCountsRequest
+	(*ListStockCountsResponse)(nil),             // 44: vietgara.inventory.v1.ListStockCountsResponse
+	(*GetStockCountRequest)(nil),                // 45: vietgara.inventory.v1.GetStockCountRequest
+	(*GetStockCountResponse)(nil),               // 46: vietgara.inventory.v1.GetStockCountResponse
+	(*CreateStockCountRequest)(nil),             // 47: vietgara.inventory.v1.CreateStockCountRequest
+	(*CreateStockCountResponse)(nil),            // 48: vietgara.inventory.v1.CreateStockCountResponse
+	(*UpdateStockCountRequest)(nil),             // 49: vietgara.inventory.v1.UpdateStockCountRequest
+	(*UpdateStockCountResponse)(nil),            // 50: vietgara.inventory.v1.UpdateStockCountResponse
+	(*AddStockCountLinesRequest)(nil),           // 51: vietgara.inventory.v1.AddStockCountLinesRequest
+	(*AddStockCountLinesResponse)(nil),          // 52: vietgara.inventory.v1.AddStockCountLinesResponse
+	(*UpdateStockCountLineRequest)(nil),         // 53: vietgara.inventory.v1.UpdateStockCountLineRequest
+	(*UpdateStockCountLineResponse)(nil),        // 54: vietgara.inventory.v1.UpdateStockCountLineResponse
+	(*DeleteStockCountLineRequest)(nil),         // 55: vietgara.inventory.v1.DeleteStockCountLineRequest
+	(*DeleteStockCountLineResponse)(nil),        // 56: vietgara.inventory.v1.DeleteStockCountLineResponse
+	(*MergeStockCountsRequest)(nil),             // 57: vietgara.inventory.v1.MergeStockCountsRequest
+	(*MergeStockCountsResponse)(nil),            // 58: vietgara.inventory.v1.MergeStockCountsResponse
+	(*CompleteStockCountRequest)(nil),           // 59: vietgara.inventory.v1.CompleteStockCountRequest
+	(*CompleteStockCountResponse)(nil),          // 60: vietgara.inventory.v1.CompleteStockCountResponse
+	(*CancelStockCountRequest)(nil),             // 61: vietgara.inventory.v1.CancelStockCountRequest
+	(*CancelStockCountResponse)(nil),            // 62: vietgara.inventory.v1.CancelStockCountResponse
+	(*GetStockCountRecommendationRequest)(nil),  // 63: vietgara.inventory.v1.GetStockCountRecommendationRequest
+	(*GetStockCountRecommendationResponse)(nil), // 64: vietgara.inventory.v1.GetStockCountRecommendationResponse
+	(*WriteOffLine)(nil),                        // 65: vietgara.inventory.v1.WriteOffLine
+	(*WriteOff)(nil),                            // 66: vietgara.inventory.v1.WriteOff
+	(*ListWriteOffsRequest)(nil),                // 67: vietgara.inventory.v1.ListWriteOffsRequest
+	(*ListWriteOffsResponse)(nil),               // 68: vietgara.inventory.v1.ListWriteOffsResponse
+	(*GetWriteOffRequest)(nil),                  // 69: vietgara.inventory.v1.GetWriteOffRequest
+	(*GetWriteOffResponse)(nil),                 // 70: vietgara.inventory.v1.GetWriteOffResponse
+	(*CreateWriteOffRequest)(nil),               // 71: vietgara.inventory.v1.CreateWriteOffRequest
+	(*CreateWriteOffResponse)(nil),              // 72: vietgara.inventory.v1.CreateWriteOffResponse
+	(*CancelWriteOffRequest)(nil),               // 73: vietgara.inventory.v1.CancelWriteOffRequest
+	(*CancelWriteOffResponse)(nil),              // 74: vietgara.inventory.v1.CancelWriteOffResponse
+	(*SupplierReturnLine)(nil),                  // 75: vietgara.inventory.v1.SupplierReturnLine
+	(*SupplierReturn)(nil),                      // 76: vietgara.inventory.v1.SupplierReturn
+	(*ListSupplierReturnsRequest)(nil),          // 77: vietgara.inventory.v1.ListSupplierReturnsRequest
+	(*ListSupplierReturnsResponse)(nil),         // 78: vietgara.inventory.v1.ListSupplierReturnsResponse
+	(*GetSupplierReturnRequest)(nil),            // 79: vietgara.inventory.v1.GetSupplierReturnRequest
+	(*GetSupplierReturnResponse)(nil),           // 80: vietgara.inventory.v1.GetSupplierReturnResponse
+	(*CreateSupplierReturnRequest)(nil),         // 81: vietgara.inventory.v1.CreateSupplierReturnRequest
+	(*CreateSupplierReturnResponse)(nil),        // 82: vietgara.inventory.v1.CreateSupplierReturnResponse
+	(*CancelSupplierReturnRequest)(nil),         // 83: vietgara.inventory.v1.CancelSupplierReturnRequest
+	(*CancelSupplierReturnResponse)(nil),        // 84: vietgara.inventory.v1.CancelSupplierReturnResponse
+	(*RepairOrderPartReturn)(nil),               // 85: vietgara.inventory.v1.RepairOrderPartReturn
+	(*ReturnRepairOrderPartRequest)(nil),        // 86: vietgara.inventory.v1.ReturnRepairOrderPartRequest
+	(*ReturnRepairOrderPartResponse)(nil),       // 87: vietgara.inventory.v1.ReturnRepairOrderPartResponse
+	(*ListRepairOrderPartReturnsRequest)(nil),   // 88: vietgara.inventory.v1.ListRepairOrderPartReturnsRequest
+	(*ListRepairOrderPartReturnsResponse)(nil),  // 89: vietgara.inventory.v1.ListRepairOrderPartReturnsResponse
+	(*PurchaseLine)(nil),                        // 90: vietgara.inventory.v1.PurchaseLine
+	(*GetPurchasesReportRequest)(nil),           // 91: vietgara.inventory.v1.GetPurchasesReportRequest
+	(*GetPurchasesReportResponse)(nil),          // 92: vietgara.inventory.v1.GetPurchasesReportResponse
+	(*StockValuationLine)(nil),                  // 93: vietgara.inventory.v1.StockValuationLine
+	(*StockValuationCategory)(nil),              // 94: vietgara.inventory.v1.StockValuationCategory
+	(*GetStockValuationReportRequest)(nil),      // 95: vietgara.inventory.v1.GetStockValuationReportRequest
+	(*GetStockValuationReportResponse)(nil),     // 96: vietgara.inventory.v1.GetStockValuationReportResponse
+	(*v1.Pagination)(nil),                       // 97: vietgara.common.v1.Pagination
+	(*timestamppb.Timestamp)(nil),               // 98: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),               // 99: google.protobuf.FieldMask
 }
 var file_vietgara_inventory_v1_inventory_proto_depIdxs = []int32{
 	8,   // 0: vietgara.inventory.v1.ListStockLevelsResponse.data:type_name -> vietgara.inventory.v1.StockLevel
-	95,  // 1: vietgara.inventory.v1.ListStockLevelsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	97,  // 1: vietgara.inventory.v1.ListStockLevelsResponse.pagination:type_name -> vietgara.common.v1.Pagination
 	8,   // 2: vietgara.inventory.v1.GetStockLevelResponse.stock_level:type_name -> vietgara.inventory.v1.StockLevel
 	0,   // 3: vietgara.inventory.v1.StockTransaction.type:type_name -> vietgara.inventory.v1.StockTransactionType
 	1,   // 4: vietgara.inventory.v1.StockTransaction.ref_type:type_name -> vietgara.inventory.v1.StockTransactionRefType
-	96,  // 5: vietgara.inventory.v1.StockTransaction.created_at:type_name -> google.protobuf.Timestamp
+	98,  // 5: vietgara.inventory.v1.StockTransaction.created_at:type_name -> google.protobuf.Timestamp
 	0,   // 6: vietgara.inventory.v1.ListStockTransactionsRequest.type:type_name -> vietgara.inventory.v1.StockTransactionType
 	1,   // 7: vietgara.inventory.v1.ListStockTransactionsRequest.ref_type:type_name -> vietgara.inventory.v1.StockTransactionRefType
 	13,  // 8: vietgara.inventory.v1.ListStockTransactionsResponse.data:type_name -> vietgara.inventory.v1.StockTransaction
-	95,  // 9: vietgara.inventory.v1.ListStockTransactionsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	97,  // 9: vietgara.inventory.v1.ListStockTransactionsResponse.pagination:type_name -> vietgara.common.v1.Pagination
 	2,   // 10: vietgara.inventory.v1.GoodsReceipt.status:type_name -> vietgara.inventory.v1.GoodsReceiptStatus
 	16,  // 11: vietgara.inventory.v1.GoodsReceipt.lines:type_name -> vietgara.inventory.v1.GoodsReceiptLine
-	96,  // 12: vietgara.inventory.v1.GoodsReceipt.completed_at:type_name -> google.protobuf.Timestamp
-	96,  // 13: vietgara.inventory.v1.GoodsReceipt.cancelled_at:type_name -> google.protobuf.Timestamp
-	96,  // 14: vietgara.inventory.v1.GoodsReceipt.created_at:type_name -> google.protobuf.Timestamp
-	96,  // 15: vietgara.inventory.v1.GoodsReceipt.updated_at:type_name -> google.protobuf.Timestamp
+	98,  // 12: vietgara.inventory.v1.GoodsReceipt.completed_at:type_name -> google.protobuf.Timestamp
+	98,  // 13: vietgara.inventory.v1.GoodsReceipt.cancelled_at:type_name -> google.protobuf.Timestamp
+	98,  // 14: vietgara.inventory.v1.GoodsReceipt.created_at:type_name -> google.protobuf.Timestamp
+	98,  // 15: vietgara.inventory.v1.GoodsReceipt.updated_at:type_name -> google.protobuf.Timestamp
 	2,   // 16: vietgara.inventory.v1.ListGoodsReceiptsRequest.status:type_name -> vietgara.inventory.v1.GoodsReceiptStatus
 	17,  // 17: vietgara.inventory.v1.ListGoodsReceiptsResponse.data:type_name -> vietgara.inventory.v1.GoodsReceipt
-	95,  // 18: vietgara.inventory.v1.ListGoodsReceiptsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	97,  // 18: vietgara.inventory.v1.ListGoodsReceiptsResponse.pagination:type_name -> vietgara.common.v1.Pagination
 	17,  // 19: vietgara.inventory.v1.GetGoodsReceiptResponse.goods_receipt:type_name -> vietgara.inventory.v1.GoodsReceipt
 	17,  // 20: vietgara.inventory.v1.CreateGoodsReceiptRequest.goods_receipt:type_name -> vietgara.inventory.v1.GoodsReceipt
 	17,  // 21: vietgara.inventory.v1.CreateGoodsReceiptResponse.goods_receipt:type_name -> vietgara.inventory.v1.GoodsReceipt
 	17,  // 22: vietgara.inventory.v1.UpdateGoodsReceiptRequest.goods_receipt:type_name -> vietgara.inventory.v1.GoodsReceipt
-	97,  // 23: vietgara.inventory.v1.UpdateGoodsReceiptRequest.update_mask:type_name -> google.protobuf.FieldMask
+	99,  // 23: vietgara.inventory.v1.UpdateGoodsReceiptRequest.update_mask:type_name -> google.protobuf.FieldMask
 	17,  // 24: vietgara.inventory.v1.UpdateGoodsReceiptResponse.goods_receipt:type_name -> vietgara.inventory.v1.GoodsReceipt
 	17,  // 25: vietgara.inventory.v1.CompleteGoodsReceiptResponse.goods_receipt:type_name -> vietgara.inventory.v1.GoodsReceipt
 	17,  // 26: vietgara.inventory.v1.CancelGoodsReceiptResponse.goods_receipt:type_name -> vietgara.inventory.v1.GoodsReceipt
@@ -7641,27 +7749,27 @@ var file_vietgara_inventory_v1_inventory_proto_depIdxs = []int32{
 	30,  // 29: vietgara.inventory.v1.PutPartSuppliersResponse.data:type_name -> vietgara.inventory.v1.PartSupplier
 	3,   // 30: vietgara.inventory.v1.StockIssue.status:type_name -> vietgara.inventory.v1.StockIssueStatus
 	35,  // 31: vietgara.inventory.v1.StockIssue.lines:type_name -> vietgara.inventory.v1.StockIssueLine
-	96,  // 32: vietgara.inventory.v1.StockIssue.posted_at:type_name -> google.protobuf.Timestamp
-	96,  // 33: vietgara.inventory.v1.StockIssue.created_at:type_name -> google.protobuf.Timestamp
-	96,  // 34: vietgara.inventory.v1.StockIssue.updated_at:type_name -> google.protobuf.Timestamp
+	98,  // 32: vietgara.inventory.v1.StockIssue.posted_at:type_name -> google.protobuf.Timestamp
+	98,  // 33: vietgara.inventory.v1.StockIssue.created_at:type_name -> google.protobuf.Timestamp
+	98,  // 34: vietgara.inventory.v1.StockIssue.updated_at:type_name -> google.protobuf.Timestamp
 	36,  // 35: vietgara.inventory.v1.GetRepairOrderStockIssueResponse.stock_issue:type_name -> vietgara.inventory.v1.StockIssue
 	36,  // 36: vietgara.inventory.v1.PostStockIssueResponse.stock_issue:type_name -> vietgara.inventory.v1.StockIssue
 	5,   // 37: vietgara.inventory.v1.StockCountLine.result:type_name -> vietgara.inventory.v1.StockCountLineResult
-	96,  // 38: vietgara.inventory.v1.StockCountLine.counted_at:type_name -> google.protobuf.Timestamp
+	98,  // 38: vietgara.inventory.v1.StockCountLine.counted_at:type_name -> google.protobuf.Timestamp
 	4,   // 39: vietgara.inventory.v1.StockCount.status:type_name -> vietgara.inventory.v1.StockCountStatus
 	41,  // 40: vietgara.inventory.v1.StockCount.lines:type_name -> vietgara.inventory.v1.StockCountLine
-	96,  // 41: vietgara.inventory.v1.StockCount.completed_at:type_name -> google.protobuf.Timestamp
-	96,  // 42: vietgara.inventory.v1.StockCount.cancelled_at:type_name -> google.protobuf.Timestamp
-	96,  // 43: vietgara.inventory.v1.StockCount.created_at:type_name -> google.protobuf.Timestamp
-	96,  // 44: vietgara.inventory.v1.StockCount.updated_at:type_name -> google.protobuf.Timestamp
+	98,  // 41: vietgara.inventory.v1.StockCount.completed_at:type_name -> google.protobuf.Timestamp
+	98,  // 42: vietgara.inventory.v1.StockCount.cancelled_at:type_name -> google.protobuf.Timestamp
+	98,  // 43: vietgara.inventory.v1.StockCount.created_at:type_name -> google.protobuf.Timestamp
+	98,  // 44: vietgara.inventory.v1.StockCount.updated_at:type_name -> google.protobuf.Timestamp
 	4,   // 45: vietgara.inventory.v1.ListStockCountsRequest.status:type_name -> vietgara.inventory.v1.StockCountStatus
 	42,  // 46: vietgara.inventory.v1.ListStockCountsResponse.data:type_name -> vietgara.inventory.v1.StockCount
-	95,  // 47: vietgara.inventory.v1.ListStockCountsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	97,  // 47: vietgara.inventory.v1.ListStockCountsResponse.pagination:type_name -> vietgara.common.v1.Pagination
 	42,  // 48: vietgara.inventory.v1.GetStockCountResponse.stock_count:type_name -> vietgara.inventory.v1.StockCount
 	42,  // 49: vietgara.inventory.v1.CreateStockCountRequest.stock_count:type_name -> vietgara.inventory.v1.StockCount
 	42,  // 50: vietgara.inventory.v1.CreateStockCountResponse.stock_count:type_name -> vietgara.inventory.v1.StockCount
 	42,  // 51: vietgara.inventory.v1.UpdateStockCountRequest.stock_count:type_name -> vietgara.inventory.v1.StockCount
-	97,  // 52: vietgara.inventory.v1.UpdateStockCountRequest.update_mask:type_name -> google.protobuf.FieldMask
+	99,  // 52: vietgara.inventory.v1.UpdateStockCountRequest.update_mask:type_name -> google.protobuf.FieldMask
 	42,  // 53: vietgara.inventory.v1.UpdateStockCountResponse.stock_count:type_name -> vietgara.inventory.v1.StockCount
 	42,  // 54: vietgara.inventory.v1.AddStockCountLinesResponse.stock_count:type_name -> vietgara.inventory.v1.StockCount
 	41,  // 55: vietgara.inventory.v1.UpdateStockCountLineRequest.line:type_name -> vietgara.inventory.v1.StockCountLine
@@ -7670,114 +7778,117 @@ var file_vietgara_inventory_v1_inventory_proto_depIdxs = []int32{
 	42,  // 58: vietgara.inventory.v1.MergeStockCountsResponse.stock_count:type_name -> vietgara.inventory.v1.StockCount
 	42,  // 59: vietgara.inventory.v1.CompleteStockCountResponse.stock_count:type_name -> vietgara.inventory.v1.StockCount
 	42,  // 60: vietgara.inventory.v1.CancelStockCountResponse.stock_count:type_name -> vietgara.inventory.v1.StockCount
-	6,   // 61: vietgara.inventory.v1.WriteOff.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
-	7,   // 62: vietgara.inventory.v1.WriteOff.reason:type_name -> vietgara.inventory.v1.WriteOffReason
-	63,  // 63: vietgara.inventory.v1.WriteOff.lines:type_name -> vietgara.inventory.v1.WriteOffLine
-	96,  // 64: vietgara.inventory.v1.WriteOff.cancelled_at:type_name -> google.protobuf.Timestamp
-	96,  // 65: vietgara.inventory.v1.WriteOff.created_at:type_name -> google.protobuf.Timestamp
-	96,  // 66: vietgara.inventory.v1.WriteOff.updated_at:type_name -> google.protobuf.Timestamp
-	7,   // 67: vietgara.inventory.v1.ListWriteOffsRequest.reason:type_name -> vietgara.inventory.v1.WriteOffReason
-	6,   // 68: vietgara.inventory.v1.ListWriteOffsRequest.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
-	64,  // 69: vietgara.inventory.v1.ListWriteOffsResponse.data:type_name -> vietgara.inventory.v1.WriteOff
-	95,  // 70: vietgara.inventory.v1.ListWriteOffsResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	64,  // 71: vietgara.inventory.v1.GetWriteOffResponse.write_off:type_name -> vietgara.inventory.v1.WriteOff
-	64,  // 72: vietgara.inventory.v1.CreateWriteOffRequest.write_off:type_name -> vietgara.inventory.v1.WriteOff
-	64,  // 73: vietgara.inventory.v1.CreateWriteOffResponse.write_off:type_name -> vietgara.inventory.v1.WriteOff
-	64,  // 74: vietgara.inventory.v1.CancelWriteOffResponse.write_off:type_name -> vietgara.inventory.v1.WriteOff
-	6,   // 75: vietgara.inventory.v1.SupplierReturn.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
-	73,  // 76: vietgara.inventory.v1.SupplierReturn.lines:type_name -> vietgara.inventory.v1.SupplierReturnLine
-	96,  // 77: vietgara.inventory.v1.SupplierReturn.cancelled_at:type_name -> google.protobuf.Timestamp
-	96,  // 78: vietgara.inventory.v1.SupplierReturn.created_at:type_name -> google.protobuf.Timestamp
-	96,  // 79: vietgara.inventory.v1.SupplierReturn.updated_at:type_name -> google.protobuf.Timestamp
-	6,   // 80: vietgara.inventory.v1.ListSupplierReturnsRequest.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
-	74,  // 81: vietgara.inventory.v1.ListSupplierReturnsResponse.data:type_name -> vietgara.inventory.v1.SupplierReturn
-	95,  // 82: vietgara.inventory.v1.ListSupplierReturnsResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	74,  // 83: vietgara.inventory.v1.GetSupplierReturnResponse.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
-	74,  // 84: vietgara.inventory.v1.CreateSupplierReturnRequest.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
-	74,  // 85: vietgara.inventory.v1.CreateSupplierReturnResponse.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
-	74,  // 86: vietgara.inventory.v1.CancelSupplierReturnResponse.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
-	96,  // 87: vietgara.inventory.v1.RepairOrderPartReturn.created_at:type_name -> google.protobuf.Timestamp
-	83,  // 88: vietgara.inventory.v1.ReturnRepairOrderPartRequest.part_return:type_name -> vietgara.inventory.v1.RepairOrderPartReturn
-	83,  // 89: vietgara.inventory.v1.ReturnRepairOrderPartResponse.part_return:type_name -> vietgara.inventory.v1.RepairOrderPartReturn
-	83,  // 90: vietgara.inventory.v1.ListRepairOrderPartReturnsResponse.data:type_name -> vietgara.inventory.v1.RepairOrderPartReturn
-	88,  // 91: vietgara.inventory.v1.GetPurchasesReportResponse.data:type_name -> vietgara.inventory.v1.PurchaseLine
-	91,  // 92: vietgara.inventory.v1.GetStockValuationReportResponse.data:type_name -> vietgara.inventory.v1.StockValuationLine
-	92,  // 93: vietgara.inventory.v1.GetStockValuationReportResponse.categories:type_name -> vietgara.inventory.v1.StockValuationCategory
-	9,   // 94: vietgara.inventory.v1.InventoryService.ListStockLevels:input_type -> vietgara.inventory.v1.ListStockLevelsRequest
-	11,  // 95: vietgara.inventory.v1.InventoryService.GetStockLevel:input_type -> vietgara.inventory.v1.GetStockLevelRequest
-	14,  // 96: vietgara.inventory.v1.InventoryService.ListStockTransactions:input_type -> vietgara.inventory.v1.ListStockTransactionsRequest
-	18,  // 97: vietgara.inventory.v1.InventoryService.ListGoodsReceipts:input_type -> vietgara.inventory.v1.ListGoodsReceiptsRequest
-	20,  // 98: vietgara.inventory.v1.InventoryService.GetGoodsReceipt:input_type -> vietgara.inventory.v1.GetGoodsReceiptRequest
-	22,  // 99: vietgara.inventory.v1.InventoryService.CreateGoodsReceipt:input_type -> vietgara.inventory.v1.CreateGoodsReceiptRequest
-	24,  // 100: vietgara.inventory.v1.InventoryService.UpdateGoodsReceipt:input_type -> vietgara.inventory.v1.UpdateGoodsReceiptRequest
-	26,  // 101: vietgara.inventory.v1.InventoryService.CompleteGoodsReceipt:input_type -> vietgara.inventory.v1.CompleteGoodsReceiptRequest
-	28,  // 102: vietgara.inventory.v1.InventoryService.CancelGoodsReceipt:input_type -> vietgara.inventory.v1.CancelGoodsReceiptRequest
-	31,  // 103: vietgara.inventory.v1.InventoryService.GetPartSuppliers:input_type -> vietgara.inventory.v1.GetPartSuppliersRequest
-	33,  // 104: vietgara.inventory.v1.InventoryService.PutPartSuppliers:input_type -> vietgara.inventory.v1.PutPartSuppliersRequest
-	37,  // 105: vietgara.inventory.v1.InventoryService.GetRepairOrderStockIssue:input_type -> vietgara.inventory.v1.GetRepairOrderStockIssueRequest
-	39,  // 106: vietgara.inventory.v1.InventoryService.PostStockIssue:input_type -> vietgara.inventory.v1.PostStockIssueRequest
-	43,  // 107: vietgara.inventory.v1.InventoryService.ListStockCounts:input_type -> vietgara.inventory.v1.ListStockCountsRequest
-	45,  // 108: vietgara.inventory.v1.InventoryService.GetStockCount:input_type -> vietgara.inventory.v1.GetStockCountRequest
-	47,  // 109: vietgara.inventory.v1.InventoryService.CreateStockCount:input_type -> vietgara.inventory.v1.CreateStockCountRequest
-	49,  // 110: vietgara.inventory.v1.InventoryService.UpdateStockCount:input_type -> vietgara.inventory.v1.UpdateStockCountRequest
-	51,  // 111: vietgara.inventory.v1.InventoryService.AddStockCountLines:input_type -> vietgara.inventory.v1.AddStockCountLinesRequest
-	53,  // 112: vietgara.inventory.v1.InventoryService.UpdateStockCountLine:input_type -> vietgara.inventory.v1.UpdateStockCountLineRequest
-	55,  // 113: vietgara.inventory.v1.InventoryService.DeleteStockCountLine:input_type -> vietgara.inventory.v1.DeleteStockCountLineRequest
-	57,  // 114: vietgara.inventory.v1.InventoryService.MergeStockCounts:input_type -> vietgara.inventory.v1.MergeStockCountsRequest
-	59,  // 115: vietgara.inventory.v1.InventoryService.CompleteStockCount:input_type -> vietgara.inventory.v1.CompleteStockCountRequest
-	61,  // 116: vietgara.inventory.v1.InventoryService.CancelStockCount:input_type -> vietgara.inventory.v1.CancelStockCountRequest
-	65,  // 117: vietgara.inventory.v1.InventoryService.ListWriteOffs:input_type -> vietgara.inventory.v1.ListWriteOffsRequest
-	67,  // 118: vietgara.inventory.v1.InventoryService.GetWriteOff:input_type -> vietgara.inventory.v1.GetWriteOffRequest
-	69,  // 119: vietgara.inventory.v1.InventoryService.CreateWriteOff:input_type -> vietgara.inventory.v1.CreateWriteOffRequest
-	71,  // 120: vietgara.inventory.v1.InventoryService.CancelWriteOff:input_type -> vietgara.inventory.v1.CancelWriteOffRequest
-	75,  // 121: vietgara.inventory.v1.InventoryService.ListSupplierReturns:input_type -> vietgara.inventory.v1.ListSupplierReturnsRequest
-	77,  // 122: vietgara.inventory.v1.InventoryService.GetSupplierReturn:input_type -> vietgara.inventory.v1.GetSupplierReturnRequest
-	79,  // 123: vietgara.inventory.v1.InventoryService.CreateSupplierReturn:input_type -> vietgara.inventory.v1.CreateSupplierReturnRequest
-	81,  // 124: vietgara.inventory.v1.InventoryService.CancelSupplierReturn:input_type -> vietgara.inventory.v1.CancelSupplierReturnRequest
-	84,  // 125: vietgara.inventory.v1.InventoryService.ReturnRepairOrderPart:input_type -> vietgara.inventory.v1.ReturnRepairOrderPartRequest
-	86,  // 126: vietgara.inventory.v1.InventoryService.ListRepairOrderPartReturns:input_type -> vietgara.inventory.v1.ListRepairOrderPartReturnsRequest
-	89,  // 127: vietgara.inventory.v1.InventoryService.GetPurchasesReport:input_type -> vietgara.inventory.v1.GetPurchasesReportRequest
-	93,  // 128: vietgara.inventory.v1.InventoryService.GetStockValuationReport:input_type -> vietgara.inventory.v1.GetStockValuationReportRequest
-	10,  // 129: vietgara.inventory.v1.InventoryService.ListStockLevels:output_type -> vietgara.inventory.v1.ListStockLevelsResponse
-	12,  // 130: vietgara.inventory.v1.InventoryService.GetStockLevel:output_type -> vietgara.inventory.v1.GetStockLevelResponse
-	15,  // 131: vietgara.inventory.v1.InventoryService.ListStockTransactions:output_type -> vietgara.inventory.v1.ListStockTransactionsResponse
-	19,  // 132: vietgara.inventory.v1.InventoryService.ListGoodsReceipts:output_type -> vietgara.inventory.v1.ListGoodsReceiptsResponse
-	21,  // 133: vietgara.inventory.v1.InventoryService.GetGoodsReceipt:output_type -> vietgara.inventory.v1.GetGoodsReceiptResponse
-	23,  // 134: vietgara.inventory.v1.InventoryService.CreateGoodsReceipt:output_type -> vietgara.inventory.v1.CreateGoodsReceiptResponse
-	25,  // 135: vietgara.inventory.v1.InventoryService.UpdateGoodsReceipt:output_type -> vietgara.inventory.v1.UpdateGoodsReceiptResponse
-	27,  // 136: vietgara.inventory.v1.InventoryService.CompleteGoodsReceipt:output_type -> vietgara.inventory.v1.CompleteGoodsReceiptResponse
-	29,  // 137: vietgara.inventory.v1.InventoryService.CancelGoodsReceipt:output_type -> vietgara.inventory.v1.CancelGoodsReceiptResponse
-	32,  // 138: vietgara.inventory.v1.InventoryService.GetPartSuppliers:output_type -> vietgara.inventory.v1.GetPartSuppliersResponse
-	34,  // 139: vietgara.inventory.v1.InventoryService.PutPartSuppliers:output_type -> vietgara.inventory.v1.PutPartSuppliersResponse
-	38,  // 140: vietgara.inventory.v1.InventoryService.GetRepairOrderStockIssue:output_type -> vietgara.inventory.v1.GetRepairOrderStockIssueResponse
-	40,  // 141: vietgara.inventory.v1.InventoryService.PostStockIssue:output_type -> vietgara.inventory.v1.PostStockIssueResponse
-	44,  // 142: vietgara.inventory.v1.InventoryService.ListStockCounts:output_type -> vietgara.inventory.v1.ListStockCountsResponse
-	46,  // 143: vietgara.inventory.v1.InventoryService.GetStockCount:output_type -> vietgara.inventory.v1.GetStockCountResponse
-	48,  // 144: vietgara.inventory.v1.InventoryService.CreateStockCount:output_type -> vietgara.inventory.v1.CreateStockCountResponse
-	50,  // 145: vietgara.inventory.v1.InventoryService.UpdateStockCount:output_type -> vietgara.inventory.v1.UpdateStockCountResponse
-	52,  // 146: vietgara.inventory.v1.InventoryService.AddStockCountLines:output_type -> vietgara.inventory.v1.AddStockCountLinesResponse
-	54,  // 147: vietgara.inventory.v1.InventoryService.UpdateStockCountLine:output_type -> vietgara.inventory.v1.UpdateStockCountLineResponse
-	56,  // 148: vietgara.inventory.v1.InventoryService.DeleteStockCountLine:output_type -> vietgara.inventory.v1.DeleteStockCountLineResponse
-	58,  // 149: vietgara.inventory.v1.InventoryService.MergeStockCounts:output_type -> vietgara.inventory.v1.MergeStockCountsResponse
-	60,  // 150: vietgara.inventory.v1.InventoryService.CompleteStockCount:output_type -> vietgara.inventory.v1.CompleteStockCountResponse
-	62,  // 151: vietgara.inventory.v1.InventoryService.CancelStockCount:output_type -> vietgara.inventory.v1.CancelStockCountResponse
-	66,  // 152: vietgara.inventory.v1.InventoryService.ListWriteOffs:output_type -> vietgara.inventory.v1.ListWriteOffsResponse
-	68,  // 153: vietgara.inventory.v1.InventoryService.GetWriteOff:output_type -> vietgara.inventory.v1.GetWriteOffResponse
-	70,  // 154: vietgara.inventory.v1.InventoryService.CreateWriteOff:output_type -> vietgara.inventory.v1.CreateWriteOffResponse
-	72,  // 155: vietgara.inventory.v1.InventoryService.CancelWriteOff:output_type -> vietgara.inventory.v1.CancelWriteOffResponse
-	76,  // 156: vietgara.inventory.v1.InventoryService.ListSupplierReturns:output_type -> vietgara.inventory.v1.ListSupplierReturnsResponse
-	78,  // 157: vietgara.inventory.v1.InventoryService.GetSupplierReturn:output_type -> vietgara.inventory.v1.GetSupplierReturnResponse
-	80,  // 158: vietgara.inventory.v1.InventoryService.CreateSupplierReturn:output_type -> vietgara.inventory.v1.CreateSupplierReturnResponse
-	82,  // 159: vietgara.inventory.v1.InventoryService.CancelSupplierReturn:output_type -> vietgara.inventory.v1.CancelSupplierReturnResponse
-	85,  // 160: vietgara.inventory.v1.InventoryService.ReturnRepairOrderPart:output_type -> vietgara.inventory.v1.ReturnRepairOrderPartResponse
-	87,  // 161: vietgara.inventory.v1.InventoryService.ListRepairOrderPartReturns:output_type -> vietgara.inventory.v1.ListRepairOrderPartReturnsResponse
-	90,  // 162: vietgara.inventory.v1.InventoryService.GetPurchasesReport:output_type -> vietgara.inventory.v1.GetPurchasesReportResponse
-	94,  // 163: vietgara.inventory.v1.InventoryService.GetStockValuationReport:output_type -> vietgara.inventory.v1.GetStockValuationReportResponse
-	129, // [129:164] is the sub-list for method output_type
-	94,  // [94:129] is the sub-list for method input_type
-	94,  // [94:94] is the sub-list for extension type_name
-	94,  // [94:94] is the sub-list for extension extendee
-	0,   // [0:94] is the sub-list for field type_name
+	98,  // 61: vietgara.inventory.v1.GetStockCountRecommendationResponse.since:type_name -> google.protobuf.Timestamp
+	6,   // 62: vietgara.inventory.v1.WriteOff.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
+	7,   // 63: vietgara.inventory.v1.WriteOff.reason:type_name -> vietgara.inventory.v1.WriteOffReason
+	65,  // 64: vietgara.inventory.v1.WriteOff.lines:type_name -> vietgara.inventory.v1.WriteOffLine
+	98,  // 65: vietgara.inventory.v1.WriteOff.cancelled_at:type_name -> google.protobuf.Timestamp
+	98,  // 66: vietgara.inventory.v1.WriteOff.created_at:type_name -> google.protobuf.Timestamp
+	98,  // 67: vietgara.inventory.v1.WriteOff.updated_at:type_name -> google.protobuf.Timestamp
+	7,   // 68: vietgara.inventory.v1.ListWriteOffsRequest.reason:type_name -> vietgara.inventory.v1.WriteOffReason
+	6,   // 69: vietgara.inventory.v1.ListWriteOffsRequest.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
+	66,  // 70: vietgara.inventory.v1.ListWriteOffsResponse.data:type_name -> vietgara.inventory.v1.WriteOff
+	97,  // 71: vietgara.inventory.v1.ListWriteOffsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	66,  // 72: vietgara.inventory.v1.GetWriteOffResponse.write_off:type_name -> vietgara.inventory.v1.WriteOff
+	66,  // 73: vietgara.inventory.v1.CreateWriteOffRequest.write_off:type_name -> vietgara.inventory.v1.WriteOff
+	66,  // 74: vietgara.inventory.v1.CreateWriteOffResponse.write_off:type_name -> vietgara.inventory.v1.WriteOff
+	66,  // 75: vietgara.inventory.v1.CancelWriteOffResponse.write_off:type_name -> vietgara.inventory.v1.WriteOff
+	6,   // 76: vietgara.inventory.v1.SupplierReturn.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
+	75,  // 77: vietgara.inventory.v1.SupplierReturn.lines:type_name -> vietgara.inventory.v1.SupplierReturnLine
+	98,  // 78: vietgara.inventory.v1.SupplierReturn.cancelled_at:type_name -> google.protobuf.Timestamp
+	98,  // 79: vietgara.inventory.v1.SupplierReturn.created_at:type_name -> google.protobuf.Timestamp
+	98,  // 80: vietgara.inventory.v1.SupplierReturn.updated_at:type_name -> google.protobuf.Timestamp
+	6,   // 81: vietgara.inventory.v1.ListSupplierReturnsRequest.status:type_name -> vietgara.inventory.v1.AdjustmentStatus
+	76,  // 82: vietgara.inventory.v1.ListSupplierReturnsResponse.data:type_name -> vietgara.inventory.v1.SupplierReturn
+	97,  // 83: vietgara.inventory.v1.ListSupplierReturnsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	76,  // 84: vietgara.inventory.v1.GetSupplierReturnResponse.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
+	76,  // 85: vietgara.inventory.v1.CreateSupplierReturnRequest.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
+	76,  // 86: vietgara.inventory.v1.CreateSupplierReturnResponse.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
+	76,  // 87: vietgara.inventory.v1.CancelSupplierReturnResponse.supplier_return:type_name -> vietgara.inventory.v1.SupplierReturn
+	98,  // 88: vietgara.inventory.v1.RepairOrderPartReturn.created_at:type_name -> google.protobuf.Timestamp
+	85,  // 89: vietgara.inventory.v1.ReturnRepairOrderPartRequest.part_return:type_name -> vietgara.inventory.v1.RepairOrderPartReturn
+	85,  // 90: vietgara.inventory.v1.ReturnRepairOrderPartResponse.part_return:type_name -> vietgara.inventory.v1.RepairOrderPartReturn
+	85,  // 91: vietgara.inventory.v1.ListRepairOrderPartReturnsResponse.data:type_name -> vietgara.inventory.v1.RepairOrderPartReturn
+	90,  // 92: vietgara.inventory.v1.GetPurchasesReportResponse.data:type_name -> vietgara.inventory.v1.PurchaseLine
+	93,  // 93: vietgara.inventory.v1.GetStockValuationReportResponse.data:type_name -> vietgara.inventory.v1.StockValuationLine
+	94,  // 94: vietgara.inventory.v1.GetStockValuationReportResponse.categories:type_name -> vietgara.inventory.v1.StockValuationCategory
+	9,   // 95: vietgara.inventory.v1.InventoryService.ListStockLevels:input_type -> vietgara.inventory.v1.ListStockLevelsRequest
+	11,  // 96: vietgara.inventory.v1.InventoryService.GetStockLevel:input_type -> vietgara.inventory.v1.GetStockLevelRequest
+	14,  // 97: vietgara.inventory.v1.InventoryService.ListStockTransactions:input_type -> vietgara.inventory.v1.ListStockTransactionsRequest
+	18,  // 98: vietgara.inventory.v1.InventoryService.ListGoodsReceipts:input_type -> vietgara.inventory.v1.ListGoodsReceiptsRequest
+	20,  // 99: vietgara.inventory.v1.InventoryService.GetGoodsReceipt:input_type -> vietgara.inventory.v1.GetGoodsReceiptRequest
+	22,  // 100: vietgara.inventory.v1.InventoryService.CreateGoodsReceipt:input_type -> vietgara.inventory.v1.CreateGoodsReceiptRequest
+	24,  // 101: vietgara.inventory.v1.InventoryService.UpdateGoodsReceipt:input_type -> vietgara.inventory.v1.UpdateGoodsReceiptRequest
+	26,  // 102: vietgara.inventory.v1.InventoryService.CompleteGoodsReceipt:input_type -> vietgara.inventory.v1.CompleteGoodsReceiptRequest
+	28,  // 103: vietgara.inventory.v1.InventoryService.CancelGoodsReceipt:input_type -> vietgara.inventory.v1.CancelGoodsReceiptRequest
+	31,  // 104: vietgara.inventory.v1.InventoryService.GetPartSuppliers:input_type -> vietgara.inventory.v1.GetPartSuppliersRequest
+	33,  // 105: vietgara.inventory.v1.InventoryService.PutPartSuppliers:input_type -> vietgara.inventory.v1.PutPartSuppliersRequest
+	37,  // 106: vietgara.inventory.v1.InventoryService.GetRepairOrderStockIssue:input_type -> vietgara.inventory.v1.GetRepairOrderStockIssueRequest
+	39,  // 107: vietgara.inventory.v1.InventoryService.PostStockIssue:input_type -> vietgara.inventory.v1.PostStockIssueRequest
+	43,  // 108: vietgara.inventory.v1.InventoryService.ListStockCounts:input_type -> vietgara.inventory.v1.ListStockCountsRequest
+	45,  // 109: vietgara.inventory.v1.InventoryService.GetStockCount:input_type -> vietgara.inventory.v1.GetStockCountRequest
+	47,  // 110: vietgara.inventory.v1.InventoryService.CreateStockCount:input_type -> vietgara.inventory.v1.CreateStockCountRequest
+	49,  // 111: vietgara.inventory.v1.InventoryService.UpdateStockCount:input_type -> vietgara.inventory.v1.UpdateStockCountRequest
+	51,  // 112: vietgara.inventory.v1.InventoryService.AddStockCountLines:input_type -> vietgara.inventory.v1.AddStockCountLinesRequest
+	53,  // 113: vietgara.inventory.v1.InventoryService.UpdateStockCountLine:input_type -> vietgara.inventory.v1.UpdateStockCountLineRequest
+	55,  // 114: vietgara.inventory.v1.InventoryService.DeleteStockCountLine:input_type -> vietgara.inventory.v1.DeleteStockCountLineRequest
+	57,  // 115: vietgara.inventory.v1.InventoryService.MergeStockCounts:input_type -> vietgara.inventory.v1.MergeStockCountsRequest
+	59,  // 116: vietgara.inventory.v1.InventoryService.CompleteStockCount:input_type -> vietgara.inventory.v1.CompleteStockCountRequest
+	61,  // 117: vietgara.inventory.v1.InventoryService.CancelStockCount:input_type -> vietgara.inventory.v1.CancelStockCountRequest
+	63,  // 118: vietgara.inventory.v1.InventoryService.GetStockCountRecommendation:input_type -> vietgara.inventory.v1.GetStockCountRecommendationRequest
+	67,  // 119: vietgara.inventory.v1.InventoryService.ListWriteOffs:input_type -> vietgara.inventory.v1.ListWriteOffsRequest
+	69,  // 120: vietgara.inventory.v1.InventoryService.GetWriteOff:input_type -> vietgara.inventory.v1.GetWriteOffRequest
+	71,  // 121: vietgara.inventory.v1.InventoryService.CreateWriteOff:input_type -> vietgara.inventory.v1.CreateWriteOffRequest
+	73,  // 122: vietgara.inventory.v1.InventoryService.CancelWriteOff:input_type -> vietgara.inventory.v1.CancelWriteOffRequest
+	77,  // 123: vietgara.inventory.v1.InventoryService.ListSupplierReturns:input_type -> vietgara.inventory.v1.ListSupplierReturnsRequest
+	79,  // 124: vietgara.inventory.v1.InventoryService.GetSupplierReturn:input_type -> vietgara.inventory.v1.GetSupplierReturnRequest
+	81,  // 125: vietgara.inventory.v1.InventoryService.CreateSupplierReturn:input_type -> vietgara.inventory.v1.CreateSupplierReturnRequest
+	83,  // 126: vietgara.inventory.v1.InventoryService.CancelSupplierReturn:input_type -> vietgara.inventory.v1.CancelSupplierReturnRequest
+	86,  // 127: vietgara.inventory.v1.InventoryService.ReturnRepairOrderPart:input_type -> vietgara.inventory.v1.ReturnRepairOrderPartRequest
+	88,  // 128: vietgara.inventory.v1.InventoryService.ListRepairOrderPartReturns:input_type -> vietgara.inventory.v1.ListRepairOrderPartReturnsRequest
+	91,  // 129: vietgara.inventory.v1.InventoryService.GetPurchasesReport:input_type -> vietgara.inventory.v1.GetPurchasesReportRequest
+	95,  // 130: vietgara.inventory.v1.InventoryService.GetStockValuationReport:input_type -> vietgara.inventory.v1.GetStockValuationReportRequest
+	10,  // 131: vietgara.inventory.v1.InventoryService.ListStockLevels:output_type -> vietgara.inventory.v1.ListStockLevelsResponse
+	12,  // 132: vietgara.inventory.v1.InventoryService.GetStockLevel:output_type -> vietgara.inventory.v1.GetStockLevelResponse
+	15,  // 133: vietgara.inventory.v1.InventoryService.ListStockTransactions:output_type -> vietgara.inventory.v1.ListStockTransactionsResponse
+	19,  // 134: vietgara.inventory.v1.InventoryService.ListGoodsReceipts:output_type -> vietgara.inventory.v1.ListGoodsReceiptsResponse
+	21,  // 135: vietgara.inventory.v1.InventoryService.GetGoodsReceipt:output_type -> vietgara.inventory.v1.GetGoodsReceiptResponse
+	23,  // 136: vietgara.inventory.v1.InventoryService.CreateGoodsReceipt:output_type -> vietgara.inventory.v1.CreateGoodsReceiptResponse
+	25,  // 137: vietgara.inventory.v1.InventoryService.UpdateGoodsReceipt:output_type -> vietgara.inventory.v1.UpdateGoodsReceiptResponse
+	27,  // 138: vietgara.inventory.v1.InventoryService.CompleteGoodsReceipt:output_type -> vietgara.inventory.v1.CompleteGoodsReceiptResponse
+	29,  // 139: vietgara.inventory.v1.InventoryService.CancelGoodsReceipt:output_type -> vietgara.inventory.v1.CancelGoodsReceiptResponse
+	32,  // 140: vietgara.inventory.v1.InventoryService.GetPartSuppliers:output_type -> vietgara.inventory.v1.GetPartSuppliersResponse
+	34,  // 141: vietgara.inventory.v1.InventoryService.PutPartSuppliers:output_type -> vietgara.inventory.v1.PutPartSuppliersResponse
+	38,  // 142: vietgara.inventory.v1.InventoryService.GetRepairOrderStockIssue:output_type -> vietgara.inventory.v1.GetRepairOrderStockIssueResponse
+	40,  // 143: vietgara.inventory.v1.InventoryService.PostStockIssue:output_type -> vietgara.inventory.v1.PostStockIssueResponse
+	44,  // 144: vietgara.inventory.v1.InventoryService.ListStockCounts:output_type -> vietgara.inventory.v1.ListStockCountsResponse
+	46,  // 145: vietgara.inventory.v1.InventoryService.GetStockCount:output_type -> vietgara.inventory.v1.GetStockCountResponse
+	48,  // 146: vietgara.inventory.v1.InventoryService.CreateStockCount:output_type -> vietgara.inventory.v1.CreateStockCountResponse
+	50,  // 147: vietgara.inventory.v1.InventoryService.UpdateStockCount:output_type -> vietgara.inventory.v1.UpdateStockCountResponse
+	52,  // 148: vietgara.inventory.v1.InventoryService.AddStockCountLines:output_type -> vietgara.inventory.v1.AddStockCountLinesResponse
+	54,  // 149: vietgara.inventory.v1.InventoryService.UpdateStockCountLine:output_type -> vietgara.inventory.v1.UpdateStockCountLineResponse
+	56,  // 150: vietgara.inventory.v1.InventoryService.DeleteStockCountLine:output_type -> vietgara.inventory.v1.DeleteStockCountLineResponse
+	58,  // 151: vietgara.inventory.v1.InventoryService.MergeStockCounts:output_type -> vietgara.inventory.v1.MergeStockCountsResponse
+	60,  // 152: vietgara.inventory.v1.InventoryService.CompleteStockCount:output_type -> vietgara.inventory.v1.CompleteStockCountResponse
+	62,  // 153: vietgara.inventory.v1.InventoryService.CancelStockCount:output_type -> vietgara.inventory.v1.CancelStockCountResponse
+	64,  // 154: vietgara.inventory.v1.InventoryService.GetStockCountRecommendation:output_type -> vietgara.inventory.v1.GetStockCountRecommendationResponse
+	68,  // 155: vietgara.inventory.v1.InventoryService.ListWriteOffs:output_type -> vietgara.inventory.v1.ListWriteOffsResponse
+	70,  // 156: vietgara.inventory.v1.InventoryService.GetWriteOff:output_type -> vietgara.inventory.v1.GetWriteOffResponse
+	72,  // 157: vietgara.inventory.v1.InventoryService.CreateWriteOff:output_type -> vietgara.inventory.v1.CreateWriteOffResponse
+	74,  // 158: vietgara.inventory.v1.InventoryService.CancelWriteOff:output_type -> vietgara.inventory.v1.CancelWriteOffResponse
+	78,  // 159: vietgara.inventory.v1.InventoryService.ListSupplierReturns:output_type -> vietgara.inventory.v1.ListSupplierReturnsResponse
+	80,  // 160: vietgara.inventory.v1.InventoryService.GetSupplierReturn:output_type -> vietgara.inventory.v1.GetSupplierReturnResponse
+	82,  // 161: vietgara.inventory.v1.InventoryService.CreateSupplierReturn:output_type -> vietgara.inventory.v1.CreateSupplierReturnResponse
+	84,  // 162: vietgara.inventory.v1.InventoryService.CancelSupplierReturn:output_type -> vietgara.inventory.v1.CancelSupplierReturnResponse
+	87,  // 163: vietgara.inventory.v1.InventoryService.ReturnRepairOrderPart:output_type -> vietgara.inventory.v1.ReturnRepairOrderPartResponse
+	89,  // 164: vietgara.inventory.v1.InventoryService.ListRepairOrderPartReturns:output_type -> vietgara.inventory.v1.ListRepairOrderPartReturnsResponse
+	92,  // 165: vietgara.inventory.v1.InventoryService.GetPurchasesReport:output_type -> vietgara.inventory.v1.GetPurchasesReportResponse
+	96,  // 166: vietgara.inventory.v1.InventoryService.GetStockValuationReport:output_type -> vietgara.inventory.v1.GetStockValuationReportResponse
+	131, // [131:167] is the sub-list for method output_type
+	95,  // [95:131] is the sub-list for method input_type
+	95,  // [95:95] is the sub-list for extension type_name
+	95,  // [95:95] is the sub-list for extension extendee
+	0,   // [0:95] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_inventory_v1_inventory_proto_init() }
@@ -7793,18 +7904,18 @@ func file_vietgara_inventory_v1_inventory_proto_init() {
 	file_vietgara_inventory_v1_inventory_proto_msgTypes[27].OneofWrappers = []any{}
 	file_vietgara_inventory_v1_inventory_proto_msgTypes[33].OneofWrappers = []any{}
 	file_vietgara_inventory_v1_inventory_proto_msgTypes[34].OneofWrappers = []any{}
-	file_vietgara_inventory_v1_inventory_proto_msgTypes[55].OneofWrappers = []any{}
-	file_vietgara_inventory_v1_inventory_proto_msgTypes[56].OneofWrappers = []any{}
-	file_vietgara_inventory_v1_inventory_proto_msgTypes[65].OneofWrappers = []any{}
-	file_vietgara_inventory_v1_inventory_proto_msgTypes[66].OneofWrappers = []any{}
-	file_vietgara_inventory_v1_inventory_proto_msgTypes[75].OneofWrappers = []any{}
+	file_vietgara_inventory_v1_inventory_proto_msgTypes[57].OneofWrappers = []any{}
+	file_vietgara_inventory_v1_inventory_proto_msgTypes[58].OneofWrappers = []any{}
+	file_vietgara_inventory_v1_inventory_proto_msgTypes[67].OneofWrappers = []any{}
+	file_vietgara_inventory_v1_inventory_proto_msgTypes[68].OneofWrappers = []any{}
+	file_vietgara_inventory_v1_inventory_proto_msgTypes[77].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_inventory_v1_inventory_proto_rawDesc), len(file_vietgara_inventory_v1_inventory_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   87,
+			NumMessages:   89,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

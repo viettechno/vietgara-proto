@@ -631,6 +631,19 @@ message CancelStockCountResponse {
   StockCount stock_count = 1;
 }
 
+message GetStockCountRecommendationRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Whether the garage should count its stock.
+message GetStockCountRecommendationResponse {
+  // True from the moment the plan changed to one that includes inventory
+  // after one that did not, until a stock count of the garage is completed.
+  bool recommended = 1;
+  // When the recommendation started; unset when recommended is false.
+  google.protobuf.Timestamp since = 2;
+}
+
 // AdjustmentStatus is the lifecycle of a write-off or a supplier return:
 // created already posted, cancelled by a reversing movement.
 enum AdjustmentStatus {
@@ -1140,6 +1153,16 @@ service InventoryService {
       body: "*"
       response_body: "stock_count"
     };
+  }
+
+  // Whether the garage should do a stock count (Release 12.1): stock changes
+  // are not recorded while the plan excludes inventory, so after the plan
+  // includes it again the on-hand quantities are the last tracked state. The
+  // recommendation ends when a stock count of the garage is completed.
+  // Needs PERMISSION_INVENTORY_READ. Like every inventory RPC it is refused
+  // with 402 FEATURE_NOT_IN_PLAN while the plan excludes inventory.
+  rpc GetStockCountRecommendation(GetStockCountRecommendationRequest) returns (GetStockCountRecommendationResponse) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/inventory/stock-count-recommendation"};
   }
 
   // Write-offs (FR-INV-09, Release 7.1). Reads need PERMISSION_INVENTORY_READ,
