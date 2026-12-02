@@ -3711,6 +3711,37 @@
         ]
       }
     },
+    "/api/v1/garages/{garageId}/inventory/stock-count-recommendation": {
+      "get": {
+        "summary": "Whether the garage should do a stock count (Release 12.1): stock changes\nare not recorded while the plan excludes inventory, so after the plan\nincludes it again the on-hand quantities are the last tracked state. The\nrecommendation ends when a stock count of the garage is completed.\nNeeds PERMISSION_INVENTORY_READ.",
+        "operationId": "InventoryService_GetStockCountRecommendation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetStockCountRecommendationResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "InventoryService"
+        ]
+      }
+    },
     "/api/v1/garages/{garageId}/invitations": {
       "get": {
         "operationId": "InvitationService_ListInvitations",
@@ -15770,6 +15801,21 @@
           "$ref": "#/definitions/v1Settlement"
         }
       }
+    },
+    "v1GetStockCountRecommendationResponse": {
+      "type": "object",
+      "properties": {
+        "recommended": {
+          "type": "boolean",
+          "description": "True from the moment the plan changed to one that includes inventory\nafter one that did not, until a stock count of the garage is completed."
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the recommendation started; unset when recommended is false."
+        }
+      },
+      "description": "StockCountRecommendation tells whether the garage should count its stock."
     },
     "v1GetStockCountResponse": {
       "type": "object",

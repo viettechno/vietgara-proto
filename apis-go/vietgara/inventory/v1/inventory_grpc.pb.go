@@ -19,41 +19,42 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InventoryService_ListStockLevels_FullMethodName            = "/vietgara.inventory.v1.InventoryService/ListStockLevels"
-	InventoryService_GetStockLevel_FullMethodName              = "/vietgara.inventory.v1.InventoryService/GetStockLevel"
-	InventoryService_ListStockTransactions_FullMethodName      = "/vietgara.inventory.v1.InventoryService/ListStockTransactions"
-	InventoryService_ListGoodsReceipts_FullMethodName          = "/vietgara.inventory.v1.InventoryService/ListGoodsReceipts"
-	InventoryService_GetGoodsReceipt_FullMethodName            = "/vietgara.inventory.v1.InventoryService/GetGoodsReceipt"
-	InventoryService_CreateGoodsReceipt_FullMethodName         = "/vietgara.inventory.v1.InventoryService/CreateGoodsReceipt"
-	InventoryService_UpdateGoodsReceipt_FullMethodName         = "/vietgara.inventory.v1.InventoryService/UpdateGoodsReceipt"
-	InventoryService_CompleteGoodsReceipt_FullMethodName       = "/vietgara.inventory.v1.InventoryService/CompleteGoodsReceipt"
-	InventoryService_CancelGoodsReceipt_FullMethodName         = "/vietgara.inventory.v1.InventoryService/CancelGoodsReceipt"
-	InventoryService_GetPartSuppliers_FullMethodName           = "/vietgara.inventory.v1.InventoryService/GetPartSuppliers"
-	InventoryService_PutPartSuppliers_FullMethodName           = "/vietgara.inventory.v1.InventoryService/PutPartSuppliers"
-	InventoryService_GetRepairOrderStockIssue_FullMethodName   = "/vietgara.inventory.v1.InventoryService/GetRepairOrderStockIssue"
-	InventoryService_PostStockIssue_FullMethodName             = "/vietgara.inventory.v1.InventoryService/PostStockIssue"
-	InventoryService_ListStockCounts_FullMethodName            = "/vietgara.inventory.v1.InventoryService/ListStockCounts"
-	InventoryService_GetStockCount_FullMethodName              = "/vietgara.inventory.v1.InventoryService/GetStockCount"
-	InventoryService_CreateStockCount_FullMethodName           = "/vietgara.inventory.v1.InventoryService/CreateStockCount"
-	InventoryService_UpdateStockCount_FullMethodName           = "/vietgara.inventory.v1.InventoryService/UpdateStockCount"
-	InventoryService_AddStockCountLines_FullMethodName         = "/vietgara.inventory.v1.InventoryService/AddStockCountLines"
-	InventoryService_UpdateStockCountLine_FullMethodName       = "/vietgara.inventory.v1.InventoryService/UpdateStockCountLine"
-	InventoryService_DeleteStockCountLine_FullMethodName       = "/vietgara.inventory.v1.InventoryService/DeleteStockCountLine"
-	InventoryService_MergeStockCounts_FullMethodName           = "/vietgara.inventory.v1.InventoryService/MergeStockCounts"
-	InventoryService_CompleteStockCount_FullMethodName         = "/vietgara.inventory.v1.InventoryService/CompleteStockCount"
-	InventoryService_CancelStockCount_FullMethodName           = "/vietgara.inventory.v1.InventoryService/CancelStockCount"
-	InventoryService_ListWriteOffs_FullMethodName              = "/vietgara.inventory.v1.InventoryService/ListWriteOffs"
-	InventoryService_GetWriteOff_FullMethodName                = "/vietgara.inventory.v1.InventoryService/GetWriteOff"
-	InventoryService_CreateWriteOff_FullMethodName             = "/vietgara.inventory.v1.InventoryService/CreateWriteOff"
-	InventoryService_CancelWriteOff_FullMethodName             = "/vietgara.inventory.v1.InventoryService/CancelWriteOff"
-	InventoryService_ListSupplierReturns_FullMethodName        = "/vietgara.inventory.v1.InventoryService/ListSupplierReturns"
-	InventoryService_GetSupplierReturn_FullMethodName          = "/vietgara.inventory.v1.InventoryService/GetSupplierReturn"
-	InventoryService_CreateSupplierReturn_FullMethodName       = "/vietgara.inventory.v1.InventoryService/CreateSupplierReturn"
-	InventoryService_CancelSupplierReturn_FullMethodName       = "/vietgara.inventory.v1.InventoryService/CancelSupplierReturn"
-	InventoryService_ReturnRepairOrderPart_FullMethodName      = "/vietgara.inventory.v1.InventoryService/ReturnRepairOrderPart"
-	InventoryService_ListRepairOrderPartReturns_FullMethodName = "/vietgara.inventory.v1.InventoryService/ListRepairOrderPartReturns"
-	InventoryService_GetPurchasesReport_FullMethodName         = "/vietgara.inventory.v1.InventoryService/GetPurchasesReport"
-	InventoryService_GetStockValuationReport_FullMethodName    = "/vietgara.inventory.v1.InventoryService/GetStockValuationReport"
+	InventoryService_ListStockLevels_FullMethodName             = "/vietgara.inventory.v1.InventoryService/ListStockLevels"
+	InventoryService_GetStockLevel_FullMethodName               = "/vietgara.inventory.v1.InventoryService/GetStockLevel"
+	InventoryService_ListStockTransactions_FullMethodName       = "/vietgara.inventory.v1.InventoryService/ListStockTransactions"
+	InventoryService_ListGoodsReceipts_FullMethodName           = "/vietgara.inventory.v1.InventoryService/ListGoodsReceipts"
+	InventoryService_GetGoodsReceipt_FullMethodName             = "/vietgara.inventory.v1.InventoryService/GetGoodsReceipt"
+	InventoryService_CreateGoodsReceipt_FullMethodName          = "/vietgara.inventory.v1.InventoryService/CreateGoodsReceipt"
+	InventoryService_UpdateGoodsReceipt_FullMethodName          = "/vietgara.inventory.v1.InventoryService/UpdateGoodsReceipt"
+	InventoryService_CompleteGoodsReceipt_FullMethodName        = "/vietgara.inventory.v1.InventoryService/CompleteGoodsReceipt"
+	InventoryService_CancelGoodsReceipt_FullMethodName          = "/vietgara.inventory.v1.InventoryService/CancelGoodsReceipt"
+	InventoryService_GetPartSuppliers_FullMethodName            = "/vietgara.inventory.v1.InventoryService/GetPartSuppliers"
+	InventoryService_PutPartSuppliers_FullMethodName            = "/vietgara.inventory.v1.InventoryService/PutPartSuppliers"
+	InventoryService_GetRepairOrderStockIssue_FullMethodName    = "/vietgara.inventory.v1.InventoryService/GetRepairOrderStockIssue"
+	InventoryService_PostStockIssue_FullMethodName              = "/vietgara.inventory.v1.InventoryService/PostStockIssue"
+	InventoryService_ListStockCounts_FullMethodName             = "/vietgara.inventory.v1.InventoryService/ListStockCounts"
+	InventoryService_GetStockCount_FullMethodName               = "/vietgara.inventory.v1.InventoryService/GetStockCount"
+	InventoryService_CreateStockCount_FullMethodName            = "/vietgara.inventory.v1.InventoryService/CreateStockCount"
+	InventoryService_UpdateStockCount_FullMethodName            = "/vietgara.inventory.v1.InventoryService/UpdateStockCount"
+	InventoryService_AddStockCountLines_FullMethodName          = "/vietgara.inventory.v1.InventoryService/AddStockCountLines"
+	InventoryService_UpdateStockCountLine_FullMethodName        = "/vietgara.inventory.v1.InventoryService/UpdateStockCountLine"
+	InventoryService_DeleteStockCountLine_FullMethodName        = "/vietgara.inventory.v1.InventoryService/DeleteStockCountLine"
+	InventoryService_MergeStockCounts_FullMethodName            = "/vietgara.inventory.v1.InventoryService/MergeStockCounts"
+	InventoryService_CompleteStockCount_FullMethodName          = "/vietgara.inventory.v1.InventoryService/CompleteStockCount"
+	InventoryService_CancelStockCount_FullMethodName            = "/vietgara.inventory.v1.InventoryService/CancelStockCount"
+	InventoryService_GetStockCountRecommendation_FullMethodName = "/vietgara.inventory.v1.InventoryService/GetStockCountRecommendation"
+	InventoryService_ListWriteOffs_FullMethodName               = "/vietgara.inventory.v1.InventoryService/ListWriteOffs"
+	InventoryService_GetWriteOff_FullMethodName                 = "/vietgara.inventory.v1.InventoryService/GetWriteOff"
+	InventoryService_CreateWriteOff_FullMethodName              = "/vietgara.inventory.v1.InventoryService/CreateWriteOff"
+	InventoryService_CancelWriteOff_FullMethodName              = "/vietgara.inventory.v1.InventoryService/CancelWriteOff"
+	InventoryService_ListSupplierReturns_FullMethodName         = "/vietgara.inventory.v1.InventoryService/ListSupplierReturns"
+	InventoryService_GetSupplierReturn_FullMethodName           = "/vietgara.inventory.v1.InventoryService/GetSupplierReturn"
+	InventoryService_CreateSupplierReturn_FullMethodName        = "/vietgara.inventory.v1.InventoryService/CreateSupplierReturn"
+	InventoryService_CancelSupplierReturn_FullMethodName        = "/vietgara.inventory.v1.InventoryService/CancelSupplierReturn"
+	InventoryService_ReturnRepairOrderPart_FullMethodName       = "/vietgara.inventory.v1.InventoryService/ReturnRepairOrderPart"
+	InventoryService_ListRepairOrderPartReturns_FullMethodName  = "/vietgara.inventory.v1.InventoryService/ListRepairOrderPartReturns"
+	InventoryService_GetPurchasesReport_FullMethodName          = "/vietgara.inventory.v1.InventoryService/GetPurchasesReport"
+	InventoryService_GetStockValuationReport_FullMethodName     = "/vietgara.inventory.v1.InventoryService/GetStockValuationReport"
 )
 
 // InventoryServiceClient is the client API for InventoryService service.
@@ -118,6 +119,12 @@ type InventoryServiceClient interface {
 	// Cancelling a draft just closes it; cancelling a completed count posts
 	// the reversal of its adjustments.
 	CancelStockCount(ctx context.Context, in *CancelStockCountRequest, opts ...grpc.CallOption) (*CancelStockCountResponse, error)
+	// Whether the garage should do a stock count (Release 12.1): stock changes
+	// are not recorded while the plan excludes inventory, so after the plan
+	// includes it again the on-hand quantities are the last tracked state. The
+	// recommendation ends when a stock count of the garage is completed.
+	// Needs PERMISSION_INVENTORY_READ.
+	GetStockCountRecommendation(ctx context.Context, in *GetStockCountRecommendationRequest, opts ...grpc.CallOption) (*GetStockCountRecommendationResponse, error)
 	// Write-offs (FR-INV-09, Release 7.1). Reads need PERMISSION_INVENTORY_READ,
 	// changes PERMISSION_INVENTORY_ADJUST. Creating one posts it; it is
 	// refused with INSUFFICIENT_STOCK when a part is not on hand in that
@@ -392,6 +399,16 @@ func (c *inventoryServiceClient) CancelStockCount(ctx context.Context, in *Cance
 	return out, nil
 }
 
+func (c *inventoryServiceClient) GetStockCountRecommendation(ctx context.Context, in *GetStockCountRecommendationRequest, opts ...grpc.CallOption) (*GetStockCountRecommendationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetStockCountRecommendationResponse)
+	err := c.cc.Invoke(ctx, InventoryService_GetStockCountRecommendation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *inventoryServiceClient) ListWriteOffs(ctx context.Context, in *ListWriteOffsRequest, opts ...grpc.CallOption) (*ListWriteOffsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListWriteOffsResponse)
@@ -574,6 +591,12 @@ type InventoryServiceServer interface {
 	// Cancelling a draft just closes it; cancelling a completed count posts
 	// the reversal of its adjustments.
 	CancelStockCount(context.Context, *CancelStockCountRequest) (*CancelStockCountResponse, error)
+	// Whether the garage should do a stock count (Release 12.1): stock changes
+	// are not recorded while the plan excludes inventory, so after the plan
+	// includes it again the on-hand quantities are the last tracked state. The
+	// recommendation ends when a stock count of the garage is completed.
+	// Needs PERMISSION_INVENTORY_READ.
+	GetStockCountRecommendation(context.Context, *GetStockCountRecommendationRequest) (*GetStockCountRecommendationResponse, error)
 	// Write-offs (FR-INV-09, Release 7.1). Reads need PERMISSION_INVENTORY_READ,
 	// changes PERMISSION_INVENTORY_ADJUST. Creating one posts it; it is
 	// refused with INSUFFICIENT_STOCK when a part is not on hand in that
@@ -686,6 +709,9 @@ func (UnimplementedInventoryServiceServer) CompleteStockCount(context.Context, *
 }
 func (UnimplementedInventoryServiceServer) CancelStockCount(context.Context, *CancelStockCountRequest) (*CancelStockCountResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelStockCount not implemented")
+}
+func (UnimplementedInventoryServiceServer) GetStockCountRecommendation(context.Context, *GetStockCountRecommendationRequest) (*GetStockCountRecommendationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStockCountRecommendation not implemented")
 }
 func (UnimplementedInventoryServiceServer) ListWriteOffs(context.Context, *ListWriteOffsRequest) (*ListWriteOffsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListWriteOffs not implemented")
@@ -1158,6 +1184,24 @@ func _InventoryService_CancelStockCount_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InventoryService_GetStockCountRecommendation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStockCountRecommendationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InventoryServiceServer).GetStockCountRecommendation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InventoryService_GetStockCountRecommendation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InventoryServiceServer).GetStockCountRecommendation(ctx, req.(*GetStockCountRecommendationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _InventoryService_ListWriteOffs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListWriteOffsRequest)
 	if err := dec(in); err != nil {
@@ -1472,6 +1516,10 @@ var InventoryService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelStockCount",
 			Handler:    _InventoryService_CancelStockCount_Handler,
+		},
+		{
+			MethodName: "GetStockCountRecommendation",
+			Handler:    _InventoryService_GetStockCountRecommendation_Handler,
 		},
 		{
 			MethodName: "ListWriteOffs",

@@ -1426,6 +1426,45 @@ func local_request_InventoryService_CancelStockCount_0(ctx context.Context, mars
 	return msg, metadata, err
 }
 
+func request_InventoryService_GetStockCountRecommendation_0(ctx context.Context, marshaler runtime.Marshaler, client InventoryServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetStockCountRecommendationRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	val, ok := pathParams["garage_id"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "garage_id")
+	}
+	protoReq.GarageId, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "garage_id", err)
+	}
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	msg, err := client.GetStockCountRecommendation(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_InventoryService_GetStockCountRecommendation_0(ctx context.Context, marshaler runtime.Marshaler, server InventoryServiceServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq GetStockCountRecommendationRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	val, ok := pathParams["garage_id"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "garage_id")
+	}
+	protoReq.GarageId, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "garage_id", err)
+	}
+	msg, err := server.GetStockCountRecommendation(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 var filter_InventoryService_ListWriteOffs_0 = &utilities.DoubleArray{Encoding: map[string]int{"garage_id": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
 
 func request_InventoryService_ListWriteOffs_0(ctx context.Context, marshaler runtime.Marshaler, client InventoryServiceClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
@@ -2542,6 +2581,26 @@ func RegisterInventoryServiceHandlerServer(ctx context.Context, mux *runtime.Ser
 		}
 		forward_InventoryService_CancelStockCount_0(annotatedContext, mux, outboundMarshaler, w, req, response_InventoryService_CancelStockCount_0{resp.(*CancelStockCountResponse)}, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodGet, pattern_InventoryService_GetStockCountRecommendation_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/vietgara.inventory.v1.InventoryService/GetStockCountRecommendation", runtime.WithHTTPPathPattern("/api/v1/garages/{garage_id}/inventory/stock-count-recommendation"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_InventoryService_GetStockCountRecommendation_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_InventoryService_GetStockCountRecommendation_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodGet, pattern_InventoryService_ListWriteOffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -3213,6 +3272,23 @@ func RegisterInventoryServiceHandlerClient(ctx context.Context, mux *runtime.Ser
 		}
 		forward_InventoryService_CancelStockCount_0(annotatedContext, mux, outboundMarshaler, w, req, response_InventoryService_CancelStockCount_0{resp.(*CancelStockCountResponse)}, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodGet, pattern_InventoryService_GetStockCountRecommendation_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/vietgara.inventory.v1.InventoryService/GetStockCountRecommendation", runtime.WithHTTPPathPattern("/api/v1/garages/{garage_id}/inventory/stock-count-recommendation"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_InventoryService_GetStockCountRecommendation_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_InventoryService_GetStockCountRecommendation_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodGet, pattern_InventoryService_ListWriteOffs_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -3628,77 +3704,79 @@ func (m response_InventoryService_ReturnRepairOrderPart_0) XXX_ResponseBody() in
 }
 
 var (
-	pattern_InventoryService_ListStockLevels_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-levels"}, ""))
-	pattern_InventoryService_GetStockLevel_0              = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-levels", "part_id"}, ""))
-	pattern_InventoryService_ListStockTransactions_0      = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 2, 5}, []string{"api", "v1", "garages", "garage_id", "reports", "stock-movements"}, ""))
-	pattern_InventoryService_ListGoodsReceipts_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "goods-receipts"}, ""))
-	pattern_InventoryService_GetGoodsReceipt_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, ""))
-	pattern_InventoryService_CreateGoodsReceipt_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "goods-receipts"}, ""))
-	pattern_InventoryService_UpdateGoodsReceipt_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, ""))
-	pattern_InventoryService_CompleteGoodsReceipt_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, "complete"))
-	pattern_InventoryService_CancelGoodsReceipt_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, "cancel"))
-	pattern_InventoryService_GetPartSuppliers_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "parts", "part_id", "suppliers"}, ""))
-	pattern_InventoryService_PutPartSuppliers_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "parts", "part_id", "suppliers"}, ""))
-	pattern_InventoryService_GetRepairOrderStockIssue_0   = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "repair-orders", "repair_order_id", "stock-issue"}, ""))
-	pattern_InventoryService_PostStockIssue_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-issues", "stock_issue_id"}, "post"))
-	pattern_InventoryService_ListStockCounts_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-counts"}, ""))
-	pattern_InventoryService_GetStockCount_0              = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, ""))
-	pattern_InventoryService_CreateStockCount_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-counts"}, ""))
-	pattern_InventoryService_UpdateStockCount_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, ""))
-	pattern_InventoryService_AddStockCountLines_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id", "lines"}, ""))
-	pattern_InventoryService_UpdateStockCountLine_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6, 1, 0, 4, 1, 5, 7}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id", "lines", "line_id"}, ""))
-	pattern_InventoryService_DeleteStockCountLine_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6, 1, 0, 4, 1, 5, 7}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id", "lines", "line_id"}, ""))
-	pattern_InventoryService_MergeStockCounts_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-counts"}, "merge"))
-	pattern_InventoryService_CompleteStockCount_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, "complete"))
-	pattern_InventoryService_CancelStockCount_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, "cancel"))
-	pattern_InventoryService_ListWriteOffs_0              = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "write-offs"}, ""))
-	pattern_InventoryService_GetWriteOff_0                = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "write-offs", "write_off_id"}, ""))
-	pattern_InventoryService_CreateWriteOff_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "write-offs"}, ""))
-	pattern_InventoryService_CancelWriteOff_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "write-offs", "write_off_id"}, "cancel"))
-	pattern_InventoryService_ListSupplierReturns_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "supplier-returns"}, ""))
-	pattern_InventoryService_GetSupplierReturn_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "supplier-returns", "supplier_return_id"}, ""))
-	pattern_InventoryService_CreateSupplierReturn_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "supplier-returns"}, ""))
-	pattern_InventoryService_CancelSupplierReturn_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "supplier-returns", "supplier_return_id"}, "cancel"))
-	pattern_InventoryService_ReturnRepairOrderPart_0      = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "repair-orders", "repair_order_id", "part-returns"}, ""))
-	pattern_InventoryService_ListRepairOrderPartReturns_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "repair-orders", "repair_order_id", "part-returns"}, ""))
-	pattern_InventoryService_GetPurchasesReport_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 2, 5}, []string{"api", "v1", "garages", "garage_id", "reports", "purchases"}, ""))
-	pattern_InventoryService_GetStockValuationReport_0    = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 2, 5}, []string{"api", "v1", "garages", "garage_id", "reports", "stock-valuation"}, ""))
+	pattern_InventoryService_ListStockLevels_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-levels"}, ""))
+	pattern_InventoryService_GetStockLevel_0               = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-levels", "part_id"}, ""))
+	pattern_InventoryService_ListStockTransactions_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 2, 5}, []string{"api", "v1", "garages", "garage_id", "reports", "stock-movements"}, ""))
+	pattern_InventoryService_ListGoodsReceipts_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "goods-receipts"}, ""))
+	pattern_InventoryService_GetGoodsReceipt_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, ""))
+	pattern_InventoryService_CreateGoodsReceipt_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "goods-receipts"}, ""))
+	pattern_InventoryService_UpdateGoodsReceipt_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, ""))
+	pattern_InventoryService_CompleteGoodsReceipt_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, "complete"))
+	pattern_InventoryService_CancelGoodsReceipt_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "goods-receipts", "goods_receipt_id"}, "cancel"))
+	pattern_InventoryService_GetPartSuppliers_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "parts", "part_id", "suppliers"}, ""))
+	pattern_InventoryService_PutPartSuppliers_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "parts", "part_id", "suppliers"}, ""))
+	pattern_InventoryService_GetRepairOrderStockIssue_0    = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "repair-orders", "repair_order_id", "stock-issue"}, ""))
+	pattern_InventoryService_PostStockIssue_0              = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-issues", "stock_issue_id"}, "post"))
+	pattern_InventoryService_ListStockCounts_0             = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-counts"}, ""))
+	pattern_InventoryService_GetStockCount_0               = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, ""))
+	pattern_InventoryService_CreateStockCount_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-counts"}, ""))
+	pattern_InventoryService_UpdateStockCount_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, ""))
+	pattern_InventoryService_AddStockCountLines_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id", "lines"}, ""))
+	pattern_InventoryService_UpdateStockCountLine_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6, 1, 0, 4, 1, 5, 7}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id", "lines", "line_id"}, ""))
+	pattern_InventoryService_DeleteStockCountLine_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6, 1, 0, 4, 1, 5, 7}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id", "lines", "line_id"}, ""))
+	pattern_InventoryService_MergeStockCounts_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "stock-counts"}, "merge"))
+	pattern_InventoryService_CompleteStockCount_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, "complete"))
+	pattern_InventoryService_CancelStockCount_0            = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "stock-counts", "stock_count_id"}, "cancel"))
+	pattern_InventoryService_GetStockCountRecommendation_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 2, 5}, []string{"api", "v1", "garages", "garage_id", "inventory", "stock-count-recommendation"}, ""))
+	pattern_InventoryService_ListWriteOffs_0               = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "write-offs"}, ""))
+	pattern_InventoryService_GetWriteOff_0                 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "write-offs", "write_off_id"}, ""))
+	pattern_InventoryService_CreateWriteOff_0              = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "write-offs"}, ""))
+	pattern_InventoryService_CancelWriteOff_0              = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "write-offs", "write_off_id"}, "cancel"))
+	pattern_InventoryService_ListSupplierReturns_0         = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "supplier-returns"}, ""))
+	pattern_InventoryService_GetSupplierReturn_0           = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "supplier-returns", "supplier_return_id"}, ""))
+	pattern_InventoryService_CreateSupplierReturn_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4}, []string{"api", "v1", "garages", "garage_id", "supplier-returns"}, ""))
+	pattern_InventoryService_CancelSupplierReturn_0        = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5}, []string{"api", "v1", "garages", "garage_id", "supplier-returns", "supplier_return_id"}, "cancel"))
+	pattern_InventoryService_ReturnRepairOrderPart_0       = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "repair-orders", "repair_order_id", "part-returns"}, ""))
+	pattern_InventoryService_ListRepairOrderPartReturns_0  = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 1, 0, 4, 1, 5, 5, 2, 6}, []string{"api", "v1", "garages", "garage_id", "repair-orders", "repair_order_id", "part-returns"}, ""))
+	pattern_InventoryService_GetPurchasesReport_0          = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 2, 5}, []string{"api", "v1", "garages", "garage_id", "reports", "purchases"}, ""))
+	pattern_InventoryService_GetStockValuationReport_0     = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 1, 0, 4, 1, 5, 3, 2, 4, 2, 5}, []string{"api", "v1", "garages", "garage_id", "reports", "stock-valuation"}, ""))
 )
 
 var (
-	forward_InventoryService_ListStockLevels_0            = runtime.ForwardResponseMessage
-	forward_InventoryService_GetStockLevel_0              = runtime.ForwardResponseMessage
-	forward_InventoryService_ListStockTransactions_0      = runtime.ForwardResponseMessage
-	forward_InventoryService_ListGoodsReceipts_0          = runtime.ForwardResponseMessage
-	forward_InventoryService_GetGoodsReceipt_0            = runtime.ForwardResponseMessage
-	forward_InventoryService_CreateGoodsReceipt_0         = runtime.ForwardResponseMessage
-	forward_InventoryService_UpdateGoodsReceipt_0         = runtime.ForwardResponseMessage
-	forward_InventoryService_CompleteGoodsReceipt_0       = runtime.ForwardResponseMessage
-	forward_InventoryService_CancelGoodsReceipt_0         = runtime.ForwardResponseMessage
-	forward_InventoryService_GetPartSuppliers_0           = runtime.ForwardResponseMessage
-	forward_InventoryService_PutPartSuppliers_0           = runtime.ForwardResponseMessage
-	forward_InventoryService_GetRepairOrderStockIssue_0   = runtime.ForwardResponseMessage
-	forward_InventoryService_PostStockIssue_0             = runtime.ForwardResponseMessage
-	forward_InventoryService_ListStockCounts_0            = runtime.ForwardResponseMessage
-	forward_InventoryService_GetStockCount_0              = runtime.ForwardResponseMessage
-	forward_InventoryService_CreateStockCount_0           = runtime.ForwardResponseMessage
-	forward_InventoryService_UpdateStockCount_0           = runtime.ForwardResponseMessage
-	forward_InventoryService_AddStockCountLines_0         = runtime.ForwardResponseMessage
-	forward_InventoryService_UpdateStockCountLine_0       = runtime.ForwardResponseMessage
-	forward_InventoryService_DeleteStockCountLine_0       = runtime.ForwardResponseMessage
-	forward_InventoryService_MergeStockCounts_0           = runtime.ForwardResponseMessage
-	forward_InventoryService_CompleteStockCount_0         = runtime.ForwardResponseMessage
-	forward_InventoryService_CancelStockCount_0           = runtime.ForwardResponseMessage
-	forward_InventoryService_ListWriteOffs_0              = runtime.ForwardResponseMessage
-	forward_InventoryService_GetWriteOff_0                = runtime.ForwardResponseMessage
-	forward_InventoryService_CreateWriteOff_0             = runtime.ForwardResponseMessage
-	forward_InventoryService_CancelWriteOff_0             = runtime.ForwardResponseMessage
-	forward_InventoryService_ListSupplierReturns_0        = runtime.ForwardResponseMessage
-	forward_InventoryService_GetSupplierReturn_0          = runtime.ForwardResponseMessage
-	forward_InventoryService_CreateSupplierReturn_0       = runtime.ForwardResponseMessage
-	forward_InventoryService_CancelSupplierReturn_0       = runtime.ForwardResponseMessage
-	forward_InventoryService_ReturnRepairOrderPart_0      = runtime.ForwardResponseMessage
-	forward_InventoryService_ListRepairOrderPartReturns_0 = runtime.ForwardResponseMessage
-	forward_InventoryService_GetPurchasesReport_0         = runtime.ForwardResponseMessage
-	forward_InventoryService_GetStockValuationReport_0    = runtime.ForwardResponseMessage
+	forward_InventoryService_ListStockLevels_0             = runtime.ForwardResponseMessage
+	forward_InventoryService_GetStockLevel_0               = runtime.ForwardResponseMessage
+	forward_InventoryService_ListStockTransactions_0       = runtime.ForwardResponseMessage
+	forward_InventoryService_ListGoodsReceipts_0           = runtime.ForwardResponseMessage
+	forward_InventoryService_GetGoodsReceipt_0             = runtime.ForwardResponseMessage
+	forward_InventoryService_CreateGoodsReceipt_0          = runtime.ForwardResponseMessage
+	forward_InventoryService_UpdateGoodsReceipt_0          = runtime.ForwardResponseMessage
+	forward_InventoryService_CompleteGoodsReceipt_0        = runtime.ForwardResponseMessage
+	forward_InventoryService_CancelGoodsReceipt_0          = runtime.ForwardResponseMessage
+	forward_InventoryService_GetPartSuppliers_0            = runtime.ForwardResponseMessage
+	forward_InventoryService_PutPartSuppliers_0            = runtime.ForwardResponseMessage
+	forward_InventoryService_GetRepairOrderStockIssue_0    = runtime.ForwardResponseMessage
+	forward_InventoryService_PostStockIssue_0              = runtime.ForwardResponseMessage
+	forward_InventoryService_ListStockCounts_0             = runtime.ForwardResponseMessage
+	forward_InventoryService_GetStockCount_0               = runtime.ForwardResponseMessage
+	forward_InventoryService_CreateStockCount_0            = runtime.ForwardResponseMessage
+	forward_InventoryService_UpdateStockCount_0            = runtime.ForwardResponseMessage
+	forward_InventoryService_AddStockCountLines_0          = runtime.ForwardResponseMessage
+	forward_InventoryService_UpdateStockCountLine_0        = runtime.ForwardResponseMessage
+	forward_InventoryService_DeleteStockCountLine_0        = runtime.ForwardResponseMessage
+	forward_InventoryService_MergeStockCounts_0            = runtime.ForwardResponseMessage
+	forward_InventoryService_CompleteStockCount_0          = runtime.ForwardResponseMessage
+	forward_InventoryService_CancelStockCount_0            = runtime.ForwardResponseMessage
+	forward_InventoryService_GetStockCountRecommendation_0 = runtime.ForwardResponseMessage
+	forward_InventoryService_ListWriteOffs_0               = runtime.ForwardResponseMessage
+	forward_InventoryService_GetWriteOff_0                 = runtime.ForwardResponseMessage
+	forward_InventoryService_CreateWriteOff_0              = runtime.ForwardResponseMessage
+	forward_InventoryService_CancelWriteOff_0              = runtime.ForwardResponseMessage
+	forward_InventoryService_ListSupplierReturns_0         = runtime.ForwardResponseMessage
+	forward_InventoryService_GetSupplierReturn_0           = runtime.ForwardResponseMessage
+	forward_InventoryService_CreateSupplierReturn_0        = runtime.ForwardResponseMessage
+	forward_InventoryService_CancelSupplierReturn_0        = runtime.ForwardResponseMessage
+	forward_InventoryService_ReturnRepairOrderPart_0       = runtime.ForwardResponseMessage
+	forward_InventoryService_ListRepairOrderPartReturns_0  = runtime.ForwardResponseMessage
+	forward_InventoryService_GetPurchasesReport_0          = runtime.ForwardResponseMessage
+	forward_InventoryService_GetStockValuationReport_0     = runtime.ForwardResponseMessage
 )
