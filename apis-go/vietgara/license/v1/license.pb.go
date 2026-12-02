@@ -167,6 +167,8 @@ const (
 	Feature_FEATURE_REPORTS Feature = 7
 	// Receivables and payables.
 	Feature_FEATURE_RECEIVABLES Feature = 8
+	// Booking: settings, the calendar and the public page (Release 14.0).
+	Feature_FEATURE_BOOKING Feature = 9
 )
 
 // Enum value maps for Feature.
@@ -181,6 +183,7 @@ var (
 		6: "FEATURE_DOCUMENTS",
 		7: "FEATURE_REPORTS",
 		8: "FEATURE_RECEIVABLES",
+		9: "FEATURE_BOOKING",
 	}
 	Feature_value = map[string]int32{
 		"FEATURE_UNSPECIFIED":   0,
@@ -192,6 +195,7 @@ var (
 		"FEATURE_DOCUMENTS":     6,
 		"FEATURE_REPORTS":       7,
 		"FEATURE_RECEIVABLES":   8,
+		"FEATURE_BOOKING":       9,
 	}
 )
 
@@ -4411,7 +4415,7 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x1aSUBSCRIPTION_STATUS_ACTIVE\x10\x02\x12 \n" +
 	"\x1cSUBSCRIPTION_STATUS_PAST_DUE\x10\x03\x12!\n" +
 	"\x1dSUBSCRIPTION_STATUS_SUSPENDED\x10\x04\x12!\n" +
-	"\x1dSUBSCRIPTION_STATUS_CANCELLED\x10\x05*\xed\x01\n" +
+	"\x1dSUBSCRIPTION_STATUS_CANCELLED\x10\x05*\x82\x02\n" +
 	"\aFeature\x12\x17\n" +
 	"\x13FEATURE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x11FEATURE_CUSTOMERS\x10\x01\x1a\x02\b\x01\x12\x16\n" +
@@ -4421,7 +4425,8 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x0fFEATURE_BILLING\x10\x05\x1a\x02\b\x01\x12\x19\n" +
 	"\x11FEATURE_DOCUMENTS\x10\x06\x1a\x02\b\x01\x12\x13\n" +
 	"\x0fFEATURE_REPORTS\x10\a\x12\x17\n" +
-	"\x13FEATURE_RECEIVABLES\x10\b*\x93\x01\n" +
+	"\x13FEATURE_RECEIVABLES\x10\b\x12\x13\n" +
+	"\x0fFEATURE_BOOKING\x10\t*\x93\x01\n" +
 	"\x0fTransactionKind\x12 \n" +
 	"\x1cTRANSACTION_KIND_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dTRANSACTION_KIND_REPAIR_ORDER\x10\x01\x12\x1a\n" +
