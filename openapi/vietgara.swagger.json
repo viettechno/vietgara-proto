@@ -3743,7 +3743,7 @@
     },
     "/api/v1/garages/{garageId}/entitlements": {
       "get": {
-        "summary": "What the garage may use; any active member may read it.",
+        "summary": "What the garage may use, with the garage's plan (name, status, period\nend, limits, the owner's usage, features); any active member may read it,\neven while the garage is locked. SUBSCRIPTION_NOT_FOUND (404) when the\nowner has no subscription.",
         "operationId": "LicenseService_GetGarageEntitlements",
         "responses": {
           "200": {
@@ -10745,37 +10745,6 @@
         ]
       }
     },
-    "/api/v1/garages/{garageId}/subscription": {
-      "get": {
-        "summary": "The garage's plan: name, status, period end, limits, the owner's current\nusage and the included features. Any active member may read it, even while\nthe garage is locked; it shows nothing about payment and changes nothing.\nSUBSCRIPTION_NOT_FOUND (404) when the owner has none.",
-        "operationId": "LicenseService_GetGarageSubscription",
-        "responses": {
-          "200": {
-            "description": "",
-            "schema": {
-              "$ref": "#/definitions/v1GarageSubscription"
-            }
-          },
-          "default": {
-            "description": "Error (API Specification Section 1.1).",
-            "schema": {
-              "$ref": "#/definitions/v1ErrorResponse"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "garageId",
-            "in": "path",
-            "required": true,
-            "type": "string"
-          }
-        ],
-        "tags": [
-          "LicenseService"
-        ]
-      }
-    },
     "/api/v1/garages/{garageId}/supplier-payables": {
       "get": {
         "summary": "The payables, oldest first.",
@@ -16266,9 +16235,26 @@
         "currentPeriodEnd": {
           "type": "string",
           "format": "date-time"
+        },
+        "planName": {
+          "type": "string",
+          "description": "The plan's display name."
+        },
+        "trialEndAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "End of the trial; unset once the subscription is no longer a trial."
+        },
+        "usage": {
+          "$ref": "#/definitions/v1Usage",
+          "description": "What the owner uses of the limits across all their garages."
+        },
+        "canChangePlan": {
+          "type": "boolean",
+          "description": "Whether the caller may change the plan: only the garage's owner."
         }
       },
-      "description": "Entitlements is what a garage may currently use, derived from its\nowner's subscription; the web admin uses it to lock UI."
+      "description": "Entitlements is what a garage may currently use, derived from its\nowner's subscription; the web admin uses it to lock UI. Any member of the\ngarage reads it, so it is also the staff's view of the garage's plan: it\nshows nothing about payment (no price, credit or payment request) and\nchanges nothing."
     },
     "v1Error": {
       "type": "object",
@@ -16587,50 +16573,6 @@
       ],
       "description": "GarageStatus: an inactive garage is hidden from staff and read-only for\nits owner until reactivated (FR-TEN-02)."
     },
-    "v1GarageSubscription": {
-      "type": "object",
-      "properties": {
-        "garageId": {
-          "type": "string"
-        },
-        "planCode": {
-          "type": "string"
-        },
-        "planName": {
-          "type": "string"
-        },
-        "status": {
-          "$ref": "#/definitions/v1SubscriptionStatus"
-        },
-        "trialEndAt": {
-          "type": "string",
-          "format": "date-time",
-          "description": "End of the trial; unset once the subscription is no longer a trial."
-        },
-        "currentPeriodEnd": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "limits": {
-          "$ref": "#/definitions/v1PlanLimits"
-        },
-        "usage": {
-          "$ref": "#/definitions/v1Usage",
-          "description": "What the owner uses of the limits across all their garages."
-        },
-        "features": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/v1Feature"
-          },
-          "description": "The features the plan includes (catalogue values only)."
-        },
-        "readOnly": {
-          "type": "boolean"
-        }
-      },
-      "description": "GarageSubscription is a garage's plan as its members see it: the owner's\nsubscription with their current usage, and nothing about payment (no price,\ncredit or payment request). It is read-only."
-    },
     "v1GetCustomerResponse": {
       "type": "object",
       "properties": {
@@ -16673,14 +16615,6 @@
       "properties": {
         "garage": {
           "$ref": "#/definitions/v1Garage"
-        }
-      }
-    },
-    "v1GetGarageSubscriptionResponse": {
-      "type": "object",
-      "properties": {
-        "subscription": {
-          "$ref": "#/definitions/v1GarageSubscription"
         }
       }
     },

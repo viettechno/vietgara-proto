@@ -1479,7 +1479,10 @@ func (x *Subscription) GetNextCreditExpiry() *timestamppb.Timestamp {
 }
 
 // Entitlements is what a garage may currently use, derived from its
-// owner's subscription; the web admin uses it to lock UI.
+// owner's subscription; the web admin uses it to lock UI. Any member of the
+// garage reads it, so it is also the staff's view of the garage's plan: it
+// shows nothing about payment (no price, credit or payment request) and
+// changes nothing.
 type Entitlements struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	GarageId string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
@@ -1490,8 +1493,16 @@ type Entitlements struct {
 	Limits           *PlanLimits            `protobuf:"bytes,5,opt,name=limits,proto3" json:"limits,omitempty"`
 	ReadOnly         bool                   `protobuf:"varint,6,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
 	CurrentPeriodEnd *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=current_period_end,json=currentPeriodEnd,proto3" json:"current_period_end,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The plan's display name.
+	PlanName string `protobuf:"bytes,8,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
+	// End of the trial; unset once the subscription is no longer a trial.
+	TrialEndAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=trial_end_at,json=trialEndAt,proto3" json:"trial_end_at,omitempty"`
+	// What the owner uses of the limits across all their garages.
+	Usage *Usage `protobuf:"bytes,10,opt,name=usage,proto3" json:"usage,omitempty"`
+	// Whether the caller may change the plan: only the garage's owner.
+	CanChangePlan bool `protobuf:"varint,11,opt,name=can_change_plan,json=canChangePlan,proto3" json:"can_change_plan,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Entitlements) Reset() {
@@ -1573,124 +1584,30 @@ func (x *Entitlements) GetCurrentPeriodEnd() *timestamppb.Timestamp {
 	return nil
 }
 
-// GarageSubscription is a garage's plan as its members see it: the owner's
-// subscription with their current usage, and nothing about payment (no price,
-// credit or payment request). It is read-only.
-type GarageSubscription struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	GarageId string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
-	PlanCode string                 `protobuf:"bytes,2,opt,name=plan_code,json=planCode,proto3" json:"plan_code,omitempty"`
-	PlanName string                 `protobuf:"bytes,3,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
-	Status   SubscriptionStatus     `protobuf:"varint,4,opt,name=status,proto3,enum=vietgara.license.v1.SubscriptionStatus" json:"status,omitempty"`
-	// End of the trial; unset once the subscription is no longer a trial.
-	TrialEndAt       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=trial_end_at,json=trialEndAt,proto3" json:"trial_end_at,omitempty"`
-	CurrentPeriodEnd *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=current_period_end,json=currentPeriodEnd,proto3" json:"current_period_end,omitempty"`
-	Limits           *PlanLimits            `protobuf:"bytes,7,opt,name=limits,proto3" json:"limits,omitempty"`
-	// What the owner uses of the limits across all their garages.
-	Usage *Usage `protobuf:"bytes,8,opt,name=usage,proto3" json:"usage,omitempty"`
-	// The features the plan includes (catalogue values only).
-	Features      []Feature `protobuf:"varint,9,rep,packed,name=features,proto3,enum=vietgara.license.v1.Feature" json:"features,omitempty"`
-	ReadOnly      bool      `protobuf:"varint,10,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GarageSubscription) Reset() {
-	*x = GarageSubscription{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GarageSubscription) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GarageSubscription) ProtoMessage() {}
-
-func (x *GarageSubscription) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GarageSubscription.ProtoReflect.Descriptor instead.
-func (*GarageSubscription) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *GarageSubscription) GetGarageId() string {
-	if x != nil {
-		return x.GarageId
-	}
-	return ""
-}
-
-func (x *GarageSubscription) GetPlanCode() string {
-	if x != nil {
-		return x.PlanCode
-	}
-	return ""
-}
-
-func (x *GarageSubscription) GetPlanName() string {
+func (x *Entitlements) GetPlanName() string {
 	if x != nil {
 		return x.PlanName
 	}
 	return ""
 }
 
-func (x *GarageSubscription) GetStatus() SubscriptionStatus {
-	if x != nil {
-		return x.Status
-	}
-	return SubscriptionStatus_SUBSCRIPTION_STATUS_UNSPECIFIED
-}
-
-func (x *GarageSubscription) GetTrialEndAt() *timestamppb.Timestamp {
+func (x *Entitlements) GetTrialEndAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.TrialEndAt
 	}
 	return nil
 }
 
-func (x *GarageSubscription) GetCurrentPeriodEnd() *timestamppb.Timestamp {
-	if x != nil {
-		return x.CurrentPeriodEnd
-	}
-	return nil
-}
-
-func (x *GarageSubscription) GetLimits() *PlanLimits {
-	if x != nil {
-		return x.Limits
-	}
-	return nil
-}
-
-func (x *GarageSubscription) GetUsage() *Usage {
+func (x *Entitlements) GetUsage() *Usage {
 	if x != nil {
 		return x.Usage
 	}
 	return nil
 }
 
-func (x *GarageSubscription) GetFeatures() []Feature {
+func (x *Entitlements) GetCanChangePlan() bool {
 	if x != nil {
-		return x.Features
-	}
-	return nil
-}
-
-func (x *GarageSubscription) GetReadOnly() bool {
-	if x != nil {
-		return x.ReadOnly
+		return x.CanChangePlan
 	}
 	return false
 }
@@ -1703,7 +1620,7 @@ type ListPlansRequest struct {
 
 func (x *ListPlansRequest) Reset() {
 	*x = ListPlansRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[9]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1715,7 +1632,7 @@ func (x *ListPlansRequest) String() string {
 func (*ListPlansRequest) ProtoMessage() {}
 
 func (x *ListPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[9]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1728,7 +1645,7 @@ func (x *ListPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlansRequest.ProtoReflect.Descriptor instead.
 func (*ListPlansRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{9}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{8}
 }
 
 type ListPlansResponse struct {
@@ -1743,7 +1660,7 @@ type ListPlansResponse struct {
 
 func (x *ListPlansResponse) Reset() {
 	*x = ListPlansResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[10]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1755,7 +1672,7 @@ func (x *ListPlansResponse) String() string {
 func (*ListPlansResponse) ProtoMessage() {}
 
 func (x *ListPlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[10]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1768,7 +1685,7 @@ func (x *ListPlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlansResponse.ProtoReflect.Descriptor instead.
 func (*ListPlansResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{10}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListPlansResponse) GetData() []*Plan {
@@ -1793,7 +1710,7 @@ type GetMySubscriptionRequest struct {
 
 func (x *GetMySubscriptionRequest) Reset() {
 	*x = GetMySubscriptionRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[11]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1805,7 +1722,7 @@ func (x *GetMySubscriptionRequest) String() string {
 func (*GetMySubscriptionRequest) ProtoMessage() {}
 
 func (x *GetMySubscriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[11]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1818,7 +1735,7 @@ func (x *GetMySubscriptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMySubscriptionRequest.ProtoReflect.Descriptor instead.
 func (*GetMySubscriptionRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{11}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{10}
 }
 
 type GetMySubscriptionResponse struct {
@@ -1830,7 +1747,7 @@ type GetMySubscriptionResponse struct {
 
 func (x *GetMySubscriptionResponse) Reset() {
 	*x = GetMySubscriptionResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[12]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1842,7 +1759,7 @@ func (x *GetMySubscriptionResponse) String() string {
 func (*GetMySubscriptionResponse) ProtoMessage() {}
 
 func (x *GetMySubscriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[12]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1855,7 +1772,7 @@ func (x *GetMySubscriptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMySubscriptionResponse.ProtoReflect.Descriptor instead.
 func (*GetMySubscriptionResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{12}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetMySubscriptionResponse) GetSubscription() *Subscription {
@@ -1875,7 +1792,7 @@ type CreatePlanPaymentRequestRequest struct {
 
 func (x *CreatePlanPaymentRequestRequest) Reset() {
 	*x = CreatePlanPaymentRequestRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[13]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1887,7 +1804,7 @@ func (x *CreatePlanPaymentRequestRequest) String() string {
 func (*CreatePlanPaymentRequestRequest) ProtoMessage() {}
 
 func (x *CreatePlanPaymentRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[13]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1900,7 +1817,7 @@ func (x *CreatePlanPaymentRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePlanPaymentRequestRequest.ProtoReflect.Descriptor instead.
 func (*CreatePlanPaymentRequestRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{13}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreatePlanPaymentRequestRequest) GetPlanId() string {
@@ -1926,7 +1843,7 @@ type CreatePlanPaymentRequestResponse struct {
 
 func (x *CreatePlanPaymentRequestResponse) Reset() {
 	*x = CreatePlanPaymentRequestResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[14]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1938,7 +1855,7 @@ func (x *CreatePlanPaymentRequestResponse) String() string {
 func (*CreatePlanPaymentRequestResponse) ProtoMessage() {}
 
 func (x *CreatePlanPaymentRequestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[14]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1951,7 +1868,7 @@ func (x *CreatePlanPaymentRequestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePlanPaymentRequestResponse.ProtoReflect.Descriptor instead.
 func (*CreatePlanPaymentRequestResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{14}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreatePlanPaymentRequestResponse) GetRequest() *PlanPaymentRequest {
@@ -1971,7 +1888,7 @@ type ListMyPlanPaymentRequestsRequest struct {
 
 func (x *ListMyPlanPaymentRequestsRequest) Reset() {
 	*x = ListMyPlanPaymentRequestsRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[15]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1983,7 +1900,7 @@ func (x *ListMyPlanPaymentRequestsRequest) String() string {
 func (*ListMyPlanPaymentRequestsRequest) ProtoMessage() {}
 
 func (x *ListMyPlanPaymentRequestsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[15]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1996,7 +1913,7 @@ func (x *ListMyPlanPaymentRequestsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyPlanPaymentRequestsRequest.ProtoReflect.Descriptor instead.
 func (*ListMyPlanPaymentRequestsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{15}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListMyPlanPaymentRequestsRequest) GetStatus() PlanPaymentStatus {
@@ -2015,7 +1932,7 @@ type ListMyPlanPaymentRequestsResponse struct {
 
 func (x *ListMyPlanPaymentRequestsResponse) Reset() {
 	*x = ListMyPlanPaymentRequestsResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[16]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2027,7 +1944,7 @@ func (x *ListMyPlanPaymentRequestsResponse) String() string {
 func (*ListMyPlanPaymentRequestsResponse) ProtoMessage() {}
 
 func (x *ListMyPlanPaymentRequestsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[16]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2040,7 +1957,7 @@ func (x *ListMyPlanPaymentRequestsResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListMyPlanPaymentRequestsResponse.ProtoReflect.Descriptor instead.
 func (*ListMyPlanPaymentRequestsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{16}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListMyPlanPaymentRequestsResponse) GetData() []*PlanPaymentRequest {
@@ -2059,7 +1976,7 @@ type GetMyPlanPaymentRequestRequest struct {
 
 func (x *GetMyPlanPaymentRequestRequest) Reset() {
 	*x = GetMyPlanPaymentRequestRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[17]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2071,7 +1988,7 @@ func (x *GetMyPlanPaymentRequestRequest) String() string {
 func (*GetMyPlanPaymentRequestRequest) ProtoMessage() {}
 
 func (x *GetMyPlanPaymentRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[17]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2084,7 +2001,7 @@ func (x *GetMyPlanPaymentRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyPlanPaymentRequestRequest.ProtoReflect.Descriptor instead.
 func (*GetMyPlanPaymentRequestRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{17}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetMyPlanPaymentRequestRequest) GetRequestId() string {
@@ -2103,7 +2020,7 @@ type GetMyPlanPaymentRequestResponse struct {
 
 func (x *GetMyPlanPaymentRequestResponse) Reset() {
 	*x = GetMyPlanPaymentRequestResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[18]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +2032,7 @@ func (x *GetMyPlanPaymentRequestResponse) String() string {
 func (*GetMyPlanPaymentRequestResponse) ProtoMessage() {}
 
 func (x *GetMyPlanPaymentRequestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[18]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2128,7 +2045,7 @@ func (x *GetMyPlanPaymentRequestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyPlanPaymentRequestResponse.ProtoReflect.Descriptor instead.
 func (*GetMyPlanPaymentRequestResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{18}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetMyPlanPaymentRequestResponse) GetRequest() *PlanPaymentRequest {
@@ -2150,7 +2067,7 @@ type PaymentEvidence struct {
 
 func (x *PaymentEvidence) Reset() {
 	*x = PaymentEvidence{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[19]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2162,7 +2079,7 @@ func (x *PaymentEvidence) String() string {
 func (*PaymentEvidence) ProtoMessage() {}
 
 func (x *PaymentEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[19]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2175,7 +2092,7 @@ func (x *PaymentEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaymentEvidence.ProtoReflect.Descriptor instead.
 func (*PaymentEvidence) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{19}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *PaymentEvidence) GetContent() []byte {
@@ -2214,7 +2131,7 @@ type SubmitPlanPaymentRequest struct {
 
 func (x *SubmitPlanPaymentRequest) Reset() {
 	*x = SubmitPlanPaymentRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[20]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2226,7 +2143,7 @@ func (x *SubmitPlanPaymentRequest) String() string {
 func (*SubmitPlanPaymentRequest) ProtoMessage() {}
 
 func (x *SubmitPlanPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[20]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2239,7 +2156,7 @@ func (x *SubmitPlanPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitPlanPaymentRequest.ProtoReflect.Descriptor instead.
 func (*SubmitPlanPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{20}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SubmitPlanPaymentRequest) GetRequestId() string {
@@ -2321,7 +2238,7 @@ type SubmitPlanPaymentResponse struct {
 
 func (x *SubmitPlanPaymentResponse) Reset() {
 	*x = SubmitPlanPaymentResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[21]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2333,7 +2250,7 @@ func (x *SubmitPlanPaymentResponse) String() string {
 func (*SubmitPlanPaymentResponse) ProtoMessage() {}
 
 func (x *SubmitPlanPaymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[21]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2346,7 +2263,7 @@ func (x *SubmitPlanPaymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubmitPlanPaymentResponse.ProtoReflect.Descriptor instead.
 func (*SubmitPlanPaymentResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{21}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SubmitPlanPaymentResponse) GetRequest() *PlanPaymentRequest {
@@ -2365,7 +2282,7 @@ type CancelPlanPaymentRequest struct {
 
 func (x *CancelPlanPaymentRequest) Reset() {
 	*x = CancelPlanPaymentRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[22]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2377,7 +2294,7 @@ func (x *CancelPlanPaymentRequest) String() string {
 func (*CancelPlanPaymentRequest) ProtoMessage() {}
 
 func (x *CancelPlanPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[22]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2390,7 +2307,7 @@ func (x *CancelPlanPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelPlanPaymentRequest.ProtoReflect.Descriptor instead.
 func (*CancelPlanPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{22}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CancelPlanPaymentRequest) GetRequestId() string {
@@ -2409,7 +2326,7 @@ type CancelPlanPaymentResponse struct {
 
 func (x *CancelPlanPaymentResponse) Reset() {
 	*x = CancelPlanPaymentResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[23]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2421,7 +2338,7 @@ func (x *CancelPlanPaymentResponse) String() string {
 func (*CancelPlanPaymentResponse) ProtoMessage() {}
 
 func (x *CancelPlanPaymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[23]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2434,7 +2351,7 @@ func (x *CancelPlanPaymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelPlanPaymentResponse.ProtoReflect.Descriptor instead.
 func (*CancelPlanPaymentResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{23}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *CancelPlanPaymentResponse) GetRequest() *PlanPaymentRequest {
@@ -2452,7 +2369,7 @@ type ListMyCreditLedgerRequest struct {
 
 func (x *ListMyCreditLedgerRequest) Reset() {
 	*x = ListMyCreditLedgerRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[24]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2464,7 +2381,7 @@ func (x *ListMyCreditLedgerRequest) String() string {
 func (*ListMyCreditLedgerRequest) ProtoMessage() {}
 
 func (x *ListMyCreditLedgerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[24]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2477,7 +2394,7 @@ func (x *ListMyCreditLedgerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyCreditLedgerRequest.ProtoReflect.Descriptor instead.
 func (*ListMyCreditLedgerRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{24}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{23}
 }
 
 type ListMyCreditLedgerResponse struct {
@@ -2489,7 +2406,7 @@ type ListMyCreditLedgerResponse struct {
 
 func (x *ListMyCreditLedgerResponse) Reset() {
 	*x = ListMyCreditLedgerResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[25]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2501,7 +2418,7 @@ func (x *ListMyCreditLedgerResponse) String() string {
 func (*ListMyCreditLedgerResponse) ProtoMessage() {}
 
 func (x *ListMyCreditLedgerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[25]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2514,7 +2431,7 @@ func (x *ListMyCreditLedgerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMyCreditLedgerResponse.ProtoReflect.Descriptor instead.
 func (*ListMyCreditLedgerResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{25}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ListMyCreditLedgerResponse) GetData() []*CreditLedgerEntry {
@@ -2532,7 +2449,7 @@ type GetPaymentInstructionsRequest struct {
 
 func (x *GetPaymentInstructionsRequest) Reset() {
 	*x = GetPaymentInstructionsRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[26]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2544,7 +2461,7 @@ func (x *GetPaymentInstructionsRequest) String() string {
 func (*GetPaymentInstructionsRequest) ProtoMessage() {}
 
 func (x *GetPaymentInstructionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[26]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2557,7 +2474,7 @@ func (x *GetPaymentInstructionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPaymentInstructionsRequest.ProtoReflect.Descriptor instead.
 func (*GetPaymentInstructionsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{26}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{25}
 }
 
 type GetPaymentInstructionsResponse struct {
@@ -2569,7 +2486,7 @@ type GetPaymentInstructionsResponse struct {
 
 func (x *GetPaymentInstructionsResponse) Reset() {
 	*x = GetPaymentInstructionsResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[27]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2581,7 +2498,7 @@ func (x *GetPaymentInstructionsResponse) String() string {
 func (*GetPaymentInstructionsResponse) ProtoMessage() {}
 
 func (x *GetPaymentInstructionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[27]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2594,7 +2511,7 @@ func (x *GetPaymentInstructionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPaymentInstructionsResponse.ProtoReflect.Descriptor instead.
 func (*GetPaymentInstructionsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{27}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetPaymentInstructionsResponse) GetInstructions() *PaymentInstructions {
@@ -2613,7 +2530,7 @@ type GetGarageEntitlementsRequest struct {
 
 func (x *GetGarageEntitlementsRequest) Reset() {
 	*x = GetGarageEntitlementsRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[28]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2625,7 +2542,7 @@ func (x *GetGarageEntitlementsRequest) String() string {
 func (*GetGarageEntitlementsRequest) ProtoMessage() {}
 
 func (x *GetGarageEntitlementsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[28]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2638,7 +2555,7 @@ func (x *GetGarageEntitlementsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGarageEntitlementsRequest.ProtoReflect.Descriptor instead.
 func (*GetGarageEntitlementsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{28}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetGarageEntitlementsRequest) GetGarageId() string {
@@ -2657,7 +2574,7 @@ type GetGarageEntitlementsResponse struct {
 
 func (x *GetGarageEntitlementsResponse) Reset() {
 	*x = GetGarageEntitlementsResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[29]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2669,7 +2586,7 @@ func (x *GetGarageEntitlementsResponse) String() string {
 func (*GetGarageEntitlementsResponse) ProtoMessage() {}
 
 func (x *GetGarageEntitlementsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[29]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2682,100 +2599,12 @@ func (x *GetGarageEntitlementsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGarageEntitlementsResponse.ProtoReflect.Descriptor instead.
 func (*GetGarageEntitlementsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{29}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetGarageEntitlementsResponse) GetEntitlements() *Entitlements {
 	if x != nil {
 		return x.Entitlements
-	}
-	return nil
-}
-
-type GetGarageSubscriptionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetGarageSubscriptionRequest) Reset() {
-	*x = GetGarageSubscriptionRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[30]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetGarageSubscriptionRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetGarageSubscriptionRequest) ProtoMessage() {}
-
-func (x *GetGarageSubscriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[30]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetGarageSubscriptionRequest.ProtoReflect.Descriptor instead.
-func (*GetGarageSubscriptionRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{30}
-}
-
-func (x *GetGarageSubscriptionRequest) GetGarageId() string {
-	if x != nil {
-		return x.GarageId
-	}
-	return ""
-}
-
-type GetGarageSubscriptionResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Subscription  *GarageSubscription    `protobuf:"bytes,1,opt,name=subscription,proto3" json:"subscription,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *GetGarageSubscriptionResponse) Reset() {
-	*x = GetGarageSubscriptionResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *GetGarageSubscriptionResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*GetGarageSubscriptionResponse) ProtoMessage() {}
-
-func (x *GetGarageSubscriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use GetGarageSubscriptionResponse.ProtoReflect.Descriptor instead.
-func (*GetGarageSubscriptionResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{31}
-}
-
-func (x *GetGarageSubscriptionResponse) GetSubscription() *GarageSubscription {
-	if x != nil {
-		return x.Subscription
 	}
 	return nil
 }
@@ -2792,7 +2621,7 @@ type SubscriptionSummary struct {
 
 func (x *SubscriptionSummary) Reset() {
 	*x = SubscriptionSummary{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[32]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2804,7 +2633,7 @@ func (x *SubscriptionSummary) String() string {
 func (*SubscriptionSummary) ProtoMessage() {}
 
 func (x *SubscriptionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[32]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2817,7 +2646,7 @@ func (x *SubscriptionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SubscriptionSummary.ProtoReflect.Descriptor instead.
 func (*SubscriptionSummary) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{32}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *SubscriptionSummary) GetSubscription() *Subscription {
@@ -2849,7 +2678,7 @@ type ListAllPlansRequest struct {
 
 func (x *ListAllPlansRequest) Reset() {
 	*x = ListAllPlansRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[33]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2861,7 +2690,7 @@ func (x *ListAllPlansRequest) String() string {
 func (*ListAllPlansRequest) ProtoMessage() {}
 
 func (x *ListAllPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[33]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2874,7 +2703,7 @@ func (x *ListAllPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAllPlansRequest.ProtoReflect.Descriptor instead.
 func (*ListAllPlansRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{33}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{30}
 }
 
 type ListAllPlansResponse struct {
@@ -2888,7 +2717,7 @@ type ListAllPlansResponse struct {
 
 func (x *ListAllPlansResponse) Reset() {
 	*x = ListAllPlansResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[34]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2900,7 +2729,7 @@ func (x *ListAllPlansResponse) String() string {
 func (*ListAllPlansResponse) ProtoMessage() {}
 
 func (x *ListAllPlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[34]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2913,7 +2742,7 @@ func (x *ListAllPlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAllPlansResponse.ProtoReflect.Descriptor instead.
 func (*ListAllPlansResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{34}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListAllPlansResponse) GetData() []*Plan {
@@ -2939,7 +2768,7 @@ type CreatePlanRequest struct {
 
 func (x *CreatePlanRequest) Reset() {
 	*x = CreatePlanRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[35]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2951,7 +2780,7 @@ func (x *CreatePlanRequest) String() string {
 func (*CreatePlanRequest) ProtoMessage() {}
 
 func (x *CreatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[35]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2964,7 +2793,7 @@ func (x *CreatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePlanRequest.ProtoReflect.Descriptor instead.
 func (*CreatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{35}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CreatePlanRequest) GetPlan() *Plan {
@@ -2983,7 +2812,7 @@ type CreatePlanResponse struct {
 
 func (x *CreatePlanResponse) Reset() {
 	*x = CreatePlanResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[36]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2995,7 +2824,7 @@ func (x *CreatePlanResponse) String() string {
 func (*CreatePlanResponse) ProtoMessage() {}
 
 func (x *CreatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[36]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3008,7 +2837,7 @@ func (x *CreatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePlanResponse.ProtoReflect.Descriptor instead.
 func (*CreatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{36}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *CreatePlanResponse) GetPlan() *Plan {
@@ -3030,7 +2859,7 @@ type UpdatePlanRequest struct {
 
 func (x *UpdatePlanRequest) Reset() {
 	*x = UpdatePlanRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[37]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3042,7 +2871,7 @@ func (x *UpdatePlanRequest) String() string {
 func (*UpdatePlanRequest) ProtoMessage() {}
 
 func (x *UpdatePlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[37]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3055,7 +2884,7 @@ func (x *UpdatePlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlanRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePlanRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{37}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *UpdatePlanRequest) GetPlanId() string {
@@ -3088,7 +2917,7 @@ type UpdatePlanResponse struct {
 
 func (x *UpdatePlanResponse) Reset() {
 	*x = UpdatePlanResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[38]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3100,7 +2929,7 @@ func (x *UpdatePlanResponse) String() string {
 func (*UpdatePlanResponse) ProtoMessage() {}
 
 func (x *UpdatePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[38]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3113,7 +2942,7 @@ func (x *UpdatePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdatePlanResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePlanResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{38}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *UpdatePlanResponse) GetPlan() *Plan {
@@ -3136,7 +2965,7 @@ type ListSubscriptionsRequest struct {
 
 func (x *ListSubscriptionsRequest) Reset() {
 	*x = ListSubscriptionsRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[39]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3148,7 +2977,7 @@ func (x *ListSubscriptionsRequest) String() string {
 func (*ListSubscriptionsRequest) ProtoMessage() {}
 
 func (x *ListSubscriptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[39]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3161,7 +2990,7 @@ func (x *ListSubscriptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscriptionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSubscriptionsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{39}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListSubscriptionsRequest) GetQuery() string {
@@ -3202,7 +3031,7 @@ type ListSubscriptionsResponse struct {
 
 func (x *ListSubscriptionsResponse) Reset() {
 	*x = ListSubscriptionsResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[40]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3214,7 +3043,7 @@ func (x *ListSubscriptionsResponse) String() string {
 func (*ListSubscriptionsResponse) ProtoMessage() {}
 
 func (x *ListSubscriptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[40]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3227,7 +3056,7 @@ func (x *ListSubscriptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSubscriptionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSubscriptionsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{40}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListSubscriptionsResponse) GetData() []*SubscriptionSummary {
@@ -3256,7 +3085,7 @@ type ExtendSubscriptionRequest struct {
 
 func (x *ExtendSubscriptionRequest) Reset() {
 	*x = ExtendSubscriptionRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[41]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3268,7 +3097,7 @@ func (x *ExtendSubscriptionRequest) String() string {
 func (*ExtendSubscriptionRequest) ProtoMessage() {}
 
 func (x *ExtendSubscriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[41]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3281,7 +3110,7 @@ func (x *ExtendSubscriptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtendSubscriptionRequest.ProtoReflect.Descriptor instead.
 func (*ExtendSubscriptionRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{41}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ExtendSubscriptionRequest) GetSubscriptionId() string {
@@ -3307,7 +3136,7 @@ type ExtendSubscriptionResponse struct {
 
 func (x *ExtendSubscriptionResponse) Reset() {
 	*x = ExtendSubscriptionResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[42]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3319,7 +3148,7 @@ func (x *ExtendSubscriptionResponse) String() string {
 func (*ExtendSubscriptionResponse) ProtoMessage() {}
 
 func (x *ExtendSubscriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[42]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3332,7 +3161,7 @@ func (x *ExtendSubscriptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtendSubscriptionResponse.ProtoReflect.Descriptor instead.
 func (*ExtendSubscriptionResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{42}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *ExtendSubscriptionResponse) GetSubscription() *Subscription {
@@ -3358,7 +3187,7 @@ type AdminPlanPaymentRequest struct {
 
 func (x *AdminPlanPaymentRequest) Reset() {
 	*x = AdminPlanPaymentRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[43]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3370,7 +3199,7 @@ func (x *AdminPlanPaymentRequest) String() string {
 func (*AdminPlanPaymentRequest) ProtoMessage() {}
 
 func (x *AdminPlanPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[43]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3383,7 +3212,7 @@ func (x *AdminPlanPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminPlanPaymentRequest.ProtoReflect.Descriptor instead.
 func (*AdminPlanPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{43}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AdminPlanPaymentRequest) GetRequest() *PlanPaymentRequest {
@@ -3442,7 +3271,7 @@ type ListPlanPaymentRequestsRequest struct {
 
 func (x *ListPlanPaymentRequestsRequest) Reset() {
 	*x = ListPlanPaymentRequestsRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[44]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3454,7 +3283,7 @@ func (x *ListPlanPaymentRequestsRequest) String() string {
 func (*ListPlanPaymentRequestsRequest) ProtoMessage() {}
 
 func (x *ListPlanPaymentRequestsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[44]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3467,7 +3296,7 @@ func (x *ListPlanPaymentRequestsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlanPaymentRequestsRequest.ProtoReflect.Descriptor instead.
 func (*ListPlanPaymentRequestsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{44}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListPlanPaymentRequestsRequest) GetStatus() PlanPaymentStatus {
@@ -3508,7 +3337,7 @@ type ListPlanPaymentRequestsResponse struct {
 
 func (x *ListPlanPaymentRequestsResponse) Reset() {
 	*x = ListPlanPaymentRequestsResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[45]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3520,7 +3349,7 @@ func (x *ListPlanPaymentRequestsResponse) String() string {
 func (*ListPlanPaymentRequestsResponse) ProtoMessage() {}
 
 func (x *ListPlanPaymentRequestsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[45]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3533,7 +3362,7 @@ func (x *ListPlanPaymentRequestsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPlanPaymentRequestsResponse.ProtoReflect.Descriptor instead.
 func (*ListPlanPaymentRequestsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{45}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ListPlanPaymentRequestsResponse) GetData() []*AdminPlanPaymentRequest {
@@ -3559,7 +3388,7 @@ type GetPlanPaymentRequestRequest struct {
 
 func (x *GetPlanPaymentRequestRequest) Reset() {
 	*x = GetPlanPaymentRequestRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[46]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3571,7 +3400,7 @@ func (x *GetPlanPaymentRequestRequest) String() string {
 func (*GetPlanPaymentRequestRequest) ProtoMessage() {}
 
 func (x *GetPlanPaymentRequestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[46]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3584,7 +3413,7 @@ func (x *GetPlanPaymentRequestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlanPaymentRequestRequest.ProtoReflect.Descriptor instead.
 func (*GetPlanPaymentRequestRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{46}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetPlanPaymentRequestRequest) GetRequestId() string {
@@ -3603,7 +3432,7 @@ type GetPlanPaymentRequestResponse struct {
 
 func (x *GetPlanPaymentRequestResponse) Reset() {
 	*x = GetPlanPaymentRequestResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[47]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3615,7 +3444,7 @@ func (x *GetPlanPaymentRequestResponse) String() string {
 func (*GetPlanPaymentRequestResponse) ProtoMessage() {}
 
 func (x *GetPlanPaymentRequestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[47]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3628,7 +3457,7 @@ func (x *GetPlanPaymentRequestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPlanPaymentRequestResponse.ProtoReflect.Descriptor instead.
 func (*GetPlanPaymentRequestResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{47}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetPlanPaymentRequestResponse) GetRequest() *AdminPlanPaymentRequest {
@@ -3650,7 +3479,7 @@ type ApprovePlanPaymentRequest struct {
 
 func (x *ApprovePlanPaymentRequest) Reset() {
 	*x = ApprovePlanPaymentRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[48]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3662,7 +3491,7 @@ func (x *ApprovePlanPaymentRequest) String() string {
 func (*ApprovePlanPaymentRequest) ProtoMessage() {}
 
 func (x *ApprovePlanPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[48]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3675,7 +3504,7 @@ func (x *ApprovePlanPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovePlanPaymentRequest.ProtoReflect.Descriptor instead.
 func (*ApprovePlanPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{48}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ApprovePlanPaymentRequest) GetRequestId() string {
@@ -3702,7 +3531,7 @@ type ApprovePlanPaymentResponse struct {
 
 func (x *ApprovePlanPaymentResponse) Reset() {
 	*x = ApprovePlanPaymentResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[49]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3714,7 +3543,7 @@ func (x *ApprovePlanPaymentResponse) String() string {
 func (*ApprovePlanPaymentResponse) ProtoMessage() {}
 
 func (x *ApprovePlanPaymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[49]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3727,7 +3556,7 @@ func (x *ApprovePlanPaymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApprovePlanPaymentResponse.ProtoReflect.Descriptor instead.
 func (*ApprovePlanPaymentResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{49}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ApprovePlanPaymentResponse) GetSubscription() *Subscription {
@@ -3747,7 +3576,7 @@ type RejectPlanPaymentRequest struct {
 
 func (x *RejectPlanPaymentRequest) Reset() {
 	*x = RejectPlanPaymentRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[50]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3759,7 +3588,7 @@ func (x *RejectPlanPaymentRequest) String() string {
 func (*RejectPlanPaymentRequest) ProtoMessage() {}
 
 func (x *RejectPlanPaymentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[50]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3772,7 +3601,7 @@ func (x *RejectPlanPaymentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectPlanPaymentRequest.ProtoReflect.Descriptor instead.
 func (*RejectPlanPaymentRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{50}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *RejectPlanPaymentRequest) GetRequestId() string {
@@ -3798,7 +3627,7 @@ type RejectPlanPaymentResponse struct {
 
 func (x *RejectPlanPaymentResponse) Reset() {
 	*x = RejectPlanPaymentResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[51]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3810,7 +3639,7 @@ func (x *RejectPlanPaymentResponse) String() string {
 func (*RejectPlanPaymentResponse) ProtoMessage() {}
 
 func (x *RejectPlanPaymentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[51]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3823,7 +3652,7 @@ func (x *RejectPlanPaymentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectPlanPaymentResponse.ProtoReflect.Descriptor instead.
 func (*RejectPlanPaymentResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{51}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *RejectPlanPaymentResponse) GetRequest() *PlanPaymentRequest {
@@ -3845,7 +3674,7 @@ type AdjustCreditRequest struct {
 
 func (x *AdjustCreditRequest) Reset() {
 	*x = AdjustCreditRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[52]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3857,7 +3686,7 @@ func (x *AdjustCreditRequest) String() string {
 func (*AdjustCreditRequest) ProtoMessage() {}
 
 func (x *AdjustCreditRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[52]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3870,7 +3699,7 @@ func (x *AdjustCreditRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdjustCreditRequest.ProtoReflect.Descriptor instead.
 func (*AdjustCreditRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{52}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *AdjustCreditRequest) GetSubscriptionId() string {
@@ -3903,7 +3732,7 @@ type AdjustCreditResponse struct {
 
 func (x *AdjustCreditResponse) Reset() {
 	*x = AdjustCreditResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[53]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3915,7 +3744,7 @@ func (x *AdjustCreditResponse) String() string {
 func (*AdjustCreditResponse) ProtoMessage() {}
 
 func (x *AdjustCreditResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[53]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3928,7 +3757,7 @@ func (x *AdjustCreditResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdjustCreditResponse.ProtoReflect.Descriptor instead.
 func (*AdjustCreditResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{53}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *AdjustCreditResponse) GetEntry() *CreditLedgerEntry {
@@ -3959,7 +3788,7 @@ type PlatformPaymentSettings struct {
 
 func (x *PlatformPaymentSettings) Reset() {
 	*x = PlatformPaymentSettings{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[54]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3971,7 +3800,7 @@ func (x *PlatformPaymentSettings) String() string {
 func (*PlatformPaymentSettings) ProtoMessage() {}
 
 func (x *PlatformPaymentSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[54]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3984,7 +3813,7 @@ func (x *PlatformPaymentSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlatformPaymentSettings.ProtoReflect.Descriptor instead.
 func (*PlatformPaymentSettings) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{54}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *PlatformPaymentSettings) GetBankName() string {
@@ -4065,7 +3894,7 @@ type GetPlatformPaymentSettingsRequest struct {
 
 func (x *GetPlatformPaymentSettingsRequest) Reset() {
 	*x = GetPlatformPaymentSettingsRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[55]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4077,7 +3906,7 @@ func (x *GetPlatformPaymentSettingsRequest) String() string {
 func (*GetPlatformPaymentSettingsRequest) ProtoMessage() {}
 
 func (x *GetPlatformPaymentSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[55]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4090,7 +3919,7 @@ func (x *GetPlatformPaymentSettingsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetPlatformPaymentSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetPlatformPaymentSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{55}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{52}
 }
 
 type GetPlatformPaymentSettingsResponse struct {
@@ -4102,7 +3931,7 @@ type GetPlatformPaymentSettingsResponse struct {
 
 func (x *GetPlatformPaymentSettingsResponse) Reset() {
 	*x = GetPlatformPaymentSettingsResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[56]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4114,7 +3943,7 @@ func (x *GetPlatformPaymentSettingsResponse) String() string {
 func (*GetPlatformPaymentSettingsResponse) ProtoMessage() {}
 
 func (x *GetPlatformPaymentSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[56]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4127,7 +3956,7 @@ func (x *GetPlatformPaymentSettingsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetPlatformPaymentSettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetPlatformPaymentSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{56}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *GetPlatformPaymentSettingsResponse) GetSettings() *PlatformPaymentSettings {
@@ -4148,7 +3977,7 @@ type UpdatePlatformPaymentSettingsRequest struct {
 
 func (x *UpdatePlatformPaymentSettingsRequest) Reset() {
 	*x = UpdatePlatformPaymentSettingsRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[57]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4160,7 +3989,7 @@ func (x *UpdatePlatformPaymentSettingsRequest) String() string {
 func (*UpdatePlatformPaymentSettingsRequest) ProtoMessage() {}
 
 func (x *UpdatePlatformPaymentSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[57]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4173,7 +4002,7 @@ func (x *UpdatePlatformPaymentSettingsRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use UpdatePlatformPaymentSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdatePlatformPaymentSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{57}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *UpdatePlatformPaymentSettingsRequest) GetSettings() *PlatformPaymentSettings {
@@ -4199,7 +4028,7 @@ type UpdatePlatformPaymentSettingsResponse struct {
 
 func (x *UpdatePlatformPaymentSettingsResponse) Reset() {
 	*x = UpdatePlatformPaymentSettingsResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[58]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4211,7 +4040,7 @@ func (x *UpdatePlatformPaymentSettingsResponse) String() string {
 func (*UpdatePlatformPaymentSettingsResponse) ProtoMessage() {}
 
 func (x *UpdatePlatformPaymentSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[58]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4224,7 +4053,7 @@ func (x *UpdatePlatformPaymentSettingsResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use UpdatePlatformPaymentSettingsResponse.ProtoReflect.Descriptor instead.
 func (*UpdatePlatformPaymentSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{58}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *UpdatePlatformPaymentSettingsResponse) GetSettings() *PlatformPaymentSettings {
@@ -4245,7 +4074,7 @@ type UploadPaymentQrRequest struct {
 
 func (x *UploadPaymentQrRequest) Reset() {
 	*x = UploadPaymentQrRequest{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[59]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4257,7 +4086,7 @@ func (x *UploadPaymentQrRequest) String() string {
 func (*UploadPaymentQrRequest) ProtoMessage() {}
 
 func (x *UploadPaymentQrRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[59]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4270,7 +4099,7 @@ func (x *UploadPaymentQrRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadPaymentQrRequest.ProtoReflect.Descriptor instead.
 func (*UploadPaymentQrRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{59}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *UploadPaymentQrRequest) GetContent() []byte {
@@ -4296,7 +4125,7 @@ type UploadPaymentQrResponse struct {
 
 func (x *UploadPaymentQrResponse) Reset() {
 	*x = UploadPaymentQrResponse{}
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[60]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4308,7 +4137,7 @@ func (x *UploadPaymentQrResponse) String() string {
 func (*UploadPaymentQrResponse) ProtoMessage() {}
 
 func (x *UploadPaymentQrResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_license_v1_license_proto_msgTypes[60]
+	mi := &file_vietgara_license_v1_license_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4321,7 +4150,7 @@ func (x *UploadPaymentQrResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadPaymentQrResponse.ProtoReflect.Descriptor instead.
 func (*UploadPaymentQrResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{60}
+	return file_vietgara_license_v1_license_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *UploadPaymentQrResponse) GetSettings() *PlatformPaymentSettings {
@@ -4448,7 +4277,7 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x0ecredit_balance\x18\r \x01(\x03R\rcreditBalance\x12,\n" +
 	"\x12period_paid_amount\x18\x0e \x01(\x03R\x10periodPaidAmount\x12J\n" +
 	"\fopen_request\x18\x0f \x01(\v2'.vietgara.license.v1.PlanPaymentRequestR\vopenRequest\x12H\n" +
-	"\x12next_credit_expiry\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x10nextCreditExpiry\"\xe3\x02\n" +
+	"\x12next_credit_expiry\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x10nextCreditExpiry\"\x98\x04\n" +
 	"\fEntitlements\x12\x1b\n" +
 	"\tgarage_id\x18\x01 \x01(\tR\bgarageId\x12?\n" +
 	"\x06status\x18\x02 \x01(\x0e2'.vietgara.license.v1.SubscriptionStatusR\x06status\x12\x1b\n" +
@@ -4456,20 +4285,13 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\bfeatures\x18\x04 \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\bfeatures\x127\n" +
 	"\x06limits\x18\x05 \x01(\v2\x1f.vietgara.license.v1.PlanLimitsR\x06limits\x12\x1b\n" +
 	"\tread_only\x18\x06 \x01(\bR\breadOnly\x12H\n" +
-	"\x12current_period_end\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x10currentPeriodEnd\"\xf6\x03\n" +
-	"\x12GarageSubscription\x12\x1b\n" +
-	"\tgarage_id\x18\x01 \x01(\tR\bgarageId\x12\x1b\n" +
-	"\tplan_code\x18\x02 \x01(\tR\bplanCode\x12\x1b\n" +
-	"\tplan_name\x18\x03 \x01(\tR\bplanName\x12?\n" +
-	"\x06status\x18\x04 \x01(\x0e2'.vietgara.license.v1.SubscriptionStatusR\x06status\x12<\n" +
-	"\ftrial_end_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"trialEndAt\x12H\n" +
-	"\x12current_period_end\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x10currentPeriodEnd\x127\n" +
-	"\x06limits\x18\a \x01(\v2\x1f.vietgara.license.v1.PlanLimitsR\x06limits\x120\n" +
-	"\x05usage\x18\b \x01(\v2\x1a.vietgara.license.v1.UsageR\x05usage\x128\n" +
-	"\bfeatures\x18\t \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\bfeatures\x12\x1b\n" +
-	"\tread_only\x18\n" +
-	" \x01(\bR\breadOnly\"\x12\n" +
+	"\x12current_period_end\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x10currentPeriodEnd\x12\x1b\n" +
+	"\tplan_name\x18\b \x01(\tR\bplanName\x12<\n" +
+	"\ftrial_end_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"trialEndAt\x120\n" +
+	"\x05usage\x18\n" +
+	" \x01(\v2\x1a.vietgara.license.v1.UsageR\x05usage\x12&\n" +
+	"\x0fcan_change_plan\x18\v \x01(\bR\rcanChangePlan\"\x12\n" +
 	"\x10ListPlansRequest\"\x8d\x01\n" +
 	"\x11ListPlansResponse\x12-\n" +
 	"\x04data\x18\x01 \x03(\v2\x19.vietgara.license.v1.PlanR\x04data\x12I\n" +
@@ -4525,11 +4347,7 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x1cGetGarageEntitlementsRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\"f\n" +
 	"\x1dGetGarageEntitlementsResponse\x12E\n" +
-	"\fentitlements\x18\x01 \x01(\v2!.vietgara.license.v1.EntitlementsR\fentitlements\"@\n" +
-	"\x1cGetGarageSubscriptionRequest\x12 \n" +
-	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\"l\n" +
-	"\x1dGetGarageSubscriptionResponse\x12K\n" +
-	"\fsubscription\x18\x01 \x01(\v2'.vietgara.license.v1.GarageSubscriptionR\fsubscription\"\x98\x01\n" +
+	"\fentitlements\x18\x01 \x01(\v2!.vietgara.license.v1.EntitlementsR\fentitlements\"\x98\x01\n" +
 	"\x13SubscriptionSummary\x12E\n" +
 	"\fsubscription\x18\x01 \x01(\v2!.vietgara.license.v1.SubscriptionR\fsubscription\x12\x1d\n" +
 	"\n" +
@@ -4680,7 +4498,7 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\rPaymentMethod\x12\x1e\n" +
 	"\x1aPAYMENT_METHOD_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cPAYMENT_METHOD_BANK_TRANSFER\x10\x01\x12\x17\n" +
-	"\x13PAYMENT_METHOD_CASH\x10\x022\xe8\x0f\n" +
+	"\x13PAYMENT_METHOD_CASH\x10\x022\xa7\x0e\n" +
 	"\x0eLicenseService\x12q\n" +
 	"\tListPlans\x12%.vietgara.license.v1.ListPlansRequest\x1a&.vietgara.license.v1.ListPlansResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/api/v1/plans\x12\xa1\x01\n" +
 	"\x11GetMySubscription\x12-.vietgara.license.v1.GetMySubscriptionRequest\x1a..vietgara.license.v1.GetMySubscriptionResponse\"-\x82\xd3\xe4\x93\x02'b\fsubscription\x12\x17/api/v1/me/subscription\x12\xc5\x01\n" +
@@ -4691,8 +4509,7 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x11CancelPlanPayment\x12-.vietgara.license.v1.CancelPlanPaymentRequest\x1a..vietgara.license.v1.CancelPlanPaymentResponse\"P\x82\xd3\xe4\x93\x02J:\x01*b\arequest\"</api/v1/me/subscription/payment-requests/{request_id}:cancel\x12\xa4\x01\n" +
 	"\x12ListMyCreditLedger\x12..vietgara.license.v1.ListMyCreditLedgerRequest\x1a/.vietgara.license.v1.ListMyCreditLedgerResponse\"-\x82\xd3\xe4\x93\x02'\x12%/api/v1/me/subscription/credit-ledger\x12\xb1\x01\n" +
 	"\x16GetPaymentInstructions\x122.vietgara.license.v1.GetPaymentInstructionsRequest\x1a3.vietgara.license.v1.GetPaymentInstructionsResponse\".\x82\xd3\xe4\x93\x02(b\finstructions\x12\x18/api/v1/payment-settings\x12\xbe\x01\n" +
-	"\x15GetGarageEntitlements\x121.vietgara.license.v1.GetGarageEntitlementsRequest\x1a2.vietgara.license.v1.GetGarageEntitlementsResponse\">\x82\xd3\xe4\x93\x028b\fentitlements\x12(/api/v1/garages/{garage_id}/entitlements\x12\xbe\x01\n" +
-	"\x15GetGarageSubscription\x121.vietgara.license.v1.GetGarageSubscriptionRequest\x1a2.vietgara.license.v1.GetGarageSubscriptionResponse\">\x82\xd3\xe4\x93\x028b\fsubscription\x12(/api/v1/garages/{garage_id}/subscription2\x96\x12\n" +
+	"\x15GetGarageEntitlements\x121.vietgara.license.v1.GetGarageEntitlementsRequest\x1a2.vietgara.license.v1.GetGarageEntitlementsResponse\">\x82\xd3\xe4\x93\x028b\fentitlements\x12(/api/v1/garages/{garage_id}/entitlements2\x96\x12\n" +
 	"\x13LicenseAdminService\x12\x80\x01\n" +
 	"\fListAllPlans\x12(.vietgara.license.v1.ListAllPlansRequest\x1a).vietgara.license.v1.ListAllPlansResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/api/v1/admin/plans\x12\x86\x01\n" +
 	"\n" +
@@ -4723,7 +4540,7 @@ func file_vietgara_license_v1_license_proto_rawDescGZIP() []byte {
 }
 
 var file_vietgara_license_v1_license_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_vietgara_license_v1_license_proto_msgTypes = make([]protoimpl.MessageInfo, 61)
+var file_vietgara_license_v1_license_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_vietgara_license_v1_license_proto_goTypes = []any{
 	(BillingCycle)(0),                             // 0: vietgara.license.v1.BillingCycle
 	(SubscriptionStatus)(0),                       // 1: vietgara.license.v1.SubscriptionStatus
@@ -4741,202 +4558,192 @@ var file_vietgara_license_v1_license_proto_goTypes = []any{
 	(*Usage)(nil),                                 // 13: vietgara.license.v1.Usage
 	(*Subscription)(nil),                          // 14: vietgara.license.v1.Subscription
 	(*Entitlements)(nil),                          // 15: vietgara.license.v1.Entitlements
-	(*GarageSubscription)(nil),                    // 16: vietgara.license.v1.GarageSubscription
-	(*ListPlansRequest)(nil),                      // 17: vietgara.license.v1.ListPlansRequest
-	(*ListPlansResponse)(nil),                     // 18: vietgara.license.v1.ListPlansResponse
-	(*GetMySubscriptionRequest)(nil),              // 19: vietgara.license.v1.GetMySubscriptionRequest
-	(*GetMySubscriptionResponse)(nil),             // 20: vietgara.license.v1.GetMySubscriptionResponse
-	(*CreatePlanPaymentRequestRequest)(nil),       // 21: vietgara.license.v1.CreatePlanPaymentRequestRequest
-	(*CreatePlanPaymentRequestResponse)(nil),      // 22: vietgara.license.v1.CreatePlanPaymentRequestResponse
-	(*ListMyPlanPaymentRequestsRequest)(nil),      // 23: vietgara.license.v1.ListMyPlanPaymentRequestsRequest
-	(*ListMyPlanPaymentRequestsResponse)(nil),     // 24: vietgara.license.v1.ListMyPlanPaymentRequestsResponse
-	(*GetMyPlanPaymentRequestRequest)(nil),        // 25: vietgara.license.v1.GetMyPlanPaymentRequestRequest
-	(*GetMyPlanPaymentRequestResponse)(nil),       // 26: vietgara.license.v1.GetMyPlanPaymentRequestResponse
-	(*PaymentEvidence)(nil),                       // 27: vietgara.license.v1.PaymentEvidence
-	(*SubmitPlanPaymentRequest)(nil),              // 28: vietgara.license.v1.SubmitPlanPaymentRequest
-	(*SubmitPlanPaymentResponse)(nil),             // 29: vietgara.license.v1.SubmitPlanPaymentResponse
-	(*CancelPlanPaymentRequest)(nil),              // 30: vietgara.license.v1.CancelPlanPaymentRequest
-	(*CancelPlanPaymentResponse)(nil),             // 31: vietgara.license.v1.CancelPlanPaymentResponse
-	(*ListMyCreditLedgerRequest)(nil),             // 32: vietgara.license.v1.ListMyCreditLedgerRequest
-	(*ListMyCreditLedgerResponse)(nil),            // 33: vietgara.license.v1.ListMyCreditLedgerResponse
-	(*GetPaymentInstructionsRequest)(nil),         // 34: vietgara.license.v1.GetPaymentInstructionsRequest
-	(*GetPaymentInstructionsResponse)(nil),        // 35: vietgara.license.v1.GetPaymentInstructionsResponse
-	(*GetGarageEntitlementsRequest)(nil),          // 36: vietgara.license.v1.GetGarageEntitlementsRequest
-	(*GetGarageEntitlementsResponse)(nil),         // 37: vietgara.license.v1.GetGarageEntitlementsResponse
-	(*GetGarageSubscriptionRequest)(nil),          // 38: vietgara.license.v1.GetGarageSubscriptionRequest
-	(*GetGarageSubscriptionResponse)(nil),         // 39: vietgara.license.v1.GetGarageSubscriptionResponse
-	(*SubscriptionSummary)(nil),                   // 40: vietgara.license.v1.SubscriptionSummary
-	(*ListAllPlansRequest)(nil),                   // 41: vietgara.license.v1.ListAllPlansRequest
-	(*ListAllPlansResponse)(nil),                  // 42: vietgara.license.v1.ListAllPlansResponse
-	(*CreatePlanRequest)(nil),                     // 43: vietgara.license.v1.CreatePlanRequest
-	(*CreatePlanResponse)(nil),                    // 44: vietgara.license.v1.CreatePlanResponse
-	(*UpdatePlanRequest)(nil),                     // 45: vietgara.license.v1.UpdatePlanRequest
-	(*UpdatePlanResponse)(nil),                    // 46: vietgara.license.v1.UpdatePlanResponse
-	(*ListSubscriptionsRequest)(nil),              // 47: vietgara.license.v1.ListSubscriptionsRequest
-	(*ListSubscriptionsResponse)(nil),             // 48: vietgara.license.v1.ListSubscriptionsResponse
-	(*ExtendSubscriptionRequest)(nil),             // 49: vietgara.license.v1.ExtendSubscriptionRequest
-	(*ExtendSubscriptionResponse)(nil),            // 50: vietgara.license.v1.ExtendSubscriptionResponse
-	(*AdminPlanPaymentRequest)(nil),               // 51: vietgara.license.v1.AdminPlanPaymentRequest
-	(*ListPlanPaymentRequestsRequest)(nil),        // 52: vietgara.license.v1.ListPlanPaymentRequestsRequest
-	(*ListPlanPaymentRequestsResponse)(nil),       // 53: vietgara.license.v1.ListPlanPaymentRequestsResponse
-	(*GetPlanPaymentRequestRequest)(nil),          // 54: vietgara.license.v1.GetPlanPaymentRequestRequest
-	(*GetPlanPaymentRequestResponse)(nil),         // 55: vietgara.license.v1.GetPlanPaymentRequestResponse
-	(*ApprovePlanPaymentRequest)(nil),             // 56: vietgara.license.v1.ApprovePlanPaymentRequest
-	(*ApprovePlanPaymentResponse)(nil),            // 57: vietgara.license.v1.ApprovePlanPaymentResponse
-	(*RejectPlanPaymentRequest)(nil),              // 58: vietgara.license.v1.RejectPlanPaymentRequest
-	(*RejectPlanPaymentResponse)(nil),             // 59: vietgara.license.v1.RejectPlanPaymentResponse
-	(*AdjustCreditRequest)(nil),                   // 60: vietgara.license.v1.AdjustCreditRequest
-	(*AdjustCreditResponse)(nil),                  // 61: vietgara.license.v1.AdjustCreditResponse
-	(*PlatformPaymentSettings)(nil),               // 62: vietgara.license.v1.PlatformPaymentSettings
-	(*GetPlatformPaymentSettingsRequest)(nil),     // 63: vietgara.license.v1.GetPlatformPaymentSettingsRequest
-	(*GetPlatformPaymentSettingsResponse)(nil),    // 64: vietgara.license.v1.GetPlatformPaymentSettingsResponse
-	(*UpdatePlatformPaymentSettingsRequest)(nil),  // 65: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest
-	(*UpdatePlatformPaymentSettingsResponse)(nil), // 66: vietgara.license.v1.UpdatePlatformPaymentSettingsResponse
-	(*UploadPaymentQrRequest)(nil),                // 67: vietgara.license.v1.UploadPaymentQrRequest
-	(*UploadPaymentQrResponse)(nil),               // 68: vietgara.license.v1.UploadPaymentQrResponse
-	(*timestamppb.Timestamp)(nil),                 // 69: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),                 // 70: google.protobuf.FieldMask
-	(*v1.Pagination)(nil),                         // 71: vietgara.common.v1.Pagination
+	(*ListPlansRequest)(nil),                      // 16: vietgara.license.v1.ListPlansRequest
+	(*ListPlansResponse)(nil),                     // 17: vietgara.license.v1.ListPlansResponse
+	(*GetMySubscriptionRequest)(nil),              // 18: vietgara.license.v1.GetMySubscriptionRequest
+	(*GetMySubscriptionResponse)(nil),             // 19: vietgara.license.v1.GetMySubscriptionResponse
+	(*CreatePlanPaymentRequestRequest)(nil),       // 20: vietgara.license.v1.CreatePlanPaymentRequestRequest
+	(*CreatePlanPaymentRequestResponse)(nil),      // 21: vietgara.license.v1.CreatePlanPaymentRequestResponse
+	(*ListMyPlanPaymentRequestsRequest)(nil),      // 22: vietgara.license.v1.ListMyPlanPaymentRequestsRequest
+	(*ListMyPlanPaymentRequestsResponse)(nil),     // 23: vietgara.license.v1.ListMyPlanPaymentRequestsResponse
+	(*GetMyPlanPaymentRequestRequest)(nil),        // 24: vietgara.license.v1.GetMyPlanPaymentRequestRequest
+	(*GetMyPlanPaymentRequestResponse)(nil),       // 25: vietgara.license.v1.GetMyPlanPaymentRequestResponse
+	(*PaymentEvidence)(nil),                       // 26: vietgara.license.v1.PaymentEvidence
+	(*SubmitPlanPaymentRequest)(nil),              // 27: vietgara.license.v1.SubmitPlanPaymentRequest
+	(*SubmitPlanPaymentResponse)(nil),             // 28: vietgara.license.v1.SubmitPlanPaymentResponse
+	(*CancelPlanPaymentRequest)(nil),              // 29: vietgara.license.v1.CancelPlanPaymentRequest
+	(*CancelPlanPaymentResponse)(nil),             // 30: vietgara.license.v1.CancelPlanPaymentResponse
+	(*ListMyCreditLedgerRequest)(nil),             // 31: vietgara.license.v1.ListMyCreditLedgerRequest
+	(*ListMyCreditLedgerResponse)(nil),            // 32: vietgara.license.v1.ListMyCreditLedgerResponse
+	(*GetPaymentInstructionsRequest)(nil),         // 33: vietgara.license.v1.GetPaymentInstructionsRequest
+	(*GetPaymentInstructionsResponse)(nil),        // 34: vietgara.license.v1.GetPaymentInstructionsResponse
+	(*GetGarageEntitlementsRequest)(nil),          // 35: vietgara.license.v1.GetGarageEntitlementsRequest
+	(*GetGarageEntitlementsResponse)(nil),         // 36: vietgara.license.v1.GetGarageEntitlementsResponse
+	(*SubscriptionSummary)(nil),                   // 37: vietgara.license.v1.SubscriptionSummary
+	(*ListAllPlansRequest)(nil),                   // 38: vietgara.license.v1.ListAllPlansRequest
+	(*ListAllPlansResponse)(nil),                  // 39: vietgara.license.v1.ListAllPlansResponse
+	(*CreatePlanRequest)(nil),                     // 40: vietgara.license.v1.CreatePlanRequest
+	(*CreatePlanResponse)(nil),                    // 41: vietgara.license.v1.CreatePlanResponse
+	(*UpdatePlanRequest)(nil),                     // 42: vietgara.license.v1.UpdatePlanRequest
+	(*UpdatePlanResponse)(nil),                    // 43: vietgara.license.v1.UpdatePlanResponse
+	(*ListSubscriptionsRequest)(nil),              // 44: vietgara.license.v1.ListSubscriptionsRequest
+	(*ListSubscriptionsResponse)(nil),             // 45: vietgara.license.v1.ListSubscriptionsResponse
+	(*ExtendSubscriptionRequest)(nil),             // 46: vietgara.license.v1.ExtendSubscriptionRequest
+	(*ExtendSubscriptionResponse)(nil),            // 47: vietgara.license.v1.ExtendSubscriptionResponse
+	(*AdminPlanPaymentRequest)(nil),               // 48: vietgara.license.v1.AdminPlanPaymentRequest
+	(*ListPlanPaymentRequestsRequest)(nil),        // 49: vietgara.license.v1.ListPlanPaymentRequestsRequest
+	(*ListPlanPaymentRequestsResponse)(nil),       // 50: vietgara.license.v1.ListPlanPaymentRequestsResponse
+	(*GetPlanPaymentRequestRequest)(nil),          // 51: vietgara.license.v1.GetPlanPaymentRequestRequest
+	(*GetPlanPaymentRequestResponse)(nil),         // 52: vietgara.license.v1.GetPlanPaymentRequestResponse
+	(*ApprovePlanPaymentRequest)(nil),             // 53: vietgara.license.v1.ApprovePlanPaymentRequest
+	(*ApprovePlanPaymentResponse)(nil),            // 54: vietgara.license.v1.ApprovePlanPaymentResponse
+	(*RejectPlanPaymentRequest)(nil),              // 55: vietgara.license.v1.RejectPlanPaymentRequest
+	(*RejectPlanPaymentResponse)(nil),             // 56: vietgara.license.v1.RejectPlanPaymentResponse
+	(*AdjustCreditRequest)(nil),                   // 57: vietgara.license.v1.AdjustCreditRequest
+	(*AdjustCreditResponse)(nil),                  // 58: vietgara.license.v1.AdjustCreditResponse
+	(*PlatformPaymentSettings)(nil),               // 59: vietgara.license.v1.PlatformPaymentSettings
+	(*GetPlatformPaymentSettingsRequest)(nil),     // 60: vietgara.license.v1.GetPlatformPaymentSettingsRequest
+	(*GetPlatformPaymentSettingsResponse)(nil),    // 61: vietgara.license.v1.GetPlatformPaymentSettingsResponse
+	(*UpdatePlatformPaymentSettingsRequest)(nil),  // 62: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest
+	(*UpdatePlatformPaymentSettingsResponse)(nil), // 63: vietgara.license.v1.UpdatePlatformPaymentSettingsResponse
+	(*UploadPaymentQrRequest)(nil),                // 64: vietgara.license.v1.UploadPaymentQrRequest
+	(*UploadPaymentQrResponse)(nil),               // 65: vietgara.license.v1.UploadPaymentQrResponse
+	(*timestamppb.Timestamp)(nil),                 // 66: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),                 // 67: google.protobuf.FieldMask
+	(*v1.Pagination)(nil),                         // 68: vietgara.common.v1.Pagination
 }
 var file_vietgara_license_v1_license_proto_depIdxs = []int32{
 	0,   // 0: vietgara.license.v1.Plan.billing_cycle:type_name -> vietgara.license.v1.BillingCycle
 	8,   // 1: vietgara.license.v1.Plan.limits:type_name -> vietgara.license.v1.PlanLimits
 	2,   // 2: vietgara.license.v1.Plan.features:type_name -> vietgara.license.v1.Feature
-	69,  // 3: vietgara.license.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
-	69,  // 4: vietgara.license.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
+	66,  // 3: vietgara.license.v1.Plan.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 4: vietgara.license.v1.Plan.updated_at:type_name -> google.protobuf.Timestamp
 	3,   // 5: vietgara.license.v1.Plan.counted_transaction_kinds:type_name -> vietgara.license.v1.TransactionKind
 	2,   // 6: vietgara.license.v1.Plan.excluded_features:type_name -> vietgara.license.v1.Feature
 	4,   // 7: vietgara.license.v1.PlanPaymentRequest.kind:type_name -> vietgara.license.v1.PlanPaymentKind
 	9,   // 8: vietgara.license.v1.PlanPaymentRequest.plan:type_name -> vietgara.license.v1.Plan
 	5,   // 9: vietgara.license.v1.PlanPaymentRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
 	10,  // 10: vietgara.license.v1.PlanPaymentRequest.instructions:type_name -> vietgara.license.v1.PaymentInstructions
-	69,  // 11: vietgara.license.v1.PlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
-	69,  // 12: vietgara.license.v1.PlanPaymentRequest.submitted_at:type_name -> google.protobuf.Timestamp
-	69,  // 13: vietgara.license.v1.PlanPaymentRequest.reviewed_at:type_name -> google.protobuf.Timestamp
-	69,  // 14: vietgara.license.v1.PlanPaymentRequest.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 11: vietgara.license.v1.PlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
+	66,  // 12: vietgara.license.v1.PlanPaymentRequest.submitted_at:type_name -> google.protobuf.Timestamp
+	66,  // 13: vietgara.license.v1.PlanPaymentRequest.reviewed_at:type_name -> google.protobuf.Timestamp
+	66,  // 14: vietgara.license.v1.PlanPaymentRequest.created_at:type_name -> google.protobuf.Timestamp
 	7,   // 15: vietgara.license.v1.PlanPaymentRequest.payment_method:type_name -> vietgara.license.v1.PaymentMethod
 	6,   // 16: vietgara.license.v1.CreditLedgerEntry.kind:type_name -> vietgara.license.v1.CreditEntryKind
-	69,  // 17: vietgara.license.v1.CreditLedgerEntry.created_at:type_name -> google.protobuf.Timestamp
-	69,  // 18: vietgara.license.v1.CreditLedgerEntry.expires_at:type_name -> google.protobuf.Timestamp
+	66,  // 17: vietgara.license.v1.CreditLedgerEntry.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 18: vietgara.license.v1.CreditLedgerEntry.expires_at:type_name -> google.protobuf.Timestamp
 	1,   // 19: vietgara.license.v1.Subscription.status:type_name -> vietgara.license.v1.SubscriptionStatus
 	9,   // 20: vietgara.license.v1.Subscription.plan:type_name -> vietgara.license.v1.Plan
-	69,  // 21: vietgara.license.v1.Subscription.trial_end_at:type_name -> google.protobuf.Timestamp
-	69,  // 22: vietgara.license.v1.Subscription.current_period_start:type_name -> google.protobuf.Timestamp
-	69,  // 23: vietgara.license.v1.Subscription.current_period_end:type_name -> google.protobuf.Timestamp
-	69,  // 24: vietgara.license.v1.Subscription.grace_period_end:type_name -> google.protobuf.Timestamp
+	66,  // 21: vietgara.license.v1.Subscription.trial_end_at:type_name -> google.protobuf.Timestamp
+	66,  // 22: vietgara.license.v1.Subscription.current_period_start:type_name -> google.protobuf.Timestamp
+	66,  // 23: vietgara.license.v1.Subscription.current_period_end:type_name -> google.protobuf.Timestamp
+	66,  // 24: vietgara.license.v1.Subscription.grace_period_end:type_name -> google.protobuf.Timestamp
 	13,  // 25: vietgara.license.v1.Subscription.usage:type_name -> vietgara.license.v1.Usage
-	69,  // 26: vietgara.license.v1.Subscription.created_at:type_name -> google.protobuf.Timestamp
-	69,  // 27: vietgara.license.v1.Subscription.updated_at:type_name -> google.protobuf.Timestamp
+	66,  // 26: vietgara.license.v1.Subscription.created_at:type_name -> google.protobuf.Timestamp
+	66,  // 27: vietgara.license.v1.Subscription.updated_at:type_name -> google.protobuf.Timestamp
 	11,  // 28: vietgara.license.v1.Subscription.open_request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	69,  // 29: vietgara.license.v1.Subscription.next_credit_expiry:type_name -> google.protobuf.Timestamp
+	66,  // 29: vietgara.license.v1.Subscription.next_credit_expiry:type_name -> google.protobuf.Timestamp
 	1,   // 30: vietgara.license.v1.Entitlements.status:type_name -> vietgara.license.v1.SubscriptionStatus
 	2,   // 31: vietgara.license.v1.Entitlements.features:type_name -> vietgara.license.v1.Feature
 	8,   // 32: vietgara.license.v1.Entitlements.limits:type_name -> vietgara.license.v1.PlanLimits
-	69,  // 33: vietgara.license.v1.Entitlements.current_period_end:type_name -> google.protobuf.Timestamp
-	1,   // 34: vietgara.license.v1.GarageSubscription.status:type_name -> vietgara.license.v1.SubscriptionStatus
-	69,  // 35: vietgara.license.v1.GarageSubscription.trial_end_at:type_name -> google.protobuf.Timestamp
-	69,  // 36: vietgara.license.v1.GarageSubscription.current_period_end:type_name -> google.protobuf.Timestamp
-	8,   // 37: vietgara.license.v1.GarageSubscription.limits:type_name -> vietgara.license.v1.PlanLimits
-	13,  // 38: vietgara.license.v1.GarageSubscription.usage:type_name -> vietgara.license.v1.Usage
-	2,   // 39: vietgara.license.v1.GarageSubscription.features:type_name -> vietgara.license.v1.Feature
-	9,   // 40: vietgara.license.v1.ListPlansResponse.data:type_name -> vietgara.license.v1.Plan
-	2,   // 41: vietgara.license.v1.ListPlansResponse.feature_catalogue:type_name -> vietgara.license.v1.Feature
-	14,  // 42: vietgara.license.v1.GetMySubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
-	4,   // 43: vietgara.license.v1.CreatePlanPaymentRequestRequest.kind:type_name -> vietgara.license.v1.PlanPaymentKind
-	11,  // 44: vietgara.license.v1.CreatePlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	5,   // 45: vietgara.license.v1.ListMyPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
-	11,  // 46: vietgara.license.v1.ListMyPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.PlanPaymentRequest
-	11,  // 47: vietgara.license.v1.GetMyPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	69,  // 48: vietgara.license.v1.SubmitPlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
-	27,  // 49: vietgara.license.v1.SubmitPlanPaymentRequest.evidence:type_name -> vietgara.license.v1.PaymentEvidence
-	7,   // 50: vietgara.license.v1.SubmitPlanPaymentRequest.payment_method:type_name -> vietgara.license.v1.PaymentMethod
-	11,  // 51: vietgara.license.v1.SubmitPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	11,  // 52: vietgara.license.v1.CancelPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	12,  // 53: vietgara.license.v1.ListMyCreditLedgerResponse.data:type_name -> vietgara.license.v1.CreditLedgerEntry
-	10,  // 54: vietgara.license.v1.GetPaymentInstructionsResponse.instructions:type_name -> vietgara.license.v1.PaymentInstructions
-	15,  // 55: vietgara.license.v1.GetGarageEntitlementsResponse.entitlements:type_name -> vietgara.license.v1.Entitlements
-	16,  // 56: vietgara.license.v1.GetGarageSubscriptionResponse.subscription:type_name -> vietgara.license.v1.GarageSubscription
-	14,  // 57: vietgara.license.v1.SubscriptionSummary.subscription:type_name -> vietgara.license.v1.Subscription
-	9,   // 58: vietgara.license.v1.ListAllPlansResponse.data:type_name -> vietgara.license.v1.Plan
-	2,   // 59: vietgara.license.v1.ListAllPlansResponse.feature_catalogue:type_name -> vietgara.license.v1.Feature
-	9,   // 60: vietgara.license.v1.CreatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
-	9,   // 61: vietgara.license.v1.CreatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
-	9,   // 62: vietgara.license.v1.UpdatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
-	70,  // 63: vietgara.license.v1.UpdatePlanRequest.update_mask:type_name -> google.protobuf.FieldMask
-	9,   // 64: vietgara.license.v1.UpdatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
-	1,   // 65: vietgara.license.v1.ListSubscriptionsRequest.status:type_name -> vietgara.license.v1.SubscriptionStatus
-	40,  // 66: vietgara.license.v1.ListSubscriptionsResponse.data:type_name -> vietgara.license.v1.SubscriptionSummary
-	71,  // 67: vietgara.license.v1.ListSubscriptionsResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	14,  // 68: vietgara.license.v1.ExtendSubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
-	11,  // 69: vietgara.license.v1.AdminPlanPaymentRequest.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	9,   // 70: vietgara.license.v1.AdminPlanPaymentRequest.current_plan:type_name -> vietgara.license.v1.Plan
-	13,  // 71: vietgara.license.v1.AdminPlanPaymentRequest.usage:type_name -> vietgara.license.v1.Usage
-	5,   // 72: vietgara.license.v1.ListPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
-	51,  // 73: vietgara.license.v1.ListPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
-	71,  // 74: vietgara.license.v1.ListPlanPaymentRequestsResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	51,  // 75: vietgara.license.v1.GetPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
-	14,  // 76: vietgara.license.v1.ApprovePlanPaymentResponse.subscription:type_name -> vietgara.license.v1.Subscription
-	11,  // 77: vietgara.license.v1.RejectPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
-	12,  // 78: vietgara.license.v1.AdjustCreditResponse.entry:type_name -> vietgara.license.v1.CreditLedgerEntry
-	69,  // 79: vietgara.license.v1.PlatformPaymentSettings.updated_at:type_name -> google.protobuf.Timestamp
-	62,  // 80: vietgara.license.v1.GetPlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	62,  // 81: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	70,  // 82: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.update_mask:type_name -> google.protobuf.FieldMask
-	62,  // 83: vietgara.license.v1.UpdatePlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	62,  // 84: vietgara.license.v1.UploadPaymentQrResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
-	17,  // 85: vietgara.license.v1.LicenseService.ListPlans:input_type -> vietgara.license.v1.ListPlansRequest
-	19,  // 86: vietgara.license.v1.LicenseService.GetMySubscription:input_type -> vietgara.license.v1.GetMySubscriptionRequest
-	21,  // 87: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:input_type -> vietgara.license.v1.CreatePlanPaymentRequestRequest
-	23,  // 88: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:input_type -> vietgara.license.v1.ListMyPlanPaymentRequestsRequest
-	25,  // 89: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:input_type -> vietgara.license.v1.GetMyPlanPaymentRequestRequest
-	28,  // 90: vietgara.license.v1.LicenseService.SubmitPlanPayment:input_type -> vietgara.license.v1.SubmitPlanPaymentRequest
-	30,  // 91: vietgara.license.v1.LicenseService.CancelPlanPayment:input_type -> vietgara.license.v1.CancelPlanPaymentRequest
-	32,  // 92: vietgara.license.v1.LicenseService.ListMyCreditLedger:input_type -> vietgara.license.v1.ListMyCreditLedgerRequest
-	34,  // 93: vietgara.license.v1.LicenseService.GetPaymentInstructions:input_type -> vietgara.license.v1.GetPaymentInstructionsRequest
-	36,  // 94: vietgara.license.v1.LicenseService.GetGarageEntitlements:input_type -> vietgara.license.v1.GetGarageEntitlementsRequest
-	38,  // 95: vietgara.license.v1.LicenseService.GetGarageSubscription:input_type -> vietgara.license.v1.GetGarageSubscriptionRequest
-	41,  // 96: vietgara.license.v1.LicenseAdminService.ListAllPlans:input_type -> vietgara.license.v1.ListAllPlansRequest
-	43,  // 97: vietgara.license.v1.LicenseAdminService.CreatePlan:input_type -> vietgara.license.v1.CreatePlanRequest
-	45,  // 98: vietgara.license.v1.LicenseAdminService.UpdatePlan:input_type -> vietgara.license.v1.UpdatePlanRequest
-	47,  // 99: vietgara.license.v1.LicenseAdminService.ListSubscriptions:input_type -> vietgara.license.v1.ListSubscriptionsRequest
-	49,  // 100: vietgara.license.v1.LicenseAdminService.ExtendSubscription:input_type -> vietgara.license.v1.ExtendSubscriptionRequest
-	52,  // 101: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:input_type -> vietgara.license.v1.ListPlanPaymentRequestsRequest
-	54,  // 102: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:input_type -> vietgara.license.v1.GetPlanPaymentRequestRequest
-	56,  // 103: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:input_type -> vietgara.license.v1.ApprovePlanPaymentRequest
-	58,  // 104: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:input_type -> vietgara.license.v1.RejectPlanPaymentRequest
-	60,  // 105: vietgara.license.v1.LicenseAdminService.AdjustCredit:input_type -> vietgara.license.v1.AdjustCreditRequest
-	63,  // 106: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:input_type -> vietgara.license.v1.GetPlatformPaymentSettingsRequest
-	65,  // 107: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:input_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsRequest
-	67,  // 108: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:input_type -> vietgara.license.v1.UploadPaymentQrRequest
-	18,  // 109: vietgara.license.v1.LicenseService.ListPlans:output_type -> vietgara.license.v1.ListPlansResponse
-	20,  // 110: vietgara.license.v1.LicenseService.GetMySubscription:output_type -> vietgara.license.v1.GetMySubscriptionResponse
-	22,  // 111: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:output_type -> vietgara.license.v1.CreatePlanPaymentRequestResponse
-	24,  // 112: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:output_type -> vietgara.license.v1.ListMyPlanPaymentRequestsResponse
-	26,  // 113: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:output_type -> vietgara.license.v1.GetMyPlanPaymentRequestResponse
-	29,  // 114: vietgara.license.v1.LicenseService.SubmitPlanPayment:output_type -> vietgara.license.v1.SubmitPlanPaymentResponse
-	31,  // 115: vietgara.license.v1.LicenseService.CancelPlanPayment:output_type -> vietgara.license.v1.CancelPlanPaymentResponse
-	33,  // 116: vietgara.license.v1.LicenseService.ListMyCreditLedger:output_type -> vietgara.license.v1.ListMyCreditLedgerResponse
-	35,  // 117: vietgara.license.v1.LicenseService.GetPaymentInstructions:output_type -> vietgara.license.v1.GetPaymentInstructionsResponse
-	37,  // 118: vietgara.license.v1.LicenseService.GetGarageEntitlements:output_type -> vietgara.license.v1.GetGarageEntitlementsResponse
-	39,  // 119: vietgara.license.v1.LicenseService.GetGarageSubscription:output_type -> vietgara.license.v1.GetGarageSubscriptionResponse
-	42,  // 120: vietgara.license.v1.LicenseAdminService.ListAllPlans:output_type -> vietgara.license.v1.ListAllPlansResponse
-	44,  // 121: vietgara.license.v1.LicenseAdminService.CreatePlan:output_type -> vietgara.license.v1.CreatePlanResponse
-	46,  // 122: vietgara.license.v1.LicenseAdminService.UpdatePlan:output_type -> vietgara.license.v1.UpdatePlanResponse
-	48,  // 123: vietgara.license.v1.LicenseAdminService.ListSubscriptions:output_type -> vietgara.license.v1.ListSubscriptionsResponse
-	50,  // 124: vietgara.license.v1.LicenseAdminService.ExtendSubscription:output_type -> vietgara.license.v1.ExtendSubscriptionResponse
-	53,  // 125: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:output_type -> vietgara.license.v1.ListPlanPaymentRequestsResponse
-	55,  // 126: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:output_type -> vietgara.license.v1.GetPlanPaymentRequestResponse
-	57,  // 127: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:output_type -> vietgara.license.v1.ApprovePlanPaymentResponse
-	59,  // 128: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:output_type -> vietgara.license.v1.RejectPlanPaymentResponse
-	61,  // 129: vietgara.license.v1.LicenseAdminService.AdjustCredit:output_type -> vietgara.license.v1.AdjustCreditResponse
-	64,  // 130: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:output_type -> vietgara.license.v1.GetPlatformPaymentSettingsResponse
-	66,  // 131: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:output_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsResponse
-	68,  // 132: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:output_type -> vietgara.license.v1.UploadPaymentQrResponse
-	109, // [109:133] is the sub-list for method output_type
-	85,  // [85:109] is the sub-list for method input_type
-	85,  // [85:85] is the sub-list for extension type_name
-	85,  // [85:85] is the sub-list for extension extendee
-	0,   // [0:85] is the sub-list for field type_name
+	66,  // 33: vietgara.license.v1.Entitlements.current_period_end:type_name -> google.protobuf.Timestamp
+	66,  // 34: vietgara.license.v1.Entitlements.trial_end_at:type_name -> google.protobuf.Timestamp
+	13,  // 35: vietgara.license.v1.Entitlements.usage:type_name -> vietgara.license.v1.Usage
+	9,   // 36: vietgara.license.v1.ListPlansResponse.data:type_name -> vietgara.license.v1.Plan
+	2,   // 37: vietgara.license.v1.ListPlansResponse.feature_catalogue:type_name -> vietgara.license.v1.Feature
+	14,  // 38: vietgara.license.v1.GetMySubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
+	4,   // 39: vietgara.license.v1.CreatePlanPaymentRequestRequest.kind:type_name -> vietgara.license.v1.PlanPaymentKind
+	11,  // 40: vietgara.license.v1.CreatePlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	5,   // 41: vietgara.license.v1.ListMyPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
+	11,  // 42: vietgara.license.v1.ListMyPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.PlanPaymentRequest
+	11,  // 43: vietgara.license.v1.GetMyPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	66,  // 44: vietgara.license.v1.SubmitPlanPaymentRequest.paid_at:type_name -> google.protobuf.Timestamp
+	26,  // 45: vietgara.license.v1.SubmitPlanPaymentRequest.evidence:type_name -> vietgara.license.v1.PaymentEvidence
+	7,   // 46: vietgara.license.v1.SubmitPlanPaymentRequest.payment_method:type_name -> vietgara.license.v1.PaymentMethod
+	11,  // 47: vietgara.license.v1.SubmitPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	11,  // 48: vietgara.license.v1.CancelPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	12,  // 49: vietgara.license.v1.ListMyCreditLedgerResponse.data:type_name -> vietgara.license.v1.CreditLedgerEntry
+	10,  // 50: vietgara.license.v1.GetPaymentInstructionsResponse.instructions:type_name -> vietgara.license.v1.PaymentInstructions
+	15,  // 51: vietgara.license.v1.GetGarageEntitlementsResponse.entitlements:type_name -> vietgara.license.v1.Entitlements
+	14,  // 52: vietgara.license.v1.SubscriptionSummary.subscription:type_name -> vietgara.license.v1.Subscription
+	9,   // 53: vietgara.license.v1.ListAllPlansResponse.data:type_name -> vietgara.license.v1.Plan
+	2,   // 54: vietgara.license.v1.ListAllPlansResponse.feature_catalogue:type_name -> vietgara.license.v1.Feature
+	9,   // 55: vietgara.license.v1.CreatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
+	9,   // 56: vietgara.license.v1.CreatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
+	9,   // 57: vietgara.license.v1.UpdatePlanRequest.plan:type_name -> vietgara.license.v1.Plan
+	67,  // 58: vietgara.license.v1.UpdatePlanRequest.update_mask:type_name -> google.protobuf.FieldMask
+	9,   // 59: vietgara.license.v1.UpdatePlanResponse.plan:type_name -> vietgara.license.v1.Plan
+	1,   // 60: vietgara.license.v1.ListSubscriptionsRequest.status:type_name -> vietgara.license.v1.SubscriptionStatus
+	37,  // 61: vietgara.license.v1.ListSubscriptionsResponse.data:type_name -> vietgara.license.v1.SubscriptionSummary
+	68,  // 62: vietgara.license.v1.ListSubscriptionsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	14,  // 63: vietgara.license.v1.ExtendSubscriptionResponse.subscription:type_name -> vietgara.license.v1.Subscription
+	11,  // 64: vietgara.license.v1.AdminPlanPaymentRequest.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	9,   // 65: vietgara.license.v1.AdminPlanPaymentRequest.current_plan:type_name -> vietgara.license.v1.Plan
+	13,  // 66: vietgara.license.v1.AdminPlanPaymentRequest.usage:type_name -> vietgara.license.v1.Usage
+	5,   // 67: vietgara.license.v1.ListPlanPaymentRequestsRequest.status:type_name -> vietgara.license.v1.PlanPaymentStatus
+	48,  // 68: vietgara.license.v1.ListPlanPaymentRequestsResponse.data:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
+	68,  // 69: vietgara.license.v1.ListPlanPaymentRequestsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	48,  // 70: vietgara.license.v1.GetPlanPaymentRequestResponse.request:type_name -> vietgara.license.v1.AdminPlanPaymentRequest
+	14,  // 71: vietgara.license.v1.ApprovePlanPaymentResponse.subscription:type_name -> vietgara.license.v1.Subscription
+	11,  // 72: vietgara.license.v1.RejectPlanPaymentResponse.request:type_name -> vietgara.license.v1.PlanPaymentRequest
+	12,  // 73: vietgara.license.v1.AdjustCreditResponse.entry:type_name -> vietgara.license.v1.CreditLedgerEntry
+	66,  // 74: vietgara.license.v1.PlatformPaymentSettings.updated_at:type_name -> google.protobuf.Timestamp
+	59,  // 75: vietgara.license.v1.GetPlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	59,  // 76: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	67,  // 77: vietgara.license.v1.UpdatePlatformPaymentSettingsRequest.update_mask:type_name -> google.protobuf.FieldMask
+	59,  // 78: vietgara.license.v1.UpdatePlatformPaymentSettingsResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	59,  // 79: vietgara.license.v1.UploadPaymentQrResponse.settings:type_name -> vietgara.license.v1.PlatformPaymentSettings
+	16,  // 80: vietgara.license.v1.LicenseService.ListPlans:input_type -> vietgara.license.v1.ListPlansRequest
+	18,  // 81: vietgara.license.v1.LicenseService.GetMySubscription:input_type -> vietgara.license.v1.GetMySubscriptionRequest
+	20,  // 82: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:input_type -> vietgara.license.v1.CreatePlanPaymentRequestRequest
+	22,  // 83: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:input_type -> vietgara.license.v1.ListMyPlanPaymentRequestsRequest
+	24,  // 84: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:input_type -> vietgara.license.v1.GetMyPlanPaymentRequestRequest
+	27,  // 85: vietgara.license.v1.LicenseService.SubmitPlanPayment:input_type -> vietgara.license.v1.SubmitPlanPaymentRequest
+	29,  // 86: vietgara.license.v1.LicenseService.CancelPlanPayment:input_type -> vietgara.license.v1.CancelPlanPaymentRequest
+	31,  // 87: vietgara.license.v1.LicenseService.ListMyCreditLedger:input_type -> vietgara.license.v1.ListMyCreditLedgerRequest
+	33,  // 88: vietgara.license.v1.LicenseService.GetPaymentInstructions:input_type -> vietgara.license.v1.GetPaymentInstructionsRequest
+	35,  // 89: vietgara.license.v1.LicenseService.GetGarageEntitlements:input_type -> vietgara.license.v1.GetGarageEntitlementsRequest
+	38,  // 90: vietgara.license.v1.LicenseAdminService.ListAllPlans:input_type -> vietgara.license.v1.ListAllPlansRequest
+	40,  // 91: vietgara.license.v1.LicenseAdminService.CreatePlan:input_type -> vietgara.license.v1.CreatePlanRequest
+	42,  // 92: vietgara.license.v1.LicenseAdminService.UpdatePlan:input_type -> vietgara.license.v1.UpdatePlanRequest
+	44,  // 93: vietgara.license.v1.LicenseAdminService.ListSubscriptions:input_type -> vietgara.license.v1.ListSubscriptionsRequest
+	46,  // 94: vietgara.license.v1.LicenseAdminService.ExtendSubscription:input_type -> vietgara.license.v1.ExtendSubscriptionRequest
+	49,  // 95: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:input_type -> vietgara.license.v1.ListPlanPaymentRequestsRequest
+	51,  // 96: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:input_type -> vietgara.license.v1.GetPlanPaymentRequestRequest
+	53,  // 97: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:input_type -> vietgara.license.v1.ApprovePlanPaymentRequest
+	55,  // 98: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:input_type -> vietgara.license.v1.RejectPlanPaymentRequest
+	57,  // 99: vietgara.license.v1.LicenseAdminService.AdjustCredit:input_type -> vietgara.license.v1.AdjustCreditRequest
+	60,  // 100: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:input_type -> vietgara.license.v1.GetPlatformPaymentSettingsRequest
+	62,  // 101: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:input_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsRequest
+	64,  // 102: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:input_type -> vietgara.license.v1.UploadPaymentQrRequest
+	17,  // 103: vietgara.license.v1.LicenseService.ListPlans:output_type -> vietgara.license.v1.ListPlansResponse
+	19,  // 104: vietgara.license.v1.LicenseService.GetMySubscription:output_type -> vietgara.license.v1.GetMySubscriptionResponse
+	21,  // 105: vietgara.license.v1.LicenseService.CreatePlanPaymentRequest:output_type -> vietgara.license.v1.CreatePlanPaymentRequestResponse
+	23,  // 106: vietgara.license.v1.LicenseService.ListMyPlanPaymentRequests:output_type -> vietgara.license.v1.ListMyPlanPaymentRequestsResponse
+	25,  // 107: vietgara.license.v1.LicenseService.GetMyPlanPaymentRequest:output_type -> vietgara.license.v1.GetMyPlanPaymentRequestResponse
+	28,  // 108: vietgara.license.v1.LicenseService.SubmitPlanPayment:output_type -> vietgara.license.v1.SubmitPlanPaymentResponse
+	30,  // 109: vietgara.license.v1.LicenseService.CancelPlanPayment:output_type -> vietgara.license.v1.CancelPlanPaymentResponse
+	32,  // 110: vietgara.license.v1.LicenseService.ListMyCreditLedger:output_type -> vietgara.license.v1.ListMyCreditLedgerResponse
+	34,  // 111: vietgara.license.v1.LicenseService.GetPaymentInstructions:output_type -> vietgara.license.v1.GetPaymentInstructionsResponse
+	36,  // 112: vietgara.license.v1.LicenseService.GetGarageEntitlements:output_type -> vietgara.license.v1.GetGarageEntitlementsResponse
+	39,  // 113: vietgara.license.v1.LicenseAdminService.ListAllPlans:output_type -> vietgara.license.v1.ListAllPlansResponse
+	41,  // 114: vietgara.license.v1.LicenseAdminService.CreatePlan:output_type -> vietgara.license.v1.CreatePlanResponse
+	43,  // 115: vietgara.license.v1.LicenseAdminService.UpdatePlan:output_type -> vietgara.license.v1.UpdatePlanResponse
+	45,  // 116: vietgara.license.v1.LicenseAdminService.ListSubscriptions:output_type -> vietgara.license.v1.ListSubscriptionsResponse
+	47,  // 117: vietgara.license.v1.LicenseAdminService.ExtendSubscription:output_type -> vietgara.license.v1.ExtendSubscriptionResponse
+	50,  // 118: vietgara.license.v1.LicenseAdminService.ListPlanPaymentRequests:output_type -> vietgara.license.v1.ListPlanPaymentRequestsResponse
+	52,  // 119: vietgara.license.v1.LicenseAdminService.GetPlanPaymentRequest:output_type -> vietgara.license.v1.GetPlanPaymentRequestResponse
+	54,  // 120: vietgara.license.v1.LicenseAdminService.ApprovePlanPayment:output_type -> vietgara.license.v1.ApprovePlanPaymentResponse
+	56,  // 121: vietgara.license.v1.LicenseAdminService.RejectPlanPayment:output_type -> vietgara.license.v1.RejectPlanPaymentResponse
+	58,  // 122: vietgara.license.v1.LicenseAdminService.AdjustCredit:output_type -> vietgara.license.v1.AdjustCreditResponse
+	61,  // 123: vietgara.license.v1.LicenseAdminService.GetPlatformPaymentSettings:output_type -> vietgara.license.v1.GetPlatformPaymentSettingsResponse
+	63,  // 124: vietgara.license.v1.LicenseAdminService.UpdatePlatformPaymentSettings:output_type -> vietgara.license.v1.UpdatePlatformPaymentSettingsResponse
+	65,  // 125: vietgara.license.v1.LicenseAdminService.UploadPaymentQr:output_type -> vietgara.license.v1.UploadPaymentQrResponse
+	103, // [103:126] is the sub-list for method output_type
+	80,  // [80:103] is the sub-list for method input_type
+	80,  // [80:80] is the sub-list for extension type_name
+	80,  // [80:80] is the sub-list for extension extendee
+	0,   // [0:80] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_license_v1_license_proto_init() }
@@ -4950,7 +4757,7 @@ func file_vietgara_license_v1_license_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_license_v1_license_proto_rawDesc), len(file_vietgara_license_v1_license_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   61,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

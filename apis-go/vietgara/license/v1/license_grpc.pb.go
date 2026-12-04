@@ -29,7 +29,6 @@ const (
 	LicenseService_ListMyCreditLedger_FullMethodName        = "/vietgara.license.v1.LicenseService/ListMyCreditLedger"
 	LicenseService_GetPaymentInstructions_FullMethodName    = "/vietgara.license.v1.LicenseService/GetPaymentInstructions"
 	LicenseService_GetGarageEntitlements_FullMethodName     = "/vietgara.license.v1.LicenseService/GetGarageEntitlements"
-	LicenseService_GetGarageSubscription_FullMethodName     = "/vietgara.license.v1.LicenseService/GetGarageSubscription"
 )
 
 // LicenseServiceClient is the client API for LicenseService service.
@@ -62,13 +61,11 @@ type LicenseServiceClient interface {
 	ListMyCreditLedger(ctx context.Context, in *ListMyCreditLedgerRequest, opts ...grpc.CallOption) (*ListMyCreditLedgerResponse, error)
 	// The platform's payment details (FR-LIC-10).
 	GetPaymentInstructions(ctx context.Context, in *GetPaymentInstructionsRequest, opts ...grpc.CallOption) (*GetPaymentInstructionsResponse, error)
-	// What the garage may use; any active member may read it.
+	// What the garage may use, with the garage's plan (name, status, period
+	// end, limits, the owner's usage, features); any active member may read it,
+	// even while the garage is locked. SUBSCRIPTION_NOT_FOUND (404) when the
+	// owner has no subscription.
 	GetGarageEntitlements(ctx context.Context, in *GetGarageEntitlementsRequest, opts ...grpc.CallOption) (*GetGarageEntitlementsResponse, error)
-	// The garage's plan: name, status, period end, limits, the owner's current
-	// usage and the included features. Any active member may read it, even while
-	// the garage is locked; it shows nothing about payment and changes nothing.
-	// SUBSCRIPTION_NOT_FOUND (404) when the owner has none.
-	GetGarageSubscription(ctx context.Context, in *GetGarageSubscriptionRequest, opts ...grpc.CallOption) (*GetGarageSubscriptionResponse, error)
 }
 
 type licenseServiceClient struct {
@@ -179,16 +176,6 @@ func (c *licenseServiceClient) GetGarageEntitlements(ctx context.Context, in *Ge
 	return out, nil
 }
 
-func (c *licenseServiceClient) GetGarageSubscription(ctx context.Context, in *GetGarageSubscriptionRequest, opts ...grpc.CallOption) (*GetGarageSubscriptionResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetGarageSubscriptionResponse)
-	err := c.cc.Invoke(ctx, LicenseService_GetGarageSubscription_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // LicenseServiceServer is the server API for LicenseService service.
 // All implementations must embed UnimplementedLicenseServiceServer
 // for forward compatibility.
@@ -219,13 +206,11 @@ type LicenseServiceServer interface {
 	ListMyCreditLedger(context.Context, *ListMyCreditLedgerRequest) (*ListMyCreditLedgerResponse, error)
 	// The platform's payment details (FR-LIC-10).
 	GetPaymentInstructions(context.Context, *GetPaymentInstructionsRequest) (*GetPaymentInstructionsResponse, error)
-	// What the garage may use; any active member may read it.
+	// What the garage may use, with the garage's plan (name, status, period
+	// end, limits, the owner's usage, features); any active member may read it,
+	// even while the garage is locked. SUBSCRIPTION_NOT_FOUND (404) when the
+	// owner has no subscription.
 	GetGarageEntitlements(context.Context, *GetGarageEntitlementsRequest) (*GetGarageEntitlementsResponse, error)
-	// The garage's plan: name, status, period end, limits, the owner's current
-	// usage and the included features. Any active member may read it, even while
-	// the garage is locked; it shows nothing about payment and changes nothing.
-	// SUBSCRIPTION_NOT_FOUND (404) when the owner has none.
-	GetGarageSubscription(context.Context, *GetGarageSubscriptionRequest) (*GetGarageSubscriptionResponse, error)
 	mustEmbedUnimplementedLicenseServiceServer()
 }
 
@@ -265,9 +250,6 @@ func (UnimplementedLicenseServiceServer) GetPaymentInstructions(context.Context,
 }
 func (UnimplementedLicenseServiceServer) GetGarageEntitlements(context.Context, *GetGarageEntitlementsRequest) (*GetGarageEntitlementsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetGarageEntitlements not implemented")
-}
-func (UnimplementedLicenseServiceServer) GetGarageSubscription(context.Context, *GetGarageSubscriptionRequest) (*GetGarageSubscriptionResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetGarageSubscription not implemented")
 }
 func (UnimplementedLicenseServiceServer) mustEmbedUnimplementedLicenseServiceServer() {}
 func (UnimplementedLicenseServiceServer) testEmbeddedByValue()                        {}
@@ -470,24 +452,6 @@ func _LicenseService_GetGarageEntitlements_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
-func _LicenseService_GetGarageSubscription_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetGarageSubscriptionRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(LicenseServiceServer).GetGarageSubscription(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: LicenseService_GetGarageSubscription_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(LicenseServiceServer).GetGarageSubscription(ctx, req.(*GetGarageSubscriptionRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // LicenseService_ServiceDesc is the grpc.ServiceDesc for LicenseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -534,10 +498,6 @@ var LicenseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetGarageEntitlements",
 			Handler:    _LicenseService_GetGarageEntitlements_Handler,
-		},
-		{
-			MethodName: "GetGarageSubscription",
-			Handler:    _LicenseService_GetGarageSubscription_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
