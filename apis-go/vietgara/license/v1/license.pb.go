@@ -1654,8 +1654,12 @@ type ListPlansResponse struct {
 	Data []*Plan `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
 	// Every excludable feature, in display order.
 	FeatureCatalogue []Feature `protobuf:"varint,2,rep,packed,name=feature_catalogue,json=featureCatalogue,proto3,enum=vietgara.license.v1.Feature" json:"feature_catalogue,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Length in days of the trial every new owner starts with their first garage
+	// (the trial plan's trial_days, FR-LIC-01); 0 when there is no trial plan.
+	// The trial plan itself is not in data.
+	TrialDays     int32 `protobuf:"varint,3,opt,name=trial_days,json=trialDays,proto3" json:"trial_days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListPlansResponse) Reset() {
@@ -1700,6 +1704,13 @@ func (x *ListPlansResponse) GetFeatureCatalogue() []Feature {
 		return x.FeatureCatalogue
 	}
 	return nil
+}
+
+func (x *ListPlansResponse) GetTrialDays() int32 {
+	if x != nil {
+		return x.TrialDays
+	}
+	return 0
 }
 
 type GetMySubscriptionRequest struct {
@@ -4292,10 +4303,12 @@ const file_vietgara_license_v1_license_proto_rawDesc = "" +
 	"\x05usage\x18\n" +
 	" \x01(\v2\x1a.vietgara.license.v1.UsageR\x05usage\x12&\n" +
 	"\x0fcan_change_plan\x18\v \x01(\bR\rcanChangePlan\"\x12\n" +
-	"\x10ListPlansRequest\"\x8d\x01\n" +
+	"\x10ListPlansRequest\"\xac\x01\n" +
 	"\x11ListPlansResponse\x12-\n" +
 	"\x04data\x18\x01 \x03(\v2\x19.vietgara.license.v1.PlanR\x04data\x12I\n" +
-	"\x11feature_catalogue\x18\x02 \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\x10featureCatalogue\"\x1a\n" +
+	"\x11feature_catalogue\x18\x02 \x03(\x0e2\x1c.vietgara.license.v1.FeatureR\x10featureCatalogue\x12\x1d\n" +
+	"\n" +
+	"trial_days\x18\x03 \x01(\x05R\ttrialDays\"\x1a\n" +
 	"\x18GetMySubscriptionRequest\"b\n" +
 	"\x19GetMySubscriptionResponse\x12E\n" +
 	"\fsubscription\x18\x01 \x01(\v2!.vietgara.license.v1.SubscriptionR\fsubscription\"~\n" +
