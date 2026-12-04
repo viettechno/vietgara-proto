@@ -296,6 +296,10 @@ message ListPlansResponse {
   repeated Plan data = 1;
   // Every excludable feature, in display order.
   repeated Feature feature_catalogue = 2;
+  // Length in days of the trial every new owner starts with their first garage
+  // (the trial plan's trial_days, FR-LIC-01); 0 when there is no trial plan.
+  // The trial plan itself is not in data.
+  int32 trial_days = 3;
 }
 
 message GetMySubscriptionRequest {}
