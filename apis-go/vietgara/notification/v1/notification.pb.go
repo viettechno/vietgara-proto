@@ -49,21 +49,40 @@ const (
 	// Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not
 	// switchable: it appears in the log only, never in the settings.
 	NotificationType_NOTIFICATION_TYPE_PURCHASE_ORDER NotificationType = 9
+	// Release 14.1 (FR-BKG-04): the six-digit code that verifies a public
+	// booking's e-mail. Not switchable: it appears in the log only, never in the
+	// settings.
+	NotificationType_NOTIFICATION_TYPE_BOOKING_CODE NotificationType = 10
+	// Release 14.1 (FR-BKG-06): the customer's request was received (a verified
+	// public booking that waits for staff). Essential.
+	NotificationType_NOTIFICATION_TYPE_BOOKING_RECEIVED NotificationType = 11
+	// Release 14.1: the booking was confirmed. Essential.
+	NotificationType_NOTIFICATION_TYPE_BOOKING_CONFIRMED NotificationType = 12
+	// Release 14.1: the booking was rejected. Essential.
+	NotificationType_NOTIFICATION_TYPE_BOOKING_REJECTED NotificationType = 13
+	// Release 14.1: staff with booking.write, and the owner, are told of a new
+	// request, or of a public booking confirmed on its own.
+	NotificationType_NOTIFICATION_TYPE_BOOKING_NEW_STAFF NotificationType = 14
 )
 
 // Enum value maps for NotificationType.
 var (
 	NotificationType_name = map[int32]string{
-		0: "NOTIFICATION_TYPE_UNSPECIFIED",
-		1: "NOTIFICATION_TYPE_QUOTE_READY",
-		2: "NOTIFICATION_TYPE_QUOTE_DECIDED",
-		3: "NOTIFICATION_TYPE_VEHICLE_READY",
-		4: "NOTIFICATION_TYPE_PAYMENT_RECEIVED",
-		5: "NOTIFICATION_TYPE_SETTLEMENT_RECEIPT",
-		6: "NOTIFICATION_TYPE_SETTLEMENT_PAID",
-		7: "NOTIFICATION_TYPE_LOW_STOCK",
-		8: "NOTIFICATION_TYPE_PAYMENT_REMINDER",
-		9: "NOTIFICATION_TYPE_PURCHASE_ORDER",
+		0:  "NOTIFICATION_TYPE_UNSPECIFIED",
+		1:  "NOTIFICATION_TYPE_QUOTE_READY",
+		2:  "NOTIFICATION_TYPE_QUOTE_DECIDED",
+		3:  "NOTIFICATION_TYPE_VEHICLE_READY",
+		4:  "NOTIFICATION_TYPE_PAYMENT_RECEIVED",
+		5:  "NOTIFICATION_TYPE_SETTLEMENT_RECEIPT",
+		6:  "NOTIFICATION_TYPE_SETTLEMENT_PAID",
+		7:  "NOTIFICATION_TYPE_LOW_STOCK",
+		8:  "NOTIFICATION_TYPE_PAYMENT_REMINDER",
+		9:  "NOTIFICATION_TYPE_PURCHASE_ORDER",
+		10: "NOTIFICATION_TYPE_BOOKING_CODE",
+		11: "NOTIFICATION_TYPE_BOOKING_RECEIVED",
+		12: "NOTIFICATION_TYPE_BOOKING_CONFIRMED",
+		13: "NOTIFICATION_TYPE_BOOKING_REJECTED",
+		14: "NOTIFICATION_TYPE_BOOKING_NEW_STAFF",
 	}
 	NotificationType_value = map[string]int32{
 		"NOTIFICATION_TYPE_UNSPECIFIED":        0,
@@ -76,6 +95,11 @@ var (
 		"NOTIFICATION_TYPE_LOW_STOCK":          7,
 		"NOTIFICATION_TYPE_PAYMENT_REMINDER":   8,
 		"NOTIFICATION_TYPE_PURCHASE_ORDER":     9,
+		"NOTIFICATION_TYPE_BOOKING_CODE":       10,
+		"NOTIFICATION_TYPE_BOOKING_RECEIVED":   11,
+		"NOTIFICATION_TYPE_BOOKING_CONFIRMED":  12,
+		"NOTIFICATION_TYPE_BOOKING_REJECTED":   13,
+		"NOTIFICATION_TYPE_BOOKING_NEW_STAFF":  14,
 	}
 )
 
@@ -791,7 +815,7 @@ const file_vietgara_notification_v1_notification_proto_rawDesc = "" +
 	"\x04data\x18\x01 \x03(\v2..vietgara.notification.v1.NotificationLogEntryR\x04data\x12>\n" +
 	"\n" +
 	"pagination\x18\x02 \x01(\v2\x1e.vietgara.common.v1.PaginationR\n" +
-	"pagination*\x8a\x03\n" +
+	"pagination*\xd0\x04\n" +
 	"\x10NotificationType\x12!\n" +
 	"\x1dNOTIFICATION_TYPE_UNSPECIFIED\x10\x00\x12!\n" +
 	"\x1dNOTIFICATION_TYPE_QUOTE_READY\x10\x01\x12#\n" +
@@ -802,7 +826,13 @@ const file_vietgara_notification_v1_notification_proto_rawDesc = "" +
 	"!NOTIFICATION_TYPE_SETTLEMENT_PAID\x10\x06\x12\x1f\n" +
 	"\x1bNOTIFICATION_TYPE_LOW_STOCK\x10\a\x12&\n" +
 	"\"NOTIFICATION_TYPE_PAYMENT_REMINDER\x10\b\x12$\n" +
-	" NOTIFICATION_TYPE_PURCHASE_ORDER\x10\t*\x82\x01\n" +
+	" NOTIFICATION_TYPE_PURCHASE_ORDER\x10\t\x12\"\n" +
+	"\x1eNOTIFICATION_TYPE_BOOKING_CODE\x10\n" +
+	"\x12&\n" +
+	"\"NOTIFICATION_TYPE_BOOKING_RECEIVED\x10\v\x12'\n" +
+	"#NOTIFICATION_TYPE_BOOKING_CONFIRMED\x10\f\x12&\n" +
+	"\"NOTIFICATION_TYPE_BOOKING_REJECTED\x10\r\x12'\n" +
+	"#NOTIFICATION_TYPE_BOOKING_NEW_STAFF\x10\x0e*\x82\x01\n" +
 	"\x14NotificationAudience\x12%\n" +
 	"!NOTIFICATION_AUDIENCE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eNOTIFICATION_AUDIENCE_CUSTOMER\x10\x01\x12\x1f\n" +

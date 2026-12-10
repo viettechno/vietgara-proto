@@ -68,7 +68,8 @@ message WorkingDay {
 // BookingSettings is a garage's booking rules (FR-BKG-01). A garage that
 // never saved them has booking off, no working hours, 60-minute slots,
 // capacity 2, a lead time of 120 minutes, 30 days of advance booking, a
-// cancellation window of 120 minutes and manual confirmation. An update
+// cancellation window of 120 minutes, manual confirmation and reference
+// prices off. An update
 // replaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields
 // marked optional is missing, so that an incomplete request cannot switch
 // booking off or change a rule by accident; the others are checked by their
@@ -101,6 +102,12 @@ message BookingSettings {
   optional bool manual_after_no_shows = 10;
   // The garage's time zone, which hours and holidays follow.
   string timezone = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Show the labor price of each job on the public booking page, as a
+  // reference (Release 14.1, LLD 12.15 D12). Off by default. Presence is
+  // tracked: an update that leaves it out keeps the stored value, so an older
+  // client never switches the reference prices off; the other optional fields
+  // are required, this one is not.
+  optional bool show_reference_prices = 12;
 }
 
 message GetBookingSettingsRequest {
@@ -234,6 +241,19 @@ message Booking {
   string reminder_channel = 26 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp created_at = 27 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp updated_at = 28 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Release 14.1 (LLD 12.6, D7, D35): the typed phone of a public booking
+  // belongs to this other customer of the garage, so it was not attached to
+  // the booking's own customer. Empty when there is no such flag. Staff decide.
+  string phone_conflict_customer_id = 29 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Release 14.1 (LLD 12.6, D7): the booking's customer is deactivated now. A
+  // public booking whose verified e-mail matches such a customer stays
+  // requested; confirming it is refused (FAILED_PRECONDITION,
+  // CUSTOMER_INACTIVE) until staff reactivate the customer.
+  bool customer_deactivated = 30 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Release 14.1 (FR-BKG-10): the file ids of the photos the customer added, in
+  // the order they were added; view them through the file service. Filled by
+  // GetBooking only, empty in the calendar list.
+  repeated string photo_file_ids = 31 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message ListBookingsRequest {
@@ -318,6 +338,29 @@ message CancelBookingRequest {
   string reason = 3;
 }
 
+// BookableJob is an active job a booking can name (Release 14.1, LLD 12.7 and
+// 12.15 D12).
+message BookableJob {
+  string id = 1;
+  string name = 2;
+  string category = 3;
+  // Minutes the job is expected to take; 0 when the catalogue gives none.
+  int32 duration_minutes = 4;
+  // The labor price in the garage's currency, as a reference ("from X VND,
+  // labor only, parts not included"). Only present while the garage has
+  // switched on show_reference_prices.
+  optional int64 labor_price = 5;
+}
+
+message ListBookableJobsRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListBookableJobsResponse {
+  // The active jobs by name.
+  repeated BookableJob data = 1;
+}
+
 // BookingSettingsService serves a garage's booking rules and holidays
 // (FR-BKG-01). Every call is part of the plan feature "booking": a plan that
 // leaves it out answers 402 FEATURE_NOT_IN_PLAN. Reading needs any
@@ -384,6 +427,14 @@ service BookingService {
     option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bookings/{booking_id}"};
   }
 
+  // Release 14.1: the active jobs a booking can name, without prices unless the
+  // garage shows reference prices. It serves the staff booking form, so
+  // creating a booking needs booking.write only and not quote.read. Needs
+  // booking.read.
+  rpc ListBookableJobs(ListBookableJobsRequest) returns (ListBookableJobsResponse) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bookable-jobs"};
+  }
+
   // A manual booking, which starts confirmed. The capacity is checked under a
   // lock of the garage and the local day, so two requests cannot take the
   // last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
@@ -396,7 +447,8 @@ service BookingService {
     };
   }
 
-  // requested to confirmed.
+  // requested to confirmed. A booking whose customer is deactivated is refused
+  // (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
   rpc ConfirmBooking(ConfirmBookingRequest) returns (Booking) {
     option (google.api.http) = {
       post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:confirm"
@@ -443,5 +495,275 @@ service BookingService {
       post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:cancel"
       body: "*"
     };
+  }
+}
+
+// OwnerPageGarage is one garage on the owner's chain page.
+message OwnerPageGarage {
+  string name = 1;
+  string address = 2;
+  string phone = 3;
+  // The garage's booking page address: the page is `/b/{slug}`.
+  string slug = 4;
+  // The garage's logo, when it has one.
+  string logo_url = 5;
+}
+
+// BookingOwnerPage is the owner-level booking page, `/b/o/{slug}` (Release
+// 14.1, FR-BKG-11, D15). It lists the owner's garages whose booking is on and
+// whose plan includes booking.
+message BookingOwnerPage {
+  // 3 to 60 characters of a-z, 0-9 and "-", unique across owners and compared
+  // without case. Empty means the owner has no page.
+  string slug = 1;
+  // The garages the page lists now, by name. Output only.
+  repeated OwnerPageGarage garages = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message GetBookingOwnerPageRequest {}
+
+message UpdateBookingOwnerPageRequest {
+  // An empty slug removes the page. A slug another owner uses is refused with
+  // ALREADY_EXISTS (field slug, issue taken).
+  string slug = 1;
+}
+
+// BookingOwnerService sets the owner's chain page (Release 14.1, D15). Only an
+// owner of a garage may call it (PERMISSION_DENIED otherwise); it needs no
+// garage permission and is no part of the plan feature "booking".
+service BookingOwnerService {
+  rpc GetBookingOwnerPage(GetBookingOwnerPageRequest) returns (BookingOwnerPage) {
+    option (google.api.http) = {get: "/api/v1/me/booking-owner-page"};
+  }
+
+  rpc UpdateBookingOwnerPage(UpdateBookingOwnerPageRequest) returns (BookingOwnerPage) {
+    option (google.api.http) = {
+      put: "/api/v1/me/booking-owner-page"
+      body: "*"
+    };
+  }
+}
+
+// PublicGarage is the garage's card on the public booking page.
+message PublicGarage {
+  string name = 1;
+  string address = 2;
+  string phone = 3;
+  string logo_url = 4;
+  // The garage's IANA time zone: every time on the page is shown in it, with
+  // its label ("9:00 (Vietnam time)").
+  string timezone = 5;
+}
+
+// PublicBookingRules are the rules a customer is bound by.
+message PublicBookingRules {
+  // A customer cannot book a start closer than this many minutes.
+  int32 min_lead_minutes = 1;
+  // A customer cannot book further ahead than this many days.
+  int32 max_advance_days = 2;
+  // A customer cannot cancel or move a booking closer than this many minutes
+  // to its start (Release 14.2).
+  int32 cancel_window_minutes = 3;
+}
+
+// PublicBookingPage is what the public page shows of a garage (FR-BKG-04).
+message PublicBookingPage {
+  PublicGarage garage = 1;
+  // The active jobs; labor_price is present only when the garage shows
+  // reference prices.
+  repeated BookableJob jobs = 2;
+  PublicBookingRules rules = 3;
+  // Whether the jobs carry a labor price (the garage's switch). The page must
+  // say, with or without prices, that the final price comes from the quote made
+  // after inspection and that the customer approves it before any work.
+  bool show_reference_prices = 4;
+}
+
+message GetPublicBookingPageRequest {
+  string slug = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ListPublicSlotsRequest {
+  string slug = 1 [(google.api.field_behavior) = REQUIRED];
+  // First local day, "YYYY-MM-DD" in the garage's time zone.
+  string from = 2 [(google.api.field_behavior) = REQUIRED];
+  // Exclusive, "YYYY-MM-DD"; at most 14 days after from.
+  string to = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PublicSlot is a free start: no counts, no names (FR-BKG-08).
+message PublicSlot {
+  google.protobuf.Timestamp starts_at = 1;
+}
+
+message ListPublicSlotsResponse {
+  // Earliest first; only starts with a free place, after the lead time and
+  // within the maximum advance.
+  repeated PublicSlot data = 1;
+  string timezone = 2;
+}
+
+message CreatePublicBookingRequest {
+  string slug = 1 [(google.api.field_behavior) = REQUIRED];
+  // name, e-mail and phone; the e-mail is required until phone verification
+  // arrives (Release 16.2).
+  BookingContact contact = 2 [(google.api.field_behavior) = REQUIRED];
+  // The plate as typed.
+  string vehicle_plate = 3 [(google.api.field_behavior) = REQUIRED];
+  // 1 to 10 active jobs of the page.
+  repeated string job_ids = 4 [(google.api.field_behavior) = REQUIRED];
+  // A start of the free slot list.
+  google.protobuf.Timestamp starts_at = 5 [(google.api.field_behavior) = REQUIRED];
+  // What is wrong, at most 1000 characters.
+  string description = 6;
+  // "vi" or "en": the language of the page and of the e-mails; empty is "vi".
+  string locale = 7;
+  // The Cloudflare Turnstile token, once the server asks for it
+  // (428 CAPTCHA_REQUIRED).
+  string captcha_token = 8;
+}
+
+// CreatePublicBookingResponse is the pending booking and the timing of its
+// code.
+message CreatePublicBookingResponse {
+  string id = 1;
+  // The slot is held until then (15 minutes); verifying later is refused with
+  // 410 BOOKING_HOLD_EXPIRED.
+  google.protobuf.Timestamp hold_expires_at = 2;
+  // The code is valid until then (10 minutes).
+  google.protobuf.Timestamp code_expires_at = 3;
+  // A new code can be asked for from then on (30 seconds).
+  google.protobuf.Timestamp resend_available_at = 4;
+}
+
+message ResendBookingCodeRequest {
+  string booking_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ResendBookingCodeResponse {
+  google.protobuf.Timestamp code_expires_at = 1;
+  google.protobuf.Timestamp resend_available_at = 2;
+}
+
+message VerifyPublicBookingRequest {
+  string booking_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // The six digits e-mailed to the contact.
+  string code = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// PublicBookingJob names a job of a booking.
+message PublicBookingJob {
+  string id = 1;
+  string name = 2;
+}
+
+// PublicBooking is the booking as its customer sees it: what the manage token
+// opens (FR-BKG-04).
+message PublicBooking {
+  string id = 1;
+  BookingStatus status = 2;
+  google.protobuf.Timestamp starts_at = 3;
+  google.protobuf.Timestamp ends_at = 4;
+  // The garage's IANA time zone.
+  string timezone = 5;
+  PublicGarage garage = 6;
+  repeated PublicBookingJob jobs = 7;
+  string contact_name = 8;
+  string vehicle_plate = 9;
+  string description = 10;
+  // Photos the customer already added.
+  int32 photo_count = 11;
+  // The booking is shown and nothing more: it is terminal (rejected, cancelled,
+  // no-show, converted, arrived) or its start has passed.
+  bool read_only = 12;
+  // A photo can still be added: the booking is requested or confirmed, not
+  // read-only, and has fewer than 3 photos.
+  bool can_add_photo = 13;
+}
+
+message VerifyPublicBookingResponse {
+  // requested, or confirmed when the garage confirms by itself.
+  BookingStatus status = 1;
+  // Keep it: it opens the booking later, on `/b/m#<token>`. Never put it in a
+  // path or a query string.
+  string manage_token = 2;
+  PublicBooking booking = 3;
+}
+
+message GetPublicBookingRequest {
+  // The token of the manage link, read from the URL fragment.
+  string manage_token = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetPublicBookingOwnerPageRequest {
+  string slug = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message PublicBookingOwnerPage {
+  repeated OwnerPageGarage garages = 1;
+}
+
+// PublicBookingService is the booking page for people without a user (Release
+// 14.1, FR-BKG-04, 08, 10, 11). No call needs a sign-in. A garage that cannot
+// take bookings (switched off, inactive, licence locked, its plan without the
+// feature "booking") and an unknown slug answer the same, 404
+// BOOKING_PAGE_NOT_FOUND; so does a manage token of such a garage. Adding a
+// photo is a multipart POST that is not part of this service:
+// `POST /api/v1/public/bookings:add-photo` with the fields `manageToken` and
+// `file`.
+service PublicBookingService {
+  // The garage's card, its active jobs and the rules.
+  rpc GetPublicBookingPage(GetPublicBookingPageRequest) returns (PublicBookingPage) {
+    option (google.api.http) = {get: "/api/v1/public/booking-pages/{slug}"};
+  }
+
+  // Free starts only (14 days at most).
+  rpc ListPublicSlots(ListPublicSlotsRequest) returns (ListPublicSlotsResponse) {
+    option (google.api.http) = {get: "/api/v1/public/booking-pages/{slug}/slots"};
+  }
+
+  // Holds the slot for 15 minutes as pending_verification and e-mails a
+  // six-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid
+  // token is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or
+  // BOOKING_LIMIT_PLATFORM. Answers 201.
+  rpc CreatePublicBooking(CreatePublicBookingRequest) returns (CreatePublicBookingResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/public/booking-pages/{slug}/bookings"
+      body: "*"
+    };
+  }
+
+  // A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON
+  // before).
+  rpc ResendBookingCode(ResendBookingCodeRequest) returns (ResendBookingCodeResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/public/bookings/{booking_id}:resend-code"
+      body: "*"
+    };
+  }
+
+  // Checks the code and makes the booking real: requested or confirmed, with
+  // its customer and vehicle. 422 OTP_INVALID or OTP_EXPIRED, 429
+  // OTP_TOO_MANY_ATTEMPTS, 410 BOOKING_HOLD_EXPIRED, 409 BOOKING_SLOT_FULL,
+  // BOOKING_LIMIT_GARAGE or BOOKING_LIMIT_PLATFORM.
+  rpc VerifyPublicBooking(VerifyPublicBookingRequest) returns (VerifyPublicBookingResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/public/bookings/{booking_id}:verify"
+      body: "*"
+    };
+  }
+
+  // The booking of a manage token, read-only once it is terminal or started.
+  // A POST so that the token stays out of the URL.
+  rpc GetPublicBooking(GetPublicBookingRequest) returns (PublicBooking) {
+    option (google.api.http) = {
+      post: "/api/v1/public/bookings:get"
+      body: "*"
+    };
+  }
+
+  // The owner's chain page: the garages that take bookings now.
+  rpc GetPublicBookingOwnerPage(GetPublicBookingOwnerPageRequest) returns (PublicBookingOwnerPage) {
+    option (google.api.http) = {get: "/api/v1/public/booking-owners/{slug}"};
   }
 }

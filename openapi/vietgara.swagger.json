@@ -19,6 +19,14 @@
       "description": "BookingService is the staff side of bookings (FR-BKG-02, FR-BKG-05). Every\ncall is part of the plan feature \"booking\" (402 FEATURE_NOT_IN_PLAN).\nReading needs booking.read, changing needs booking.write."
     },
     {
+      "name": "BookingOwnerService",
+      "description": "BookingOwnerService sets the owner's chain page (Release 14.1, D15). Only an\nowner of a garage may call it (PERMISSION_DENIED otherwise); it needs no\ngarage permission and is no part of the plan feature \"booking\"."
+    },
+    {
+      "name": "PublicBookingService",
+      "description": "PublicBookingService is the booking page for people without a user (Release\n14.1, FR-BKG-04, 08, 10, 11). No call needs a sign-in. A garage that cannot\ntake bookings (switched off, inactive, licence locked, its plan without the\nfeature \"booking\") and an unknown slug answer the same, 404\nBOOKING_PAGE_NOT_FOUND; so does a manage token of such a garage. Adding a\nphoto is a multipart POST that is not part of this service:\n`POST /api/v1/public/bookings:add-photo` with the fields `manageToken` and\n`file`."
+    },
+    {
       "name": "CatalogueService",
       "description": "CatalogueService manages the parts of a garage and the reference data\naround them. Reads need PERMISSION_CATALOGUE_READ, changes\nPERMISSION_CATALOGUE_WRITE."
     },
@@ -2167,6 +2175,37 @@
         ]
       }
     },
+    "/api/v1/garages/{garageId}/bookable-jobs": {
+      "get": {
+        "summary": "Release 14.1: the active jobs a booking can name, without prices unless the\ngarage shows reference prices. It serves the staff booking form, so\ncreating a booking needs booking.write only and not quote.read. Needs\nbooking.read.",
+        "operationId": "BookingService_ListBookableJobs",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListBookableJobsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
     "/api/v1/garages/{garageId}/booking-blocked-periods": {
       "get": {
         "summary": "Holidays and closures, oldest start first.",
@@ -2614,7 +2653,7 @@
     },
     "/api/v1/garages/{garageId}/bookings/{bookingId}:confirm": {
       "post": {
-        "summary": "requested to confirmed.",
+        "summary": "requested to confirmed. A booking whose customer is deactivated is refused\n(FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.",
         "operationId": "BookingService_ConfirmBooking",
         "responses": {
           "200": {
@@ -4903,7 +4942,7 @@
           },
           {
             "name": "type",
-            "description": "Filters; unspecified means all.\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings.",
+            "description": "Filters; unspecified means all.\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings.\n - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public\nbooking's e-mail. Not switchable: it appears in the log only, never in the\nsettings.\n - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified\npublic booking that waits for staff). Essential.\n - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.\n - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.\n - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new\nrequest, or of a public booking confirmed on its own.",
             "in": "query",
             "required": false,
             "type": "string",
@@ -4916,7 +4955,12 @@
               "NOTIFICATION_TYPE_SETTLEMENT_PAID",
               "NOTIFICATION_TYPE_LOW_STOCK",
               "NOTIFICATION_TYPE_PAYMENT_REMINDER",
-              "NOTIFICATION_TYPE_PURCHASE_ORDER"
+              "NOTIFICATION_TYPE_PURCHASE_ORDER",
+              "NOTIFICATION_TYPE_BOOKING_CODE",
+              "NOTIFICATION_TYPE_BOOKING_RECEIVED",
+              "NOTIFICATION_TYPE_BOOKING_CONFIRMED",
+              "NOTIFICATION_TYPE_BOOKING_REJECTED",
+              "NOTIFICATION_TYPE_BOOKING_NEW_STAFF"
             ]
           },
           {
@@ -12274,6 +12318,58 @@
         ]
       }
     },
+    "/api/v1/me/booking-owner-page": {
+      "get": {
+        "operationId": "BookingOwnerService_GetBookingOwnerPage",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BookingOwnerPage"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "tags": [
+          "BookingOwnerService"
+        ]
+      },
+      "put": {
+        "operationId": "BookingOwnerService_UpdateBookingOwnerPage",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1BookingOwnerPage"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1UpdateBookingOwnerPageRequest"
+            }
+          }
+        ],
+        "tags": [
+          "BookingOwnerService"
+        ]
+      }
+    },
     "/api/v1/me/garage-links": {
       "get": {
         "summary": "FR-CAPP-05: link requests from garages and the garages already linked.",
@@ -13270,6 +13366,263 @@
         },
         "tags": [
           "LicenseService"
+        ]
+      }
+    },
+    "/api/v1/public/booking-owners/{slug}": {
+      "get": {
+        "summary": "The owner's chain page: the garages that take bookings now.",
+        "operationId": "PublicBookingService_GetPublicBookingOwnerPage",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublicBookingOwnerPage"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
+    "/api/v1/public/booking-pages/{slug}": {
+      "get": {
+        "summary": "The garage's card, its active jobs and the rules.",
+        "operationId": "PublicBookingService_GetPublicBookingPage",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublicBookingPage"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
+    "/api/v1/public/booking-pages/{slug}/bookings": {
+      "post": {
+        "summary": "Holds the slot for 15 minutes as pending_verification and e-mails a\nsix-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid\ntoken is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or\nBOOKING_LIMIT_PLATFORM. Answers 201.",
+        "operationId": "PublicBookingService_CreatePublicBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1CreatePublicBookingResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PublicBookingServiceCreatePublicBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
+    "/api/v1/public/booking-pages/{slug}/slots": {
+      "get": {
+        "summary": "Free starts only (14 days at most).",
+        "operationId": "PublicBookingService_ListPublicSlots",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListPublicSlotsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "from",
+            "description": "First local day, \"YYYY-MM-DD\" in the garage's time zone.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "to",
+            "description": "Exclusive, \"YYYY-MM-DD\"; at most 14 days after from.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
+    "/api/v1/public/bookings/{bookingId}:resend-code": {
+      "post": {
+        "summary": "A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON\nbefore).",
+        "operationId": "PublicBookingService_ResendBookingCode",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ResendBookingCodeResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PublicBookingServiceResendBookingCodeBody"
+            }
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
+    "/api/v1/public/bookings/{bookingId}:verify": {
+      "post": {
+        "summary": "Checks the code and makes the booking real: requested or confirmed, with\nits customer and vehicle. 422 OTP_INVALID or OTP_EXPIRED, 429\nOTP_TOO_MANY_ATTEMPTS, 410 BOOKING_HOLD_EXPIRED, 409 BOOKING_SLOT_FULL,\nBOOKING_LIMIT_GARAGE or BOOKING_LIMIT_PLATFORM.",
+        "operationId": "PublicBookingService_VerifyPublicBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1VerifyPublicBookingResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/PublicBookingServiceVerifyPublicBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
+    "/api/v1/public/bookings:get": {
+      "post": {
+        "summary": "The booking of a manage token, read-only once it is terminal or started.\nA POST so that the token stays out of the URL.",
+        "operationId": "PublicBookingService_GetPublicBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublicBooking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1GetPublicBookingRequest"
+            }
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
         ]
       }
     },
@@ -14334,6 +14687,64 @@
     "PlatformStaffServiceRevokePlatformInvitationBody": {
       "type": "object"
     },
+    "PublicBookingServiceCreatePublicBookingBody": {
+      "type": "object",
+      "properties": {
+        "contact": {
+          "$ref": "#/definitions/v1BookingContact",
+          "description": "name, e-mail and phone; the e-mail is required until phone verification\narrives (Release 16.2)."
+        },
+        "vehiclePlate": {
+          "type": "string",
+          "description": "The plate as typed."
+        },
+        "jobIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "1 to 10 active jobs of the page."
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "A start of the free slot list."
+        },
+        "description": {
+          "type": "string",
+          "description": "What is wrong, at most 1000 characters."
+        },
+        "locale": {
+          "type": "string",
+          "description": "\"vi\" or \"en\": the language of the page and of the e-mails; empty is \"vi\"."
+        },
+        "captchaToken": {
+          "type": "string",
+          "description": "The Cloudflare Turnstile token, once the server asks for it\n(428 CAPTCHA_REQUIRED)."
+        }
+      },
+      "required": [
+        "contact",
+        "vehiclePlate",
+        "jobIds",
+        "startsAt"
+      ]
+    },
+    "PublicBookingServiceResendBookingCodeBody": {
+      "type": "object"
+    },
+    "PublicBookingServiceVerifyPublicBookingBody": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The six digits e-mailed to the contact."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
     "PublicQuoteServiceDecidePublicQuoteBody": {
       "type": "object",
       "properties": {
@@ -14830,6 +15241,31 @@
       },
       "description": "BlockedPeriod is a holiday or closure: no slot overlapping it is offered\n(FR-BKG-01). An existing booking inside it stays."
     },
+    "v1BookableJob": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Minutes the job is expected to take; 0 when the catalogue gives none."
+        },
+        "laborPrice": {
+          "type": "string",
+          "format": "int64",
+          "description": "The labor price in the garage's currency, as a reference (\"from X VND,\nlabor only, parts not included\"). Only present while the garage has\nswitched on show_reference_prices."
+        }
+      },
+      "description": "BookableJob is an active job a booking can name (Release 14.1, LLD 12.7 and\n12.15 D12)."
+    },
     "v1Booking": {
       "type": "object",
       "properties": {
@@ -14964,6 +15400,24 @@
           "type": "string",
           "format": "date-time",
           "readOnly": true
+        },
+        "phoneConflictCustomerId": {
+          "type": "string",
+          "description": "Release 14.1 (LLD 12.6, D7, D35): the typed phone of a public booking\nbelongs to this other customer of the garage, so it was not attached to\nthe booking's own customer. Empty when there is no such flag. Staff decide.",
+          "readOnly": true
+        },
+        "customerDeactivated": {
+          "type": "boolean",
+          "description": "Release 14.1 (LLD 12.6, D7): the booking's customer is deactivated now. A\npublic booking whose verified e-mail matches such a customer stays\nrequested; confirming it is refused (FAILED_PRECONDITION,\nCUSTOMER_INACTIVE) until staff reactivate the customer.",
+          "readOnly": true
+        },
+        "photoFileIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Release 14.1 (FR-BKG-10): the file ids of the photos the customer added, in\nthe order they were added; view them through the file service. Filled by\nGetBooking only, empty in the calendar list.",
+          "readOnly": true
         }
       },
       "description": "Booking is one appointment (FR-BKG-05)."
@@ -14983,6 +15437,25 @@
         }
       },
       "description": "BookingContact is who a booking is for when no customer is picked."
+    },
+    "v1BookingOwnerPage": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "3 to 60 characters of a-z, 0-9 and \"-\", unique across owners and compared\nwithout case. Empty means the owner has no page."
+        },
+        "garages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1OwnerPageGarage"
+          },
+          "description": "The garages the page lists now, by name. Output only.",
+          "readOnly": true
+        }
+      },
+      "description": "BookingOwnerPage is the owner-level booking page, `/b/o/{slug}` (Release\n14.1, FR-BKG-11, D15). It lists the owner's garages whose booking is on and\nwhose plan includes booking."
     },
     "v1BookingSettings": {
       "type": "object",
@@ -15039,9 +15512,13 @@
           "type": "string",
           "description": "The garage's time zone, which hours and holidays follow.",
           "readOnly": true
+        },
+        "showReferencePrices": {
+          "type": "boolean",
+          "description": "Show the labor price of each job on the public booking page, as a\nreference (Release 14.1, LLD 12.15 D12). Off by default. Presence is\ntracked: an update that leaves it out keeps the stored value, so an older\nclient never switches the reference prices off; the other optional fields\nare required, this one is not."
         }
       },
-      "description": "BookingSettings is a garage's booking rules (FR-BKG-01). A garage that\nnever saved them has booking off, no working hours, 60-minute slots,\ncapacity 2, a lead time of 120 minutes, 30 days of advance booking, a\ncancellation window of 120 minutes and manual confirmation. An update\nreplaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields\nmarked optional is missing, so that an incomplete request cannot switch\nbooking off or change a rule by accident; the others are checked by their\nrange (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A\nmissing slug clears the page address, missing working_hours close the\ngarage on every day, and a weekday listed twice is refused."
+      "description": "BookingSettings is a garage's booking rules (FR-BKG-01). A garage that\nnever saved them has booking off, no working hours, 60-minute slots,\ncapacity 2, a lead time of 120 minutes, 30 days of advance booking, a\ncancellation window of 120 minutes, manual confirmation and reference\nprices off. An update\nreplaces all of it. It is refused (INVALID_ARGUMENT) when one of the fields\nmarked optional is missing, so that an incomplete request cannot switch\nbooking off or change a rule by accident; the others are checked by their\nrange (slot_minutes, capacity_per_slot and max_advance_days cannot be 0). A\nmissing slug clears the page address, missing working_hours close the\ngarage on every day, and a weekday listed twice is refused."
     },
     "v1BookingSlot": {
       "type": "object",
@@ -15536,6 +16013,30 @@
         }
       },
       "description": "CreatePrintAgentResponse is an agent with a new pairing code."
+    },
+    "v1CreatePublicBookingResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "holdExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The slot is held until then (15 minutes); verifying later is refused with\n410 BOOKING_HOLD_EXPIRED."
+        },
+        "codeExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The code is valid until then (10 minutes)."
+        },
+        "resendAvailableAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "A new code can be asked for from then on (30 seconds)."
+        }
+      },
+      "description": "CreatePublicBookingResponse is the pending booking and the timing of its\ncode."
     },
     "v1CreatePurchaseOrdersFromLowStockResponse": {
       "type": "object",
@@ -16813,6 +17314,18 @@
         }
       }
     },
+    "v1GetPublicBookingRequest": {
+      "type": "object",
+      "properties": {
+        "manageToken": {
+          "type": "string",
+          "description": "The token of the manage link, read from the URL fragment."
+        }
+      },
+      "required": [
+        "manageToken"
+      ]
+    },
     "v1GetPublicQuoteResponse": {
       "type": "object",
       "properties": {
@@ -17561,6 +18074,19 @@
         }
       }
     },
+    "v1ListBookableJobsResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1BookableJob"
+          },
+          "description": "The active jobs by name."
+        }
+      }
+    },
     "v1ListBookingSlotsResponse": {
       "type": "object",
       "properties": {
@@ -18059,6 +18585,22 @@
             "$ref": "#/definitions/v1Printer"
           },
           "description": "Every printer of the garage, by name; at most 20."
+        }
+      }
+    },
+    "v1ListPublicSlotsResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PublicSlot"
+          },
+          "description": "Earliest first; only starts with a free place, after the lead time and\nwithin the maximum advance."
+        },
+        "timezone": {
+          "type": "string"
         }
       }
     },
@@ -18641,9 +19183,14 @@
         "NOTIFICATION_TYPE_SETTLEMENT_PAID",
         "NOTIFICATION_TYPE_LOW_STOCK",
         "NOTIFICATION_TYPE_PAYMENT_REMINDER",
-        "NOTIFICATION_TYPE_PURCHASE_ORDER"
+        "NOTIFICATION_TYPE_PURCHASE_ORDER",
+        "NOTIFICATION_TYPE_BOOKING_CODE",
+        "NOTIFICATION_TYPE_BOOKING_RECEIVED",
+        "NOTIFICATION_TYPE_BOOKING_CONFIRMED",
+        "NOTIFICATION_TYPE_BOOKING_REJECTED",
+        "NOTIFICATION_TYPE_BOOKING_NEW_STAFF"
       ],
-      "description": "NotificationType is one e-mail a garage can switch off (FR-NOT-05,\nFR-INV-04).\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings."
+      "description": "NotificationType is one e-mail a garage can switch off (FR-NOT-05,\nFR-INV-04).\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings.\n - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public\nbooking's e-mail. Not switchable: it appears in the log only, never in the\nsettings.\n - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified\npublic booking that waits for staff). Essential.\n - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.\n - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.\n - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new\nrequest, or of a public booking confirmed on its own."
     },
     "v1NotificationTypeSetting": {
       "type": "object",
@@ -18719,6 +19266,29 @@
         }
       },
       "description": "OtpChallenge tells the client how long the e-mailed OTP is valid."
+    },
+    "v1OwnerPageGarage": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string",
+          "description": "The garage's booking page address: the page is `/b/{slug}`."
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "The garage's logo, when it has one."
+        }
+      },
+      "description": "OwnerPageGarage is one garage on the owner's chain page."
     },
     "v1PackagingUnit": {
       "type": "object",
@@ -20297,6 +20867,153 @@
       },
       "description": "ProfitRow is the profit of one repair order, job or technician."
     },
+    "v1PublicBooking": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/definitions/v1BookingStatus"
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endsAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The garage's IANA time zone."
+        },
+        "garage": {
+          "$ref": "#/definitions/v1PublicGarage"
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PublicBookingJob"
+          }
+        },
+        "contactName": {
+          "type": "string"
+        },
+        "vehiclePlate": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "photoCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Photos the customer already added."
+        },
+        "readOnly": {
+          "type": "boolean",
+          "description": "The booking is shown and nothing more: it is terminal (rejected, cancelled,\nno-show, converted, arrived) or its start has passed."
+        },
+        "canAddPhoto": {
+          "type": "boolean",
+          "description": "A photo can still be added: the booking is requested or confirmed, not\nread-only, and has fewer than 3 photos."
+        }
+      },
+      "description": "PublicBooking is the booking as its customer sees it: what the manage token\nopens (FR-BKG-04)."
+    },
+    "v1PublicBookingJob": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "description": "PublicBookingJob names a job of a booking."
+    },
+    "v1PublicBookingOwnerPage": {
+      "type": "object",
+      "properties": {
+        "garages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1OwnerPageGarage"
+          }
+        }
+      }
+    },
+    "v1PublicBookingPage": {
+      "type": "object",
+      "properties": {
+        "garage": {
+          "$ref": "#/definitions/v1PublicGarage"
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1BookableJob"
+          },
+          "description": "The active jobs; labor_price is present only when the garage shows\nreference prices."
+        },
+        "rules": {
+          "$ref": "#/definitions/v1PublicBookingRules"
+        },
+        "showReferencePrices": {
+          "type": "boolean",
+          "description": "Whether the jobs carry a labor price (the garage's switch). The page must\nsay, with or without prices, that the final price comes from the quote made\nafter inspection and that the customer approves it before any work."
+        }
+      },
+      "description": "PublicBookingPage is what the public page shows of a garage (FR-BKG-04)."
+    },
+    "v1PublicBookingRules": {
+      "type": "object",
+      "properties": {
+        "minLeadMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "description": "A customer cannot book a start closer than this many minutes."
+        },
+        "maxAdvanceDays": {
+          "type": "integer",
+          "format": "int32",
+          "description": "A customer cannot book further ahead than this many days."
+        },
+        "cancelWindowMinutes": {
+          "type": "integer",
+          "format": "int32",
+          "description": "A customer cannot cancel or move a booking closer than this many minutes\nto its start (Release 14.2)."
+        }
+      },
+      "description": "PublicBookingRules are the rules a customer is bound by."
+    },
+    "v1PublicGarage": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "logoUrl": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string",
+          "description": "The garage's IANA time zone: every time on the page is shown in it, with\nits label (\"9:00 (Vietnam time)\")."
+        }
+      },
+      "description": "PublicGarage is the garage's card on the public booking page."
+    },
     "v1PublicQuote": {
       "type": "object",
       "properties": {
@@ -20336,6 +21053,16 @@
         }
       },
       "description": "PublicQuote is what an unauthenticated customer sees through the\napproval link: no internal identifiers, only what they need to decide."
+    },
+    "v1PublicSlot": {
+      "type": "object",
+      "properties": {
+        "startsAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "PublicSlot is a free start: no counts, no names (FR-BKG-08)."
     },
     "v1PurchaseLine": {
       "type": "object",
@@ -21591,6 +22318,19 @@
       "properties": {
         "grant": {
           "$ref": "#/definitions/v1SupportGrant"
+        }
+      }
+    },
+    "v1ResendBookingCodeResponse": {
+      "type": "object",
+      "properties": {
+        "codeExpiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "resendAvailableAt": {
+          "type": "string",
+          "format": "date-time"
         }
       }
     },
@@ -23484,6 +24224,15 @@
         }
       }
     },
+    "v1UpdateBookingOwnerPageRequest": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "description": "An empty slug removes the page. A slug another owner uses is refused with\nALREADY_EXISTS (field slug, issue taken)."
+        }
+      }
+    },
     "v1UpdateContactRequestResponse": {
       "type": "object",
       "properties": {
@@ -24005,6 +24754,22 @@
         "expiresAt": {
           "type": "string",
           "format": "date-time"
+        }
+      }
+    },
+    "v1VerifyPublicBookingResponse": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/definitions/v1BookingStatus",
+          "description": "requested, or confirmed when the garage confirms by itself."
+        },
+        "manageToken": {
+          "type": "string",
+          "description": "Keep it: it opens the booking later, on `/b/m#\u003ctoken\u003e`. Never put it in a\npath or a query string."
+        },
+        "booking": {
+          "$ref": "#/definitions/v1PublicBooking"
         }
       }
     },

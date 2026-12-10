@@ -32,6 +32,20 @@ enum NotificationType {
   // Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not
   // switchable: it appears in the log only, never in the settings.
   NOTIFICATION_TYPE_PURCHASE_ORDER = 9;
+  // Release 14.1 (FR-BKG-04): the six-digit code that verifies a public
+  // booking's e-mail. Not switchable: it appears in the log only, never in the
+  // settings.
+  NOTIFICATION_TYPE_BOOKING_CODE = 10;
+  // Release 14.1 (FR-BKG-06): the customer's request was received (a verified
+  // public booking that waits for staff). Essential.
+  NOTIFICATION_TYPE_BOOKING_RECEIVED = 11;
+  // Release 14.1: the booking was confirmed. Essential.
+  NOTIFICATION_TYPE_BOOKING_CONFIRMED = 12;
+  // Release 14.1: the booking was rejected. Essential.
+  NOTIFICATION_TYPE_BOOKING_REJECTED = 13;
+  // Release 14.1: staff with booking.write, and the owner, are told of a new
+  // request, or of a public booking confirmed on its own.
+  NOTIFICATION_TYPE_BOOKING_NEW_STAFF = 14;
 }
 
 enum NotificationAudience {
