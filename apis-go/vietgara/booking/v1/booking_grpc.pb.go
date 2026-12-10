@@ -1045,10 +1045,13 @@ type PublicBookingServiceClient interface {
 	// Holds the slot for 15 minutes as pending_verification and e-mails a
 	// six-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid
 	// token is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or
-	// BOOKING_LIMIT_PLATFORM. Answers 201.
+	// BOOKING_LIMIT_PLATFORM; 429 BOOKING_CODE_LIMIT when the address has had 6
+	// codes in the last hour (nothing is sent, no booking is made). Answers 201.
 	CreatePublicBooking(ctx context.Context, in *CreatePublicBookingRequest, opts ...grpc.CallOption) (*CreatePublicBookingResponse, error)
 	// A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON
-	// before).
+	// before). A booking has at most 4 codes, the first and 3 resends: the next is
+	// 429 BOOKING_CODE_LIMIT (start the booking again), as is the 7th code of one
+	// address in an hour; the booking keeps its hold until it ends.
 	ResendBookingCode(ctx context.Context, in *ResendBookingCodeRequest, opts ...grpc.CallOption) (*ResendBookingCodeResponse, error)
 	// Checks the code and makes the booking real: requested or confirmed, with
 	// its customer and vehicle. 422 OTP_INVALID or OTP_EXPIRED, 429
@@ -1160,10 +1163,13 @@ type PublicBookingServiceServer interface {
 	// Holds the slot for 15 minutes as pending_verification and e-mails a
 	// six-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid
 	// token is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or
-	// BOOKING_LIMIT_PLATFORM. Answers 201.
+	// BOOKING_LIMIT_PLATFORM; 429 BOOKING_CODE_LIMIT when the address has had 6
+	// codes in the last hour (nothing is sent, no booking is made). Answers 201.
 	CreatePublicBooking(context.Context, *CreatePublicBookingRequest) (*CreatePublicBookingResponse, error)
 	// A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON
-	// before).
+	// before). A booking has at most 4 codes, the first and 3 resends: the next is
+	// 429 BOOKING_CODE_LIMIT (start the booking again), as is the 7th code of one
+	// address in an hour; the booking keeps its hold until it ends.
 	ResendBookingCode(context.Context, *ResendBookingCodeRequest) (*ResendBookingCodeResponse, error)
 	// Checks the code and makes the booking real: requested or confirmed, with
 	// its customer and vehicle. 422 OTP_INVALID or OTP_EXPIRED, 429

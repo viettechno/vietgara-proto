@@ -725,7 +725,8 @@ service PublicBookingService {
   // Holds the slot for 15 minutes as pending_verification and e-mails a
   // six-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid
   // token is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or
-  // BOOKING_LIMIT_PLATFORM. Answers 201.
+  // BOOKING_LIMIT_PLATFORM; 429 BOOKING_CODE_LIMIT when the address has had 6
+  // codes in the last hour (nothing is sent, no booking is made). Answers 201.
   rpc CreatePublicBooking(CreatePublicBookingRequest) returns (CreatePublicBookingResponse) {
     option (google.api.http) = {
       post: "/api/v1/public/booking-pages/{slug}/bookings"
@@ -734,7 +735,9 @@ service PublicBookingService {
   }
 
   // A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON
-  // before).
+  // before). A booking has at most 4 codes, the first and 3 resends: the next is
+  // 429 BOOKING_CODE_LIMIT (start the booking again), as is the 7th code of one
+  // address in an hour; the booking keeps its hold until it ends.
   rpc ResendBookingCode(ResendBookingCodeRequest) returns (ResendBookingCodeResponse) {
     option (google.api.http) = {
       post: "/api/v1/public/bookings/{booking_id}:resend-code"

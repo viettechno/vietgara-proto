@@ -13433,7 +13433,7 @@
     },
     "/api/v1/public/booking-pages/{slug}/bookings": {
       "post": {
-        "summary": "Holds the slot for 15 minutes as pending_verification and e-mails a\nsix-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid\ntoken is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or\nBOOKING_LIMIT_PLATFORM. Answers 201.",
+        "summary": "Holds the slot for 15 minutes as pending_verification and e-mails a\nsix-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid\ntoken is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or\nBOOKING_LIMIT_PLATFORM; 429 BOOKING_CODE_LIMIT when the address has had 6\ncodes in the last hour (nothing is sent, no booking is made). Answers 201.",
         "operationId": "PublicBookingService_CreatePublicBooking",
         "responses": {
           "200": {
@@ -13517,7 +13517,7 @@
     },
     "/api/v1/public/bookings/{bookingId}:resend-code": {
       "post": {
-        "summary": "A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON\nbefore).",
+        "summary": "A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON\nbefore). A booking has at most 4 codes, the first and 3 resends: the next is\n429 BOOKING_CODE_LIMIT (start the booking again), as is the 7th code of one\naddress in an hour; the booking keeps its hold until it ends.",
         "operationId": "PublicBookingService_ResendBookingCode",
         "responses": {
           "200": {
