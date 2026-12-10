@@ -337,6 +337,7 @@ const (
 	BookingService_ListBookingSlots_FullMethodName   = "/vietgara.booking.v1.BookingService/ListBookingSlots"
 	BookingService_ListBookings_FullMethodName       = "/vietgara.booking.v1.BookingService/ListBookings"
 	BookingService_GetBooking_FullMethodName         = "/vietgara.booking.v1.BookingService/GetBooking"
+	BookingService_ListBookableJobs_FullMethodName   = "/vietgara.booking.v1.BookingService/ListBookableJobs"
 	BookingService_CreateBooking_FullMethodName      = "/vietgara.booking.v1.BookingService/CreateBooking"
 	BookingService_ConfirmBooking_FullMethodName     = "/vietgara.booking.v1.BookingService/ConfirmBooking"
 	BookingService_RejectBooking_FullMethodName      = "/vietgara.booking.v1.BookingService/RejectBooking"
@@ -362,13 +363,19 @@ type BookingServiceClient interface {
 	// optional status filter. A longer range is refused (VALIDATION_ERROR).
 	ListBookings(ctx context.Context, in *ListBookingsRequest, opts ...grpc.CallOption) (*ListBookingsResponse, error)
 	GetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*Booking, error)
+	// Release 14.1: the active jobs a booking can name, without prices unless the
+	// garage shows reference prices. It serves the staff booking form, so
+	// creating a booking needs booking.write only and not quote.read. Needs
+	// booking.read.
+	ListBookableJobs(ctx context.Context, in *ListBookableJobsRequest, opts ...grpc.CallOption) (*ListBookableJobsResponse, error)
 	// A manual booking, which starts confirmed. The capacity is checked under a
 	// lock of the garage and the local day, so two requests cannot take the
 	// last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
 	// details list the next free starts, unless overbook is set. Needs an
 	// Idempotency-Key header.
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*Booking, error)
-	// requested to confirmed.
+	// requested to confirmed. A booking whose customer is deactivated is refused
+	// (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
 	ConfirmBooking(ctx context.Context, in *ConfirmBookingRequest, opts ...grpc.CallOption) (*Booking, error)
 	// requested to rejected, with a reason.
 	RejectBooking(ctx context.Context, in *RejectBookingRequest, opts ...grpc.CallOption) (*Booking, error)
@@ -415,6 +422,16 @@ func (c *bookingServiceClient) GetBooking(ctx context.Context, in *GetBookingReq
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Booking)
 	err := c.cc.Invoke(ctx, BookingService_GetBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) ListBookableJobs(ctx context.Context, in *ListBookableJobsRequest, opts ...grpc.CallOption) (*ListBookableJobsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBookableJobsResponse)
+	err := c.cc.Invoke(ctx, BookingService_ListBookableJobs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -507,13 +524,19 @@ type BookingServiceServer interface {
 	// optional status filter. A longer range is refused (VALIDATION_ERROR).
 	ListBookings(context.Context, *ListBookingsRequest) (*ListBookingsResponse, error)
 	GetBooking(context.Context, *GetBookingRequest) (*Booking, error)
+	// Release 14.1: the active jobs a booking can name, without prices unless the
+	// garage shows reference prices. It serves the staff booking form, so
+	// creating a booking needs booking.write only and not quote.read. Needs
+	// booking.read.
+	ListBookableJobs(context.Context, *ListBookableJobsRequest) (*ListBookableJobsResponse, error)
 	// A manual booking, which starts confirmed. The capacity is checked under a
 	// lock of the garage and the local day, so two requests cannot take the
 	// last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
 	// details list the next free starts, unless overbook is set. Needs an
 	// Idempotency-Key header.
 	CreateBooking(context.Context, *CreateBookingRequest) (*Booking, error)
-	// requested to confirmed.
+	// requested to confirmed. A booking whose customer is deactivated is refused
+	// (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
 	ConfirmBooking(context.Context, *ConfirmBookingRequest) (*Booking, error)
 	// requested to rejected, with a reason.
 	RejectBooking(context.Context, *RejectBookingRequest) (*Booking, error)
@@ -544,6 +567,9 @@ func (UnimplementedBookingServiceServer) ListBookings(context.Context, *ListBook
 }
 func (UnimplementedBookingServiceServer) GetBooking(context.Context, *GetBookingRequest) (*Booking, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBooking not implemented")
+}
+func (UnimplementedBookingServiceServer) ListBookableJobs(context.Context, *ListBookableJobsRequest) (*ListBookableJobsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBookableJobs not implemented")
 }
 func (UnimplementedBookingServiceServer) CreateBooking(context.Context, *CreateBookingRequest) (*Booking, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateBooking not implemented")
@@ -637,6 +663,24 @@ func _BookingService_GetBooking_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(BookingServiceServer).GetBooking(ctx, req.(*GetBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_ListBookableJobs_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBookableJobsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).ListBookableJobs(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_ListBookableJobs_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).ListBookableJobs(ctx, req.(*ListBookableJobsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -787,6 +831,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _BookingService_GetBooking_Handler,
 		},
 		{
+			MethodName: "ListBookableJobs",
+			Handler:    _BookingService_ListBookableJobs_Handler,
+		},
+		{
 			MethodName: "CreateBooking",
 			Handler:    _BookingService_CreateBooking_Handler,
 		},
@@ -813,6 +861,538 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelBooking",
 			Handler:    _BookingService_CancelBooking_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "vietgara/booking/v1/booking.proto",
+}
+
+const (
+	BookingOwnerService_GetBookingOwnerPage_FullMethodName    = "/vietgara.booking.v1.BookingOwnerService/GetBookingOwnerPage"
+	BookingOwnerService_UpdateBookingOwnerPage_FullMethodName = "/vietgara.booking.v1.BookingOwnerService/UpdateBookingOwnerPage"
+)
+
+// BookingOwnerServiceClient is the client API for BookingOwnerService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// BookingOwnerService sets the owner's chain page (Release 14.1, D15). Only an
+// owner of a garage may call it (PERMISSION_DENIED otherwise); it needs no
+// garage permission and is no part of the plan feature "booking".
+type BookingOwnerServiceClient interface {
+	GetBookingOwnerPage(ctx context.Context, in *GetBookingOwnerPageRequest, opts ...grpc.CallOption) (*BookingOwnerPage, error)
+	UpdateBookingOwnerPage(ctx context.Context, in *UpdateBookingOwnerPageRequest, opts ...grpc.CallOption) (*BookingOwnerPage, error)
+}
+
+type bookingOwnerServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewBookingOwnerServiceClient(cc grpc.ClientConnInterface) BookingOwnerServiceClient {
+	return &bookingOwnerServiceClient{cc}
+}
+
+func (c *bookingOwnerServiceClient) GetBookingOwnerPage(ctx context.Context, in *GetBookingOwnerPageRequest, opts ...grpc.CallOption) (*BookingOwnerPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingOwnerPage)
+	err := c.cc.Invoke(ctx, BookingOwnerService_GetBookingOwnerPage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingOwnerServiceClient) UpdateBookingOwnerPage(ctx context.Context, in *UpdateBookingOwnerPageRequest, opts ...grpc.CallOption) (*BookingOwnerPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingOwnerPage)
+	err := c.cc.Invoke(ctx, BookingOwnerService_UpdateBookingOwnerPage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// BookingOwnerServiceServer is the server API for BookingOwnerService service.
+// All implementations must embed UnimplementedBookingOwnerServiceServer
+// for forward compatibility.
+//
+// BookingOwnerService sets the owner's chain page (Release 14.1, D15). Only an
+// owner of a garage may call it (PERMISSION_DENIED otherwise); it needs no
+// garage permission and is no part of the plan feature "booking".
+type BookingOwnerServiceServer interface {
+	GetBookingOwnerPage(context.Context, *GetBookingOwnerPageRequest) (*BookingOwnerPage, error)
+	UpdateBookingOwnerPage(context.Context, *UpdateBookingOwnerPageRequest) (*BookingOwnerPage, error)
+	mustEmbedUnimplementedBookingOwnerServiceServer()
+}
+
+// UnimplementedBookingOwnerServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedBookingOwnerServiceServer struct{}
+
+func (UnimplementedBookingOwnerServiceServer) GetBookingOwnerPage(context.Context, *GetBookingOwnerPageRequest) (*BookingOwnerPage, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBookingOwnerPage not implemented")
+}
+func (UnimplementedBookingOwnerServiceServer) UpdateBookingOwnerPage(context.Context, *UpdateBookingOwnerPageRequest) (*BookingOwnerPage, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateBookingOwnerPage not implemented")
+}
+func (UnimplementedBookingOwnerServiceServer) mustEmbedUnimplementedBookingOwnerServiceServer() {}
+func (UnimplementedBookingOwnerServiceServer) testEmbeddedByValue()                             {}
+
+// UnsafeBookingOwnerServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to BookingOwnerServiceServer will
+// result in compilation errors.
+type UnsafeBookingOwnerServiceServer interface {
+	mustEmbedUnimplementedBookingOwnerServiceServer()
+}
+
+func RegisterBookingOwnerServiceServer(s grpc.ServiceRegistrar, srv BookingOwnerServiceServer) {
+	// If the following call panics, it indicates UnimplementedBookingOwnerServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&BookingOwnerService_ServiceDesc, srv)
+}
+
+func _BookingOwnerService_GetBookingOwnerPage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBookingOwnerPageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingOwnerServiceServer).GetBookingOwnerPage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingOwnerService_GetBookingOwnerPage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingOwnerServiceServer).GetBookingOwnerPage(ctx, req.(*GetBookingOwnerPageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingOwnerService_UpdateBookingOwnerPage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBookingOwnerPageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingOwnerServiceServer).UpdateBookingOwnerPage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingOwnerService_UpdateBookingOwnerPage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingOwnerServiceServer).UpdateBookingOwnerPage(ctx, req.(*UpdateBookingOwnerPageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// BookingOwnerService_ServiceDesc is the grpc.ServiceDesc for BookingOwnerService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var BookingOwnerService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "vietgara.booking.v1.BookingOwnerService",
+	HandlerType: (*BookingOwnerServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetBookingOwnerPage",
+			Handler:    _BookingOwnerService_GetBookingOwnerPage_Handler,
+		},
+		{
+			MethodName: "UpdateBookingOwnerPage",
+			Handler:    _BookingOwnerService_UpdateBookingOwnerPage_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "vietgara/booking/v1/booking.proto",
+}
+
+const (
+	PublicBookingService_GetPublicBookingPage_FullMethodName      = "/vietgara.booking.v1.PublicBookingService/GetPublicBookingPage"
+	PublicBookingService_ListPublicSlots_FullMethodName           = "/vietgara.booking.v1.PublicBookingService/ListPublicSlots"
+	PublicBookingService_CreatePublicBooking_FullMethodName       = "/vietgara.booking.v1.PublicBookingService/CreatePublicBooking"
+	PublicBookingService_ResendBookingCode_FullMethodName         = "/vietgara.booking.v1.PublicBookingService/ResendBookingCode"
+	PublicBookingService_VerifyPublicBooking_FullMethodName       = "/vietgara.booking.v1.PublicBookingService/VerifyPublicBooking"
+	PublicBookingService_GetPublicBooking_FullMethodName          = "/vietgara.booking.v1.PublicBookingService/GetPublicBooking"
+	PublicBookingService_GetPublicBookingOwnerPage_FullMethodName = "/vietgara.booking.v1.PublicBookingService/GetPublicBookingOwnerPage"
+)
+
+// PublicBookingServiceClient is the client API for PublicBookingService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// PublicBookingService is the booking page for people without a user (Release
+// 14.1, FR-BKG-04, 08, 10, 11). No call needs a sign-in. A garage that cannot
+// take bookings (switched off, inactive, licence locked, its plan without the
+// feature "booking") and an unknown slug answer the same, 404
+// BOOKING_PAGE_NOT_FOUND; so does a manage token of such a garage. Adding a
+// photo is a multipart POST that is not part of this service:
+// `POST /api/v1/public/bookings:add-photo` with the fields `manageToken` and
+// `file`.
+type PublicBookingServiceClient interface {
+	// The garage's card, its active jobs and the rules.
+	GetPublicBookingPage(ctx context.Context, in *GetPublicBookingPageRequest, opts ...grpc.CallOption) (*PublicBookingPage, error)
+	// Free starts only (14 days at most).
+	ListPublicSlots(ctx context.Context, in *ListPublicSlotsRequest, opts ...grpc.CallOption) (*ListPublicSlotsResponse, error)
+	// Holds the slot for 15 minutes as pending_verification and e-mails a
+	// six-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid
+	// token is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or
+	// BOOKING_LIMIT_PLATFORM; 429 BOOKING_CODE_LIMIT when the address has had 6
+	// codes in the last hour (nothing is sent, no booking is made). Answers 201.
+	CreatePublicBooking(ctx context.Context, in *CreatePublicBookingRequest, opts ...grpc.CallOption) (*CreatePublicBookingResponse, error)
+	// A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON
+	// before). A booking has at most 4 codes, the first and 3 resends: the next is
+	// 429 BOOKING_CODE_LIMIT (start the booking again), as is the 7th code of one
+	// address in an hour; the booking keeps its hold until it ends.
+	ResendBookingCode(ctx context.Context, in *ResendBookingCodeRequest, opts ...grpc.CallOption) (*ResendBookingCodeResponse, error)
+	// Checks the code and makes the booking real: requested or confirmed, with
+	// its customer and vehicle. 422 OTP_INVALID or OTP_EXPIRED, 429
+	// OTP_TOO_MANY_ATTEMPTS, 410 BOOKING_HOLD_EXPIRED, 409 BOOKING_SLOT_FULL,
+	// BOOKING_LIMIT_GARAGE or BOOKING_LIMIT_PLATFORM.
+	VerifyPublicBooking(ctx context.Context, in *VerifyPublicBookingRequest, opts ...grpc.CallOption) (*VerifyPublicBookingResponse, error)
+	// The booking of a manage token, read-only once it is terminal or started.
+	// A POST so that the token stays out of the URL.
+	GetPublicBooking(ctx context.Context, in *GetPublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error)
+	// The owner's chain page: the garages that take bookings now.
+	GetPublicBookingOwnerPage(ctx context.Context, in *GetPublicBookingOwnerPageRequest, opts ...grpc.CallOption) (*PublicBookingOwnerPage, error)
+}
+
+type publicBookingServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewPublicBookingServiceClient(cc grpc.ClientConnInterface) PublicBookingServiceClient {
+	return &publicBookingServiceClient{cc}
+}
+
+func (c *publicBookingServiceClient) GetPublicBookingPage(ctx context.Context, in *GetPublicBookingPageRequest, opts ...grpc.CallOption) (*PublicBookingPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublicBookingPage)
+	err := c.cc.Invoke(ctx, PublicBookingService_GetPublicBookingPage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publicBookingServiceClient) ListPublicSlots(ctx context.Context, in *ListPublicSlotsRequest, opts ...grpc.CallOption) (*ListPublicSlotsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPublicSlotsResponse)
+	err := c.cc.Invoke(ctx, PublicBookingService_ListPublicSlots_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publicBookingServiceClient) CreatePublicBooking(ctx context.Context, in *CreatePublicBookingRequest, opts ...grpc.CallOption) (*CreatePublicBookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreatePublicBookingResponse)
+	err := c.cc.Invoke(ctx, PublicBookingService_CreatePublicBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publicBookingServiceClient) ResendBookingCode(ctx context.Context, in *ResendBookingCodeRequest, opts ...grpc.CallOption) (*ResendBookingCodeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResendBookingCodeResponse)
+	err := c.cc.Invoke(ctx, PublicBookingService_ResendBookingCode_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publicBookingServiceClient) VerifyPublicBooking(ctx context.Context, in *VerifyPublicBookingRequest, opts ...grpc.CallOption) (*VerifyPublicBookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VerifyPublicBookingResponse)
+	err := c.cc.Invoke(ctx, PublicBookingService_VerifyPublicBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publicBookingServiceClient) GetPublicBooking(ctx context.Context, in *GetPublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublicBooking)
+	err := c.cc.Invoke(ctx, PublicBookingService_GetPublicBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publicBookingServiceClient) GetPublicBookingOwnerPage(ctx context.Context, in *GetPublicBookingOwnerPageRequest, opts ...grpc.CallOption) (*PublicBookingOwnerPage, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublicBookingOwnerPage)
+	err := c.cc.Invoke(ctx, PublicBookingService_GetPublicBookingOwnerPage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// PublicBookingServiceServer is the server API for PublicBookingService service.
+// All implementations must embed UnimplementedPublicBookingServiceServer
+// for forward compatibility.
+//
+// PublicBookingService is the booking page for people without a user (Release
+// 14.1, FR-BKG-04, 08, 10, 11). No call needs a sign-in. A garage that cannot
+// take bookings (switched off, inactive, licence locked, its plan without the
+// feature "booking") and an unknown slug answer the same, 404
+// BOOKING_PAGE_NOT_FOUND; so does a manage token of such a garage. Adding a
+// photo is a multipart POST that is not part of this service:
+// `POST /api/v1/public/bookings:add-photo` with the fields `manageToken` and
+// `file`.
+type PublicBookingServiceServer interface {
+	// The garage's card, its active jobs and the rules.
+	GetPublicBookingPage(context.Context, *GetPublicBookingPageRequest) (*PublicBookingPage, error)
+	// Free starts only (14 days at most).
+	ListPublicSlots(context.Context, *ListPublicSlotsRequest) (*ListPublicSlotsResponse, error)
+	// Holds the slot for 15 minutes as pending_verification and e-mails a
+	// six-digit code. 428 CAPTCHA_REQUIRED while the captcha is on and no valid
+	// token is sent; 409 BOOKING_SLOT_FULL, BOOKING_LIMIT_GARAGE or
+	// BOOKING_LIMIT_PLATFORM; 429 BOOKING_CODE_LIMIT when the address has had 6
+	// codes in the last hour (nothing is sent, no booking is made). Answers 201.
+	CreatePublicBooking(context.Context, *CreatePublicBookingRequest) (*CreatePublicBookingResponse, error)
+	// A new code, once resend_available_at has passed (429 OTP_RESEND_TOO_SOON
+	// before). A booking has at most 4 codes, the first and 3 resends: the next is
+	// 429 BOOKING_CODE_LIMIT (start the booking again), as is the 7th code of one
+	// address in an hour; the booking keeps its hold until it ends.
+	ResendBookingCode(context.Context, *ResendBookingCodeRequest) (*ResendBookingCodeResponse, error)
+	// Checks the code and makes the booking real: requested or confirmed, with
+	// its customer and vehicle. 422 OTP_INVALID or OTP_EXPIRED, 429
+	// OTP_TOO_MANY_ATTEMPTS, 410 BOOKING_HOLD_EXPIRED, 409 BOOKING_SLOT_FULL,
+	// BOOKING_LIMIT_GARAGE or BOOKING_LIMIT_PLATFORM.
+	VerifyPublicBooking(context.Context, *VerifyPublicBookingRequest) (*VerifyPublicBookingResponse, error)
+	// The booking of a manage token, read-only once it is terminal or started.
+	// A POST so that the token stays out of the URL.
+	GetPublicBooking(context.Context, *GetPublicBookingRequest) (*PublicBooking, error)
+	// The owner's chain page: the garages that take bookings now.
+	GetPublicBookingOwnerPage(context.Context, *GetPublicBookingOwnerPageRequest) (*PublicBookingOwnerPage, error)
+	mustEmbedUnimplementedPublicBookingServiceServer()
+}
+
+// UnimplementedPublicBookingServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedPublicBookingServiceServer struct{}
+
+func (UnimplementedPublicBookingServiceServer) GetPublicBookingPage(context.Context, *GetPublicBookingPageRequest) (*PublicBookingPage, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPublicBookingPage not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) ListPublicSlots(context.Context, *ListPublicSlotsRequest) (*ListPublicSlotsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPublicSlots not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) CreatePublicBooking(context.Context, *CreatePublicBookingRequest) (*CreatePublicBookingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreatePublicBooking not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) ResendBookingCode(context.Context, *ResendBookingCodeRequest) (*ResendBookingCodeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResendBookingCode not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) VerifyPublicBooking(context.Context, *VerifyPublicBookingRequest) (*VerifyPublicBookingResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method VerifyPublicBooking not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) GetPublicBooking(context.Context, *GetPublicBookingRequest) (*PublicBooking, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPublicBooking not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) GetPublicBookingOwnerPage(context.Context, *GetPublicBookingOwnerPageRequest) (*PublicBookingOwnerPage, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPublicBookingOwnerPage not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) mustEmbedUnimplementedPublicBookingServiceServer() {}
+func (UnimplementedPublicBookingServiceServer) testEmbeddedByValue()                              {}
+
+// UnsafePublicBookingServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to PublicBookingServiceServer will
+// result in compilation errors.
+type UnsafePublicBookingServiceServer interface {
+	mustEmbedUnimplementedPublicBookingServiceServer()
+}
+
+func RegisterPublicBookingServiceServer(s grpc.ServiceRegistrar, srv PublicBookingServiceServer) {
+	// If the following call panics, it indicates UnimplementedPublicBookingServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&PublicBookingService_ServiceDesc, srv)
+}
+
+func _PublicBookingService_GetPublicBookingPage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPublicBookingPageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).GetPublicBookingPage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_GetPublicBookingPage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).GetPublicBookingPage(ctx, req.(*GetPublicBookingPageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublicBookingService_ListPublicSlots_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPublicSlotsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).ListPublicSlots(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_ListPublicSlots_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).ListPublicSlots(ctx, req.(*ListPublicSlotsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublicBookingService_CreatePublicBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreatePublicBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).CreatePublicBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_CreatePublicBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).CreatePublicBooking(ctx, req.(*CreatePublicBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublicBookingService_ResendBookingCode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResendBookingCodeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).ResendBookingCode(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_ResendBookingCode_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).ResendBookingCode(ctx, req.(*ResendBookingCodeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublicBookingService_VerifyPublicBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(VerifyPublicBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).VerifyPublicBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_VerifyPublicBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).VerifyPublicBooking(ctx, req.(*VerifyPublicBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublicBookingService_GetPublicBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPublicBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).GetPublicBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_GetPublicBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).GetPublicBooking(ctx, req.(*GetPublicBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublicBookingService_GetPublicBookingOwnerPage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPublicBookingOwnerPageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).GetPublicBookingOwnerPage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_GetPublicBookingOwnerPage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).GetPublicBookingOwnerPage(ctx, req.(*GetPublicBookingOwnerPageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// PublicBookingService_ServiceDesc is the grpc.ServiceDesc for PublicBookingService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var PublicBookingService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "vietgara.booking.v1.PublicBookingService",
+	HandlerType: (*PublicBookingServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetPublicBookingPage",
+			Handler:    _PublicBookingService_GetPublicBookingPage_Handler,
+		},
+		{
+			MethodName: "ListPublicSlots",
+			Handler:    _PublicBookingService_ListPublicSlots_Handler,
+		},
+		{
+			MethodName: "CreatePublicBooking",
+			Handler:    _PublicBookingService_CreatePublicBooking_Handler,
+		},
+		{
+			MethodName: "ResendBookingCode",
+			Handler:    _PublicBookingService_ResendBookingCode_Handler,
+		},
+		{
+			MethodName: "VerifyPublicBooking",
+			Handler:    _PublicBookingService_VerifyPublicBooking_Handler,
+		},
+		{
+			MethodName: "GetPublicBooking",
+			Handler:    _PublicBookingService_GetPublicBooking_Handler,
+		},
+		{
+			MethodName: "GetPublicBookingOwnerPage",
+			Handler:    _PublicBookingService_GetPublicBookingOwnerPage_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
