@@ -626,6 +626,11 @@ message PublicGarage {
   // The garage's IANA time zone: every time on the page is shown in it, with
   // its label ("9:00 (Vietnam time)").
   string timezone = 5;
+  // The garage's booking-page address: the slug of GET
+  // /public/booking-pages/{slug}/slots, which a customer moving a booking reads
+  // the free starts from. It is always set, because a booking whose page is
+  // switched off is not shown at all (BOOKING_PAGE_NOT_FOUND).
+  string slug = 6;
 }
 
 // PublicBookingRules are the rules a customer is bound by.

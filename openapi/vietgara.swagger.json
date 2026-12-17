@@ -21238,6 +21238,10 @@
         "timezone": {
           "type": "string",
           "description": "The garage's IANA time zone: every time on the page is shown in it, with\nits label (\"9:00 (Vietnam time)\")."
+        },
+        "slug": {
+          "type": "string",
+          "description": "The garage's booking-page address: the slug of GET\n/public/booking-pages/{slug}/slots, which a customer moving a booking reads\nthe free starts from. It is always set, because a booking whose page is\nswitched off is not shown at all (BOOKING_PAGE_NOT_FOUND)."
         }
       },
       "description": "PublicGarage is the garage's card on the public booking page."
