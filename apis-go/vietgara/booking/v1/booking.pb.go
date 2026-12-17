@@ -218,6 +218,60 @@ func (BookingSource) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{2}
 }
 
+// BookingDocumentType is the kind of document a booking converts to, or came
+// from (Release 14.2, FR-BKG-07, FR-BKG-11). In a query string or a JSON body it
+// is written by its full name, for example BOOKING_DOCUMENT_TYPE_QUOTE. A call
+// that needs one refuses UNSPECIFIED with INVALID_ARGUMENT (VALIDATION_ERROR) and
+// changes nothing.
+type BookingDocumentType int32
+
+const (
+	BookingDocumentType_BOOKING_DOCUMENT_TYPE_UNSPECIFIED  BookingDocumentType = 0
+	BookingDocumentType_BOOKING_DOCUMENT_TYPE_QUOTE        BookingDocumentType = 1
+	BookingDocumentType_BOOKING_DOCUMENT_TYPE_REPAIR_ORDER BookingDocumentType = 2
+)
+
+// Enum value maps for BookingDocumentType.
+var (
+	BookingDocumentType_name = map[int32]string{
+		0: "BOOKING_DOCUMENT_TYPE_UNSPECIFIED",
+		1: "BOOKING_DOCUMENT_TYPE_QUOTE",
+		2: "BOOKING_DOCUMENT_TYPE_REPAIR_ORDER",
+	}
+	BookingDocumentType_value = map[string]int32{
+		"BOOKING_DOCUMENT_TYPE_UNSPECIFIED":  0,
+		"BOOKING_DOCUMENT_TYPE_QUOTE":        1,
+		"BOOKING_DOCUMENT_TYPE_REPAIR_ORDER": 2,
+	}
+)
+
+func (x BookingDocumentType) Enum() *BookingDocumentType {
+	p := new(BookingDocumentType)
+	*p = x
+	return p
+}
+
+func (x BookingDocumentType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (BookingDocumentType) Descriptor() protoreflect.EnumDescriptor {
+	return file_vietgara_booking_v1_booking_proto_enumTypes[3].Descriptor()
+}
+
+func (BookingDocumentType) Type() protoreflect.EnumType {
+	return &file_vietgara_booking_v1_booking_proto_enumTypes[3]
+}
+
+func (x BookingDocumentType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use BookingDocumentType.Descriptor instead.
+func (BookingDocumentType) EnumDescriptor() ([]byte, []int) {
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{3}
+}
+
 // TimeRange is a span of one local day, "HH:MM" on a 24-hour clock in the
 // garage's time zone. The end is after the start and may be "24:00".
 type TimeRange struct {
@@ -1294,7 +1348,11 @@ type Booking struct {
 	// Release 14.1 (FR-BKG-10): the file ids of the photos the customer added, in
 	// the order they were added; view them through the file service. Filled by
 	// GetBooking only, empty in the calendar list.
-	PhotoFileIds  []string `protobuf:"bytes,31,rep,name=photo_file_ids,json=photoFileIds,proto3" json:"photo_file_ids,omitempty"`
+	PhotoFileIds []string `protobuf:"bytes,31,rep,name=photo_file_ids,json=photoFileIds,proto3" json:"photo_file_ids,omitempty"`
+	// Release 14.2 (FR-BKG-11): how the visit is going once the booking is
+	// converted. Absent until then. Filled in the calendar list as well as by
+	// GetBooking.
+	Visit         *BookingVisit `protobuf:"bytes,32,opt,name=visit,proto3" json:"visit,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1546,6 +1604,82 @@ func (x *Booking) GetPhotoFileIds() []string {
 	return nil
 }
 
+func (x *Booking) GetVisit() *BookingVisit {
+	if x != nil {
+		return x.Visit
+	}
+	return nil
+}
+
+// BookingVisit is the progress of the document a converted booking became
+// (Release 14.2, LLD 12.9): the repair order's, or the quote's while it has
+// not become a repair order yet. A quote that was converted to a repair order
+// is followed through the repair order.
+type BookingVisit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The document the status comes from.
+	DocumentType BookingDocumentType `protobuf:"varint,1,opt,name=document_type,json=documentType,proto3,enum=vietgara.booking.v1.BookingDocumentType" json:"document_type,omitempty"`
+	DocumentId   string              `protobuf:"bytes,2,opt,name=document_id,json=documentId,proto3" json:"document_id,omitempty"`
+	// For a repair order: "waiting" (open or waiting for parts), "in_service",
+	// "done" (completed or closed) or "cancelled". For a quote: the quote's own
+	// status ("draft", "sent", "approved", "rejected" or "converted"). The set is
+	// open: a client shows any other value as it is.
+	Status        string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BookingVisit) Reset() {
+	*x = BookingVisit{}
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BookingVisit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BookingVisit) ProtoMessage() {}
+
+func (x *BookingVisit) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BookingVisit.ProtoReflect.Descriptor instead.
+func (*BookingVisit) Descriptor() ([]byte, []int) {
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *BookingVisit) GetDocumentType() BookingDocumentType {
+	if x != nil {
+		return x.DocumentType
+	}
+	return BookingDocumentType_BOOKING_DOCUMENT_TYPE_UNSPECIFIED
+}
+
+func (x *BookingVisit) GetDocumentId() string {
+	if x != nil {
+		return x.DocumentId
+	}
+	return ""
+}
+
+func (x *BookingVisit) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 type ListBookingsRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	GarageId string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
@@ -1562,7 +1696,7 @@ type ListBookingsRequest struct {
 
 func (x *ListBookingsRequest) Reset() {
 	*x = ListBookingsRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[17]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1574,7 +1708,7 @@ func (x *ListBookingsRequest) String() string {
 func (*ListBookingsRequest) ProtoMessage() {}
 
 func (x *ListBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[17]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1587,7 +1721,7 @@ func (x *ListBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookingsRequest.ProtoReflect.Descriptor instead.
 func (*ListBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{17}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListBookingsRequest) GetGarageId() string {
@@ -1629,7 +1763,7 @@ type ListBookingsResponse struct {
 
 func (x *ListBookingsResponse) Reset() {
 	*x = ListBookingsResponse{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[18]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1641,7 +1775,7 @@ func (x *ListBookingsResponse) String() string {
 func (*ListBookingsResponse) ProtoMessage() {}
 
 func (x *ListBookingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[18]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1654,7 +1788,7 @@ func (x *ListBookingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookingsResponse.ProtoReflect.Descriptor instead.
 func (*ListBookingsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{18}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListBookingsResponse) GetData() []*Booking {
@@ -1681,7 +1815,7 @@ type GetBookingRequest struct {
 
 func (x *GetBookingRequest) Reset() {
 	*x = GetBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[19]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1693,7 +1827,7 @@ func (x *GetBookingRequest) String() string {
 func (*GetBookingRequest) ProtoMessage() {}
 
 func (x *GetBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[19]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1706,7 +1840,7 @@ func (x *GetBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookingRequest.ProtoReflect.Descriptor instead.
 func (*GetBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{19}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *GetBookingRequest) GetGarageId() string {
@@ -1750,7 +1884,7 @@ type CreateBookingRequest struct {
 
 func (x *CreateBookingRequest) Reset() {
 	*x = CreateBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[20]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1762,7 +1896,7 @@ func (x *CreateBookingRequest) String() string {
 func (*CreateBookingRequest) ProtoMessage() {}
 
 func (x *CreateBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[20]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1775,7 +1909,7 @@ func (x *CreateBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBookingRequest.ProtoReflect.Descriptor instead.
 func (*CreateBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{20}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CreateBookingRequest) GetGarageId() string {
@@ -1851,7 +1985,7 @@ type ConfirmBookingRequest struct {
 
 func (x *ConfirmBookingRequest) Reset() {
 	*x = ConfirmBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[21]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1863,7 +1997,7 @@ func (x *ConfirmBookingRequest) String() string {
 func (*ConfirmBookingRequest) ProtoMessage() {}
 
 func (x *ConfirmBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[21]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1876,7 +2010,7 @@ func (x *ConfirmBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfirmBookingRequest.ProtoReflect.Descriptor instead.
 func (*ConfirmBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{21}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ConfirmBookingRequest) GetGarageId() string {
@@ -1905,7 +2039,7 @@ type RejectBookingRequest struct {
 
 func (x *RejectBookingRequest) Reset() {
 	*x = RejectBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[22]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1917,7 +2051,7 @@ func (x *RejectBookingRequest) String() string {
 func (*RejectBookingRequest) ProtoMessage() {}
 
 func (x *RejectBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[22]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1930,7 +2064,7 @@ func (x *RejectBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectBookingRequest.ProtoReflect.Descriptor instead.
 func (*RejectBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{22}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *RejectBookingRequest) GetGarageId() string {
@@ -1964,7 +2098,7 @@ type MarkBookingArrivedRequest struct {
 
 func (x *MarkBookingArrivedRequest) Reset() {
 	*x = MarkBookingArrivedRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[23]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1976,7 +2110,7 @@ func (x *MarkBookingArrivedRequest) String() string {
 func (*MarkBookingArrivedRequest) ProtoMessage() {}
 
 func (x *MarkBookingArrivedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[23]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1989,7 +2123,7 @@ func (x *MarkBookingArrivedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkBookingArrivedRequest.ProtoReflect.Descriptor instead.
 func (*MarkBookingArrivedRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{23}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *MarkBookingArrivedRequest) GetGarageId() string {
@@ -2016,7 +2150,7 @@ type MarkBookingNoShowRequest struct {
 
 func (x *MarkBookingNoShowRequest) Reset() {
 	*x = MarkBookingNoShowRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[24]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2028,7 +2162,7 @@ func (x *MarkBookingNoShowRequest) String() string {
 func (*MarkBookingNoShowRequest) ProtoMessage() {}
 
 func (x *MarkBookingNoShowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[24]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2041,7 +2175,7 @@ func (x *MarkBookingNoShowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkBookingNoShowRequest.ProtoReflect.Descriptor instead.
 func (*MarkBookingNoShowRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{24}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *MarkBookingNoShowRequest) GetGarageId() string {
@@ -2072,7 +2206,7 @@ type RescheduleBookingRequest struct {
 
 func (x *RescheduleBookingRequest) Reset() {
 	*x = RescheduleBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[25]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2084,7 +2218,7 @@ func (x *RescheduleBookingRequest) String() string {
 func (*RescheduleBookingRequest) ProtoMessage() {}
 
 func (x *RescheduleBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[25]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2097,7 +2231,7 @@ func (x *RescheduleBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RescheduleBookingRequest.ProtoReflect.Descriptor instead.
 func (*RescheduleBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{25}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *RescheduleBookingRequest) GetGarageId() string {
@@ -2140,7 +2274,7 @@ type CancelBookingRequest struct {
 
 func (x *CancelBookingRequest) Reset() {
 	*x = CancelBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[26]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2152,7 +2286,7 @@ func (x *CancelBookingRequest) String() string {
 func (*CancelBookingRequest) ProtoMessage() {}
 
 func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[26]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2165,7 +2299,7 @@ func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelBookingRequest.ProtoReflect.Descriptor instead.
 func (*CancelBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{26}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *CancelBookingRequest) GetGarageId() string {
@@ -2189,6 +2323,132 @@ func (x *CancelBookingRequest) GetReason() string {
 	return ""
 }
 
+// ConvertBookingRequest turns a confirmed or arrived booking into a quote or
+// a repair order (Release 14.2, FR-BKG-07).
+type ConvertBookingRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	GarageId  string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	BookingId string                 `protobuf:"bytes,2,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
+	// QUOTE needs quote.write, REPAIR_ORDER needs repair_order.write, besides
+	// booking.write.
+	Target        BookingDocumentType `protobuf:"varint,3,opt,name=target,proto3,enum=vietgara.booking.v1.BookingDocumentType" json:"target,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConvertBookingRequest) Reset() {
+	*x = ConvertBookingRequest{}
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConvertBookingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConvertBookingRequest) ProtoMessage() {}
+
+func (x *ConvertBookingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConvertBookingRequest.ProtoReflect.Descriptor instead.
+func (*ConvertBookingRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ConvertBookingRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *ConvertBookingRequest) GetBookingId() string {
+	if x != nil {
+		return x.BookingId
+	}
+	return ""
+}
+
+func (x *ConvertBookingRequest) GetTarget() BookingDocumentType {
+	if x != nil {
+		return x.Target
+	}
+	return BookingDocumentType_BOOKING_DOCUMENT_TYPE_UNSPECIFIED
+}
+
+// GetBookingByDocumentRequest finds the booking a quote or repair order was
+// converted from (Release 14.2, FR-BKG-11, D14).
+type GetBookingByDocumentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	GarageId      string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	Type          BookingDocumentType    `protobuf:"varint,2,opt,name=type,proto3,enum=vietgara.booking.v1.BookingDocumentType" json:"type,omitempty"`
+	Id            string                 `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBookingByDocumentRequest) Reset() {
+	*x = GetBookingByDocumentRequest{}
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBookingByDocumentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBookingByDocumentRequest) ProtoMessage() {}
+
+func (x *GetBookingByDocumentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBookingByDocumentRequest.ProtoReflect.Descriptor instead.
+func (*GetBookingByDocumentRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *GetBookingByDocumentRequest) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *GetBookingByDocumentRequest) GetType() BookingDocumentType {
+	if x != nil {
+		return x.Type
+	}
+	return BookingDocumentType_BOOKING_DOCUMENT_TYPE_UNSPECIFIED
+}
+
+func (x *GetBookingByDocumentRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 // BookableJob is an active job a booking can name (Release 14.1, LLD 12.7 and
 // 12.15 D12).
 type BookableJob struct {
@@ -2208,7 +2468,7 @@ type BookableJob struct {
 
 func (x *BookableJob) Reset() {
 	*x = BookableJob{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[27]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2220,7 +2480,7 @@ func (x *BookableJob) String() string {
 func (*BookableJob) ProtoMessage() {}
 
 func (x *BookableJob) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[27]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2233,7 +2493,7 @@ func (x *BookableJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookableJob.ProtoReflect.Descriptor instead.
 func (*BookableJob) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{27}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *BookableJob) GetId() string {
@@ -2280,7 +2540,7 @@ type ListBookableJobsRequest struct {
 
 func (x *ListBookableJobsRequest) Reset() {
 	*x = ListBookableJobsRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[28]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2292,7 +2552,7 @@ func (x *ListBookableJobsRequest) String() string {
 func (*ListBookableJobsRequest) ProtoMessage() {}
 
 func (x *ListBookableJobsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[28]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2305,7 +2565,7 @@ func (x *ListBookableJobsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookableJobsRequest.ProtoReflect.Descriptor instead.
 func (*ListBookableJobsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{28}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *ListBookableJobsRequest) GetGarageId() string {
@@ -2325,7 +2585,7 @@ type ListBookableJobsResponse struct {
 
 func (x *ListBookableJobsResponse) Reset() {
 	*x = ListBookableJobsResponse{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[29]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2337,7 +2597,7 @@ func (x *ListBookableJobsResponse) String() string {
 func (*ListBookableJobsResponse) ProtoMessage() {}
 
 func (x *ListBookableJobsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[29]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2350,7 +2610,7 @@ func (x *ListBookableJobsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListBookableJobsResponse.ProtoReflect.Descriptor instead.
 func (*ListBookableJobsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{29}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListBookableJobsResponse) GetData() []*BookableJob {
@@ -2376,7 +2636,7 @@ type OwnerPageGarage struct {
 
 func (x *OwnerPageGarage) Reset() {
 	*x = OwnerPageGarage{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[30]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2388,7 +2648,7 @@ func (x *OwnerPageGarage) String() string {
 func (*OwnerPageGarage) ProtoMessage() {}
 
 func (x *OwnerPageGarage) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[30]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2401,7 +2661,7 @@ func (x *OwnerPageGarage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OwnerPageGarage.ProtoReflect.Descriptor instead.
 func (*OwnerPageGarage) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{30}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *OwnerPageGarage) GetName() string {
@@ -2455,7 +2715,7 @@ type BookingOwnerPage struct {
 
 func (x *BookingOwnerPage) Reset() {
 	*x = BookingOwnerPage{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[31]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2467,7 +2727,7 @@ func (x *BookingOwnerPage) String() string {
 func (*BookingOwnerPage) ProtoMessage() {}
 
 func (x *BookingOwnerPage) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[31]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2480,7 +2740,7 @@ func (x *BookingOwnerPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookingOwnerPage.ProtoReflect.Descriptor instead.
 func (*BookingOwnerPage) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{31}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *BookingOwnerPage) GetSlug() string {
@@ -2505,7 +2765,7 @@ type GetBookingOwnerPageRequest struct {
 
 func (x *GetBookingOwnerPageRequest) Reset() {
 	*x = GetBookingOwnerPageRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[32]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2517,7 +2777,7 @@ func (x *GetBookingOwnerPageRequest) String() string {
 func (*GetBookingOwnerPageRequest) ProtoMessage() {}
 
 func (x *GetBookingOwnerPageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[32]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2530,7 +2790,7 @@ func (x *GetBookingOwnerPageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookingOwnerPageRequest.ProtoReflect.Descriptor instead.
 func (*GetBookingOwnerPageRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{32}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{35}
 }
 
 type UpdateBookingOwnerPageRequest struct {
@@ -2544,7 +2804,7 @@ type UpdateBookingOwnerPageRequest struct {
 
 func (x *UpdateBookingOwnerPageRequest) Reset() {
 	*x = UpdateBookingOwnerPageRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[33]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2556,7 +2816,7 @@ func (x *UpdateBookingOwnerPageRequest) String() string {
 func (*UpdateBookingOwnerPageRequest) ProtoMessage() {}
 
 func (x *UpdateBookingOwnerPageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[33]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2569,7 +2829,7 @@ func (x *UpdateBookingOwnerPageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateBookingOwnerPageRequest.ProtoReflect.Descriptor instead.
 func (*UpdateBookingOwnerPageRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{33}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *UpdateBookingOwnerPageRequest) GetSlug() string {
@@ -2595,7 +2855,7 @@ type PublicGarage struct {
 
 func (x *PublicGarage) Reset() {
 	*x = PublicGarage{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[34]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2607,7 +2867,7 @@ func (x *PublicGarage) String() string {
 func (*PublicGarage) ProtoMessage() {}
 
 func (x *PublicGarage) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[34]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2620,7 +2880,7 @@ func (x *PublicGarage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicGarage.ProtoReflect.Descriptor instead.
 func (*PublicGarage) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{34}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *PublicGarage) GetName() string {
@@ -2674,7 +2934,7 @@ type PublicBookingRules struct {
 
 func (x *PublicBookingRules) Reset() {
 	*x = PublicBookingRules{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[35]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2686,7 +2946,7 @@ func (x *PublicBookingRules) String() string {
 func (*PublicBookingRules) ProtoMessage() {}
 
 func (x *PublicBookingRules) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[35]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2699,7 +2959,7 @@ func (x *PublicBookingRules) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicBookingRules.ProtoReflect.Descriptor instead.
 func (*PublicBookingRules) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{35}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *PublicBookingRules) GetMinLeadMinutes() int32 {
@@ -2741,7 +3001,7 @@ type PublicBookingPage struct {
 
 func (x *PublicBookingPage) Reset() {
 	*x = PublicBookingPage{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[36]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2753,7 +3013,7 @@ func (x *PublicBookingPage) String() string {
 func (*PublicBookingPage) ProtoMessage() {}
 
 func (x *PublicBookingPage) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[36]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2766,7 +3026,7 @@ func (x *PublicBookingPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicBookingPage.ProtoReflect.Descriptor instead.
 func (*PublicBookingPage) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{36}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *PublicBookingPage) GetGarage() *PublicGarage {
@@ -2806,7 +3066,7 @@ type GetPublicBookingPageRequest struct {
 
 func (x *GetPublicBookingPageRequest) Reset() {
 	*x = GetPublicBookingPageRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[37]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2818,7 +3078,7 @@ func (x *GetPublicBookingPageRequest) String() string {
 func (*GetPublicBookingPageRequest) ProtoMessage() {}
 
 func (x *GetPublicBookingPageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[37]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2831,7 +3091,7 @@ func (x *GetPublicBookingPageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPublicBookingPageRequest.ProtoReflect.Descriptor instead.
 func (*GetPublicBookingPageRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{37}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetPublicBookingPageRequest) GetSlug() string {
@@ -2854,7 +3114,7 @@ type ListPublicSlotsRequest struct {
 
 func (x *ListPublicSlotsRequest) Reset() {
 	*x = ListPublicSlotsRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[38]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2866,7 +3126,7 @@ func (x *ListPublicSlotsRequest) String() string {
 func (*ListPublicSlotsRequest) ProtoMessage() {}
 
 func (x *ListPublicSlotsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[38]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2879,7 +3139,7 @@ func (x *ListPublicSlotsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublicSlotsRequest.ProtoReflect.Descriptor instead.
 func (*ListPublicSlotsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{38}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListPublicSlotsRequest) GetSlug() string {
@@ -2913,7 +3173,7 @@ type PublicSlot struct {
 
 func (x *PublicSlot) Reset() {
 	*x = PublicSlot{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[39]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2925,7 +3185,7 @@ func (x *PublicSlot) String() string {
 func (*PublicSlot) ProtoMessage() {}
 
 func (x *PublicSlot) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[39]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2938,7 +3198,7 @@ func (x *PublicSlot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicSlot.ProtoReflect.Descriptor instead.
 func (*PublicSlot) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{39}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *PublicSlot) GetStartsAt() *timestamppb.Timestamp {
@@ -2960,7 +3220,7 @@ type ListPublicSlotsResponse struct {
 
 func (x *ListPublicSlotsResponse) Reset() {
 	*x = ListPublicSlotsResponse{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[40]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2972,7 +3232,7 @@ func (x *ListPublicSlotsResponse) String() string {
 func (*ListPublicSlotsResponse) ProtoMessage() {}
 
 func (x *ListPublicSlotsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[40]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2985,7 +3245,7 @@ func (x *ListPublicSlotsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPublicSlotsResponse.ProtoReflect.Descriptor instead.
 func (*ListPublicSlotsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{40}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ListPublicSlotsResponse) GetData() []*PublicSlot {
@@ -3027,7 +3287,7 @@ type CreatePublicBookingRequest struct {
 
 func (x *CreatePublicBookingRequest) Reset() {
 	*x = CreatePublicBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[41]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3039,7 +3299,7 @@ func (x *CreatePublicBookingRequest) String() string {
 func (*CreatePublicBookingRequest) ProtoMessage() {}
 
 func (x *CreatePublicBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[41]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3052,7 +3312,7 @@ func (x *CreatePublicBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePublicBookingRequest.ProtoReflect.Descriptor instead.
 func (*CreatePublicBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{41}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *CreatePublicBookingRequest) GetSlug() string {
@@ -3129,7 +3389,7 @@ type CreatePublicBookingResponse struct {
 
 func (x *CreatePublicBookingResponse) Reset() {
 	*x = CreatePublicBookingResponse{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[42]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3141,7 +3401,7 @@ func (x *CreatePublicBookingResponse) String() string {
 func (*CreatePublicBookingResponse) ProtoMessage() {}
 
 func (x *CreatePublicBookingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[42]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3154,7 +3414,7 @@ func (x *CreatePublicBookingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePublicBookingResponse.ProtoReflect.Descriptor instead.
 func (*CreatePublicBookingResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{42}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *CreatePublicBookingResponse) GetId() string {
@@ -3194,7 +3454,7 @@ type ResendBookingCodeRequest struct {
 
 func (x *ResendBookingCodeRequest) Reset() {
 	*x = ResendBookingCodeRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[43]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3206,7 +3466,7 @@ func (x *ResendBookingCodeRequest) String() string {
 func (*ResendBookingCodeRequest) ProtoMessage() {}
 
 func (x *ResendBookingCodeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[43]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3219,7 +3479,7 @@ func (x *ResendBookingCodeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResendBookingCodeRequest.ProtoReflect.Descriptor instead.
 func (*ResendBookingCodeRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{43}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ResendBookingCodeRequest) GetBookingId() string {
@@ -3239,7 +3499,7 @@ type ResendBookingCodeResponse struct {
 
 func (x *ResendBookingCodeResponse) Reset() {
 	*x = ResendBookingCodeResponse{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[44]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3251,7 +3511,7 @@ func (x *ResendBookingCodeResponse) String() string {
 func (*ResendBookingCodeResponse) ProtoMessage() {}
 
 func (x *ResendBookingCodeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[44]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3264,7 +3524,7 @@ func (x *ResendBookingCodeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResendBookingCodeResponse.ProtoReflect.Descriptor instead.
 func (*ResendBookingCodeResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{44}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ResendBookingCodeResponse) GetCodeExpiresAt() *timestamppb.Timestamp {
@@ -3292,7 +3552,7 @@ type VerifyPublicBookingRequest struct {
 
 func (x *VerifyPublicBookingRequest) Reset() {
 	*x = VerifyPublicBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[45]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3304,7 +3564,7 @@ func (x *VerifyPublicBookingRequest) String() string {
 func (*VerifyPublicBookingRequest) ProtoMessage() {}
 
 func (x *VerifyPublicBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[45]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3317,7 +3577,7 @@ func (x *VerifyPublicBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPublicBookingRequest.ProtoReflect.Descriptor instead.
 func (*VerifyPublicBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{45}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *VerifyPublicBookingRequest) GetBookingId() string {
@@ -3345,7 +3605,7 @@ type PublicBookingJob struct {
 
 func (x *PublicBookingJob) Reset() {
 	*x = PublicBookingJob{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[46]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3357,7 +3617,7 @@ func (x *PublicBookingJob) String() string {
 func (*PublicBookingJob) ProtoMessage() {}
 
 func (x *PublicBookingJob) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[46]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3370,7 +3630,7 @@ func (x *PublicBookingJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicBookingJob.ProtoReflect.Descriptor instead.
 func (*PublicBookingJob) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{46}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *PublicBookingJob) GetId() string {
@@ -3409,14 +3669,18 @@ type PublicBooking struct {
 	ReadOnly bool `protobuf:"varint,12,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
 	// A photo can still be added: the booking is requested or confirmed, not
 	// read-only, and has fewer than 3 photos.
-	CanAddPhoto   bool `protobuf:"varint,13,opt,name=can_add_photo,json=canAddPhoto,proto3" json:"can_add_photo,omitempty"`
+	CanAddPhoto bool `protobuf:"varint,13,opt,name=can_add_photo,json=canAddPhoto,proto3" json:"can_add_photo,omitempty"`
+	// Release 14.2: the customer can move or cancel the booking now: it is
+	// requested or confirmed and the cancellation window has not closed. When
+	// false on an open booking, the page shows the garage's phone.
+	CanChange     bool `protobuf:"varint,14,opt,name=can_change,json=canChange,proto3" json:"can_change,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PublicBooking) Reset() {
 	*x = PublicBooking{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[47]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3428,7 +3692,7 @@ func (x *PublicBooking) String() string {
 func (*PublicBooking) ProtoMessage() {}
 
 func (x *PublicBooking) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[47]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3441,7 +3705,7 @@ func (x *PublicBooking) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicBooking.ProtoReflect.Descriptor instead.
 func (*PublicBooking) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{47}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *PublicBooking) GetId() string {
@@ -3535,6 +3799,13 @@ func (x *PublicBooking) GetCanAddPhoto() bool {
 	return false
 }
 
+func (x *PublicBooking) GetCanChange() bool {
+	if x != nil {
+		return x.CanChange
+	}
+	return false
+}
+
 type VerifyPublicBookingResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// requested, or confirmed when the garage confirms by itself.
@@ -3549,7 +3820,7 @@ type VerifyPublicBookingResponse struct {
 
 func (x *VerifyPublicBookingResponse) Reset() {
 	*x = VerifyPublicBookingResponse{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[48]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3561,7 +3832,7 @@ func (x *VerifyPublicBookingResponse) String() string {
 func (*VerifyPublicBookingResponse) ProtoMessage() {}
 
 func (x *VerifyPublicBookingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[48]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3574,7 +3845,7 @@ func (x *VerifyPublicBookingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerifyPublicBookingResponse.ProtoReflect.Descriptor instead.
 func (*VerifyPublicBookingResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{48}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *VerifyPublicBookingResponse) GetStatus() BookingStatus {
@@ -3608,7 +3879,7 @@ type GetPublicBookingRequest struct {
 
 func (x *GetPublicBookingRequest) Reset() {
 	*x = GetPublicBookingRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[49]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3620,7 +3891,7 @@ func (x *GetPublicBookingRequest) String() string {
 func (*GetPublicBookingRequest) ProtoMessage() {}
 
 func (x *GetPublicBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[49]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3633,12 +3904,121 @@ func (x *GetPublicBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPublicBookingRequest.ProtoReflect.Descriptor instead.
 func (*GetPublicBookingRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{49}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetPublicBookingRequest) GetManageToken() string {
 	if x != nil {
 		return x.ManageToken
+	}
+	return ""
+}
+
+type ReschedulePublicBookingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The token of the manage link, read from the URL fragment.
+	ManageToken string `protobuf:"bytes,1,opt,name=manage_token,json=manageToken,proto3" json:"manage_token,omitempty"`
+	// A start of the free slot list, within the lead time and the maximum advance.
+	// Moving a booking to the start it already has changes nothing (no event, no
+	// e-mail), so a retried request does no harm.
+	StartsAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReschedulePublicBookingRequest) Reset() {
+	*x = ReschedulePublicBookingRequest{}
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReschedulePublicBookingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReschedulePublicBookingRequest) ProtoMessage() {}
+
+func (x *ReschedulePublicBookingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReschedulePublicBookingRequest.ProtoReflect.Descriptor instead.
+func (*ReschedulePublicBookingRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *ReschedulePublicBookingRequest) GetManageToken() string {
+	if x != nil {
+		return x.ManageToken
+	}
+	return ""
+}
+
+func (x *ReschedulePublicBookingRequest) GetStartsAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StartsAt
+	}
+	return nil
+}
+
+type CancelPublicBookingRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	ManageToken string                 `protobuf:"bytes,1,opt,name=manage_token,json=manageToken,proto3" json:"manage_token,omitempty"`
+	// Why, at most 500 characters. Optional.
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelPublicBookingRequest) Reset() {
+	*x = CancelPublicBookingRequest{}
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelPublicBookingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelPublicBookingRequest) ProtoMessage() {}
+
+func (x *CancelPublicBookingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelPublicBookingRequest.ProtoReflect.Descriptor instead.
+func (*CancelPublicBookingRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *CancelPublicBookingRequest) GetManageToken() string {
+	if x != nil {
+		return x.ManageToken
+	}
+	return ""
+}
+
+func (x *CancelPublicBookingRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
 	}
 	return ""
 }
@@ -3652,7 +4032,7 @@ type GetPublicBookingOwnerPageRequest struct {
 
 func (x *GetPublicBookingOwnerPageRequest) Reset() {
 	*x = GetPublicBookingOwnerPageRequest{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[50]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3664,7 +4044,7 @@ func (x *GetPublicBookingOwnerPageRequest) String() string {
 func (*GetPublicBookingOwnerPageRequest) ProtoMessage() {}
 
 func (x *GetPublicBookingOwnerPageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[50]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3677,7 +4057,7 @@ func (x *GetPublicBookingOwnerPageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPublicBookingOwnerPageRequest.ProtoReflect.Descriptor instead.
 func (*GetPublicBookingOwnerPageRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{50}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *GetPublicBookingOwnerPageRequest) GetSlug() string {
@@ -3696,7 +4076,7 @@ type PublicBookingOwnerPage struct {
 
 func (x *PublicBookingOwnerPage) Reset() {
 	*x = PublicBookingOwnerPage{}
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[51]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3708,7 +4088,7 @@ func (x *PublicBookingOwnerPage) String() string {
 func (*PublicBookingOwnerPage) ProtoMessage() {}
 
 func (x *PublicBookingOwnerPage) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[51]
+	mi := &file_vietgara_booking_v1_booking_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3721,7 +4101,7 @@ func (x *PublicBookingOwnerPage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicBookingOwnerPage.ProtoReflect.Descriptor instead.
 func (*PublicBookingOwnerPage) Descriptor() ([]byte, []int) {
-	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{51}
+	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *PublicBookingOwnerPage) GetGarages() []*OwnerPageGarage {
@@ -3812,7 +4192,7 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\x0eBookingContact\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x14\n" +
-	"\x05phone\x18\x03 \x01(\tR\x05phone\"\xaa\f\n" +
+	"\x05phone\x18\x03 \x01(\tR\x05phone\"\xe8\f\n" +
 	"\aBooking\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12 \n" +
 	"\tgarage_id\x18\x02 \x01(\tB\x03\xe0A\x03R\bgarageId\x12?\n" +
@@ -3850,7 +4230,13 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"updated_at\x18\x1c \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\x12@\n" +
 	"\x1aphone_conflict_customer_id\x18\x1d \x01(\tB\x03\xe0A\x03R\x17phoneConflictCustomerId\x126\n" +
 	"\x14customer_deactivated\x18\x1e \x01(\bB\x03\xe0A\x03R\x13customerDeactivated\x12)\n" +
-	"\x0ephoto_file_ids\x18\x1f \x03(\tB\x03\xe0A\x03R\fphotoFileIds\"\xa1\x01\n" +
+	"\x0ephoto_file_ids\x18\x1f \x03(\tB\x03\xe0A\x03R\fphotoFileIds\x12<\n" +
+	"\x05visit\x18  \x01(\v2!.vietgara.booking.v1.BookingVisitB\x03\xe0A\x03R\x05visit\"\x96\x01\n" +
+	"\fBookingVisit\x12M\n" +
+	"\rdocument_type\x18\x01 \x01(\x0e2(.vietgara.booking.v1.BookingDocumentTypeR\fdocumentType\x12\x1f\n" +
+	"\vdocument_id\x18\x02 \x01(\tR\n" +
+	"documentId\x12\x16\n" +
+	"\x06status\x18\x03 \x01(\tR\x06status\"\xa1\x01\n" +
 	"\x13ListBookingsRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12\x17\n" +
 	"\x04from\x18\x02 \x01(\tB\x03\xe0A\x02R\x04from\x12\x13\n" +
@@ -3902,7 +4288,16 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12\"\n" +
 	"\n" +
 	"booking_id\x18\x02 \x01(\tB\x03\xe0A\x02R\tbookingId\x12\x16\n" +
-	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xae\x01\n" +
+	"\x06reason\x18\x03 \x01(\tR\x06reason\"\xa4\x01\n" +
+	"\x15ConvertBookingRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12\"\n" +
+	"\n" +
+	"booking_id\x18\x02 \x01(\tB\x03\xe0A\x02R\tbookingId\x12E\n" +
+	"\x06target\x18\x03 \x01(\x0e2(.vietgara.booking.v1.BookingDocumentTypeB\x03\xe0A\x02R\x06target\"\x97\x01\n" +
+	"\x1bGetBookingByDocumentRequest\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12A\n" +
+	"\x04type\x18\x02 \x01(\x0e2(.vietgara.booking.v1.BookingDocumentTypeB\x03\xe0A\x02R\x04type\x12\x13\n" +
+	"\x02id\x18\x03 \x01(\tB\x03\xe0A\x02R\x02id\"\xae\x01\n" +
 	"\vBookableJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
@@ -3980,7 +4375,7 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\x04code\x18\x02 \x01(\tB\x03\xe0A\x02R\x04code\"6\n" +
 	"\x10PublicBookingJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\xa7\x04\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\xc6\x04\n" +
 	"\rPublicBooking\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12:\n" +
 	"\x06status\x18\x02 \x01(\x0e2\".vietgara.booking.v1.BookingStatusR\x06status\x127\n" +
@@ -3996,13 +4391,21 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\vphoto_count\x18\v \x01(\x05R\n" +
 	"photoCount\x12\x1b\n" +
 	"\tread_only\x18\f \x01(\bR\breadOnly\x12\"\n" +
-	"\rcan_add_photo\x18\r \x01(\bR\vcanAddPhoto\"\xba\x01\n" +
+	"\rcan_add_photo\x18\r \x01(\bR\vcanAddPhoto\x12\x1d\n" +
+	"\n" +
+	"can_change\x18\x0e \x01(\bR\tcanChange\"\xba\x01\n" +
 	"\x1bVerifyPublicBookingResponse\x12:\n" +
 	"\x06status\x18\x01 \x01(\x0e2\".vietgara.booking.v1.BookingStatusR\x06status\x12!\n" +
 	"\fmanage_token\x18\x02 \x01(\tR\vmanageToken\x12<\n" +
 	"\abooking\x18\x03 \x01(\v2\".vietgara.booking.v1.PublicBookingR\abooking\"A\n" +
 	"\x17GetPublicBookingRequest\x12&\n" +
-	"\fmanage_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vmanageToken\";\n" +
+	"\fmanage_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vmanageToken\"\x86\x01\n" +
+	"\x1eReschedulePublicBookingRequest\x12&\n" +
+	"\fmanage_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vmanageToken\x12<\n" +
+	"\tstarts_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x02R\bstartsAt\"\\\n" +
+	"\x1aCancelPublicBookingRequest\x12&\n" +
+	"\fmanage_token\x18\x01 \x01(\tB\x03\xe0A\x02R\vmanageToken\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\";\n" +
 	" GetPublicBookingOwnerPageRequest\x12\x17\n" +
 	"\x04slug\x18\x01 \x01(\tB\x03\xe0A\x02R\x04slug\"X\n" +
 	"\x16PublicBookingOwnerPage\x12>\n" +
@@ -4030,14 +4433,18 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\x1aBOOKING_SOURCE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15BOOKING_SOURCE_PUBLIC\x10\x01\x12\x18\n" +
 	"\x14BOOKING_SOURCE_STAFF\x10\x02\x12\x16\n" +
-	"\x12BOOKING_SOURCE_APP\x10\x032\xd7\b\n" +
+	"\x12BOOKING_SOURCE_APP\x10\x03*\x85\x01\n" +
+	"\x13BookingDocumentType\x12%\n" +
+	"!BOOKING_DOCUMENT_TYPE_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bBOOKING_DOCUMENT_TYPE_QUOTE\x10\x01\x12&\n" +
+	"\"BOOKING_DOCUMENT_TYPE_REPAIR_ORDER\x10\x022\xd7\b\n" +
 	"\x16BookingSettingsService\x12\xa0\x01\n" +
 	"\x12GetBookingSettings\x12..vietgara.booking.v1.GetBookingSettingsRequest\x1a$.vietgara.booking.v1.BookingSettings\"4\x82\xd3\xe4\x93\x02.\x12,/api/v1/garages/{garage_id}/booking-settings\x12\xb0\x01\n" +
 	"\x15UpdateBookingSettings\x121.vietgara.booking.v1.UpdateBookingSettingsRequest\x1a$.vietgara.booking.v1.BookingSettings\">\x82\xd3\xe4\x93\x028:\bsettings\x1a,/api/v1/garages/{garage_id}/booking-settings\x12\xb2\x01\n" +
 	"\x12ListBlockedPeriods\x12..vietgara.booking.v1.ListBlockedPeriodsRequest\x1a/.vietgara.booking.v1.ListBlockedPeriodsResponse\";\x82\xd3\xe4\x93\x025\x123/api/v1/garages/{garage_id}/booking-blocked-periods\x12\xaf\x01\n" +
 	"\x13CreateBlockedPeriod\x12/.vietgara.booking.v1.CreateBlockedPeriodRequest\x1a\".vietgara.booking.v1.BlockedPeriod\"C\x82\xd3\xe4\x93\x02=:\x06period\"3/api/v1/garages/{garage_id}/booking-blocked-periods\x12\xbb\x01\n" +
 	"\x13UpdateBlockedPeriod\x12/.vietgara.booking.v1.UpdateBlockedPeriodRequest\x1a\".vietgara.booking.v1.BlockedPeriod\"O\x82\xd3\xe4\x93\x02I:\x06period2?/api/v1/garages/{garage_id}/booking-blocked-periods/{period_id}\x12\xc1\x01\n" +
-	"\x13DeleteBlockedPeriod\x12/.vietgara.booking.v1.DeleteBlockedPeriodRequest\x1a0.vietgara.booking.v1.DeleteBlockedPeriodResponse\"G\x82\xd3\xe4\x93\x02A*?/api/v1/garages/{garage_id}/booking-blocked-periods/{period_id}2\xf7\r\n" +
+	"\x13DeleteBlockedPeriod\x12/.vietgara.booking.v1.DeleteBlockedPeriodRequest\x1a0.vietgara.booking.v1.DeleteBlockedPeriodResponse\"G\x82\xd3\xe4\x93\x02A*?/api/v1/garages/{garage_id}/booking-blocked-periods/{period_id}2\xbd\x10\n" +
 	"\x0eBookingService\x12\xa2\x01\n" +
 	"\x10ListBookingSlots\x12,.vietgara.booking.v1.ListBookingSlotsRequest\x1a-.vietgara.booking.v1.ListBookingSlotsResponse\"1\x82\xd3\xe4\x93\x02+\x12)/api/v1/garages/{garage_id}/booking-slots\x12\x91\x01\n" +
 	"\fListBookings\x12(.vietgara.booking.v1.ListBookingsRequest\x1a).vietgara.booking.v1.ListBookingsResponse\",\x82\xd3\xe4\x93\x02&\x12$/api/v1/garages/{garage_id}/bookings\x12\x8d\x01\n" +
@@ -4050,17 +4457,21 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\x12MarkBookingArrived\x12..vietgara.booking.v1.MarkBookingArrivedRequest\x1a\x1c.vietgara.booking.v1.Booking\"I\x82\xd3\xe4\x93\x02C:\x01*\">/api/v1/garages/{garage_id}/bookings/{booking_id}:mark-arrived\x12\xab\x01\n" +
 	"\x11MarkBookingNoShow\x12-.vietgara.booking.v1.MarkBookingNoShowRequest\x1a\x1c.vietgara.booking.v1.Booking\"I\x82\xd3\xe4\x93\x02C:\x01*\">/api/v1/garages/{garage_id}/bookings/{booking_id}:mark-no-show\x12\xa9\x01\n" +
 	"\x11RescheduleBooking\x12-.vietgara.booking.v1.RescheduleBookingRequest\x1a\x1c.vietgara.booking.v1.Booking\"G\x82\xd3\xe4\x93\x02A:\x01*\"</api/v1/garages/{garage_id}/bookings/{booking_id}:reschedule\x12\x9d\x01\n" +
-	"\rCancelBooking\x12).vietgara.booking.v1.CancelBookingRequest\x1a\x1c.vietgara.booking.v1.Booking\"C\x82\xd3\xe4\x93\x02=:\x01*\"8/api/v1/garages/{garage_id}/bookings/{booking_id}:cancel2\xcc\x02\n" +
+	"\rCancelBooking\x12).vietgara.booking.v1.CancelBookingRequest\x1a\x1c.vietgara.booking.v1.Booking\"C\x82\xd3\xe4\x93\x02=:\x01*\"8/api/v1/garages/{garage_id}/bookings/{booking_id}:cancel\x12\xa0\x01\n" +
+	"\x0eConvertBooking\x12*.vietgara.booking.v1.ConvertBookingRequest\x1a\x1c.vietgara.booking.v1.Booking\"D\x82\xd3\xe4\x93\x02>:\x01*\"9/api/v1/garages/{garage_id}/bookings/{booking_id}:convert\x12\xa0\x01\n" +
+	"\x14GetBookingByDocument\x120.vietgara.booking.v1.GetBookingByDocumentRequest\x1a\x1c.vietgara.booking.v1.Booking\"8\x82\xd3\xe4\x93\x022\x120/api/v1/garages/{garage_id}/bookings:by-document2\xcc\x02\n" +
 	"\x13BookingOwnerService\x12\x94\x01\n" +
 	"\x13GetBookingOwnerPage\x12/.vietgara.booking.v1.GetBookingOwnerPageRequest\x1a%.vietgara.booking.v1.BookingOwnerPage\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/api/v1/me/booking-owner-page\x12\x9d\x01\n" +
-	"\x16UpdateBookingOwnerPage\x122.vietgara.booking.v1.UpdateBookingOwnerPageRequest\x1a%.vietgara.booking.v1.BookingOwnerPage\"(\x82\xd3\xe4\x93\x02\":\x01*\x1a\x1d/api/v1/me/booking-owner-page2\xb0\t\n" +
+	"\x16UpdateBookingOwnerPage\x122.vietgara.booking.v1.UpdateBookingOwnerPageRequest\x1a%.vietgara.booking.v1.BookingOwnerPage\"(\x82\xd3\xe4\x93\x02\":\x01*\x1a\x1d/api/v1/me/booking-owner-page2\xec\v\n" +
 	"\x14PublicBookingService\x12\x9d\x01\n" +
 	"\x14GetPublicBookingPage\x120.vietgara.booking.v1.GetPublicBookingPageRequest\x1a&.vietgara.booking.v1.PublicBookingPage\"+\x82\xd3\xe4\x93\x02%\x12#/api/v1/public/booking-pages/{slug}\x12\x9f\x01\n" +
 	"\x0fListPublicSlots\x12+.vietgara.booking.v1.ListPublicSlotsRequest\x1a,.vietgara.booking.v1.ListPublicSlotsResponse\"1\x82\xd3\xe4\x93\x02+\x12)/api/v1/public/booking-pages/{slug}/slots\x12\xb1\x01\n" +
 	"\x13CreatePublicBooking\x12/.vietgara.booking.v1.CreatePublicBookingRequest\x1a0.vietgara.booking.v1.CreatePublicBookingResponse\"7\x82\xd3\xe4\x93\x021:\x01*\",/api/v1/public/booking-pages/{slug}/bookings\x12\xaf\x01\n" +
 	"\x11ResendBookingCode\x12-.vietgara.booking.v1.ResendBookingCodeRequest\x1a..vietgara.booking.v1.ResendBookingCodeResponse\";\x82\xd3\xe4\x93\x025:\x01*\"0/api/v1/public/bookings/{booking_id}:resend-code\x12\xb0\x01\n" +
 	"\x13VerifyPublicBooking\x12/.vietgara.booking.v1.VerifyPublicBookingRequest\x1a0.vietgara.booking.v1.VerifyPublicBookingResponse\"6\x82\xd3\xe4\x93\x020:\x01*\"+/api/v1/public/bookings/{booking_id}:verify\x12\x8c\x01\n" +
-	"\x10GetPublicBooking\x12,.vietgara.booking.v1.GetPublicBookingRequest\x1a\".vietgara.booking.v1.PublicBooking\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/public/bookings:get\x12\xad\x01\n" +
+	"\x10GetPublicBooking\x12,.vietgara.booking.v1.GetPublicBookingRequest\x1a\".vietgara.booking.v1.PublicBooking\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/public/bookings:get\x12\xa1\x01\n" +
+	"\x17ReschedulePublicBooking\x123.vietgara.booking.v1.ReschedulePublicBookingRequest\x1a\".vietgara.booking.v1.PublicBooking\"-\x82\xd3\xe4\x93\x02':\x01*\"\"/api/v1/public/bookings:reschedule\x12\x95\x01\n" +
+	"\x13CancelPublicBooking\x12/.vietgara.booking.v1.CancelPublicBookingRequest\x1a\".vietgara.booking.v1.PublicBooking\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/api/v1/public/bookings:cancel\x12\xad\x01\n" +
 	"\x19GetPublicBookingOwnerPage\x125.vietgara.booking.v1.GetPublicBookingOwnerPageRequest\x1a+.vietgara.booking.v1.PublicBookingOwnerPage\",\x82\xd3\xe4\x93\x02&\x12$/api/v1/public/booking-owners/{slug}BLZJgithub.com/viettechno/vietgara-proto/apis-go/vietgara/booking/v1;bookingv1b\x06proto3"
 
 var (
@@ -4075,178 +4486,197 @@ func file_vietgara_booking_v1_booking_proto_rawDescGZIP() []byte {
 	return file_vietgara_booking_v1_booking_proto_rawDescData
 }
 
-var file_vietgara_booking_v1_booking_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_vietgara_booking_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
+var file_vietgara_booking_v1_booking_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_vietgara_booking_v1_booking_proto_msgTypes = make([]protoimpl.MessageInfo, 57)
 var file_vietgara_booking_v1_booking_proto_goTypes = []any{
 	(Weekday)(0),                             // 0: vietgara.booking.v1.Weekday
 	(BookingStatus)(0),                       // 1: vietgara.booking.v1.BookingStatus
 	(BookingSource)(0),                       // 2: vietgara.booking.v1.BookingSource
-	(*TimeRange)(nil),                        // 3: vietgara.booking.v1.TimeRange
-	(*WorkingDay)(nil),                       // 4: vietgara.booking.v1.WorkingDay
-	(*BookingSettings)(nil),                  // 5: vietgara.booking.v1.BookingSettings
-	(*GetBookingSettingsRequest)(nil),        // 6: vietgara.booking.v1.GetBookingSettingsRequest
-	(*UpdateBookingSettingsRequest)(nil),     // 7: vietgara.booking.v1.UpdateBookingSettingsRequest
-	(*BlockedPeriod)(nil),                    // 8: vietgara.booking.v1.BlockedPeriod
-	(*ListBlockedPeriodsRequest)(nil),        // 9: vietgara.booking.v1.ListBlockedPeriodsRequest
-	(*ListBlockedPeriodsResponse)(nil),       // 10: vietgara.booking.v1.ListBlockedPeriodsResponse
-	(*CreateBlockedPeriodRequest)(nil),       // 11: vietgara.booking.v1.CreateBlockedPeriodRequest
-	(*UpdateBlockedPeriodRequest)(nil),       // 12: vietgara.booking.v1.UpdateBlockedPeriodRequest
-	(*DeleteBlockedPeriodRequest)(nil),       // 13: vietgara.booking.v1.DeleteBlockedPeriodRequest
-	(*DeleteBlockedPeriodResponse)(nil),      // 14: vietgara.booking.v1.DeleteBlockedPeriodResponse
-	(*BookingSlot)(nil),                      // 15: vietgara.booking.v1.BookingSlot
-	(*ListBookingSlotsRequest)(nil),          // 16: vietgara.booking.v1.ListBookingSlotsRequest
-	(*ListBookingSlotsResponse)(nil),         // 17: vietgara.booking.v1.ListBookingSlotsResponse
-	(*BookingContact)(nil),                   // 18: vietgara.booking.v1.BookingContact
-	(*Booking)(nil),                          // 19: vietgara.booking.v1.Booking
-	(*ListBookingsRequest)(nil),              // 20: vietgara.booking.v1.ListBookingsRequest
-	(*ListBookingsResponse)(nil),             // 21: vietgara.booking.v1.ListBookingsResponse
-	(*GetBookingRequest)(nil),                // 22: vietgara.booking.v1.GetBookingRequest
-	(*CreateBookingRequest)(nil),             // 23: vietgara.booking.v1.CreateBookingRequest
-	(*ConfirmBookingRequest)(nil),            // 24: vietgara.booking.v1.ConfirmBookingRequest
-	(*RejectBookingRequest)(nil),             // 25: vietgara.booking.v1.RejectBookingRequest
-	(*MarkBookingArrivedRequest)(nil),        // 26: vietgara.booking.v1.MarkBookingArrivedRequest
-	(*MarkBookingNoShowRequest)(nil),         // 27: vietgara.booking.v1.MarkBookingNoShowRequest
-	(*RescheduleBookingRequest)(nil),         // 28: vietgara.booking.v1.RescheduleBookingRequest
-	(*CancelBookingRequest)(nil),             // 29: vietgara.booking.v1.CancelBookingRequest
-	(*BookableJob)(nil),                      // 30: vietgara.booking.v1.BookableJob
-	(*ListBookableJobsRequest)(nil),          // 31: vietgara.booking.v1.ListBookableJobsRequest
-	(*ListBookableJobsResponse)(nil),         // 32: vietgara.booking.v1.ListBookableJobsResponse
-	(*OwnerPageGarage)(nil),                  // 33: vietgara.booking.v1.OwnerPageGarage
-	(*BookingOwnerPage)(nil),                 // 34: vietgara.booking.v1.BookingOwnerPage
-	(*GetBookingOwnerPageRequest)(nil),       // 35: vietgara.booking.v1.GetBookingOwnerPageRequest
-	(*UpdateBookingOwnerPageRequest)(nil),    // 36: vietgara.booking.v1.UpdateBookingOwnerPageRequest
-	(*PublicGarage)(nil),                     // 37: vietgara.booking.v1.PublicGarage
-	(*PublicBookingRules)(nil),               // 38: vietgara.booking.v1.PublicBookingRules
-	(*PublicBookingPage)(nil),                // 39: vietgara.booking.v1.PublicBookingPage
-	(*GetPublicBookingPageRequest)(nil),      // 40: vietgara.booking.v1.GetPublicBookingPageRequest
-	(*ListPublicSlotsRequest)(nil),           // 41: vietgara.booking.v1.ListPublicSlotsRequest
-	(*PublicSlot)(nil),                       // 42: vietgara.booking.v1.PublicSlot
-	(*ListPublicSlotsResponse)(nil),          // 43: vietgara.booking.v1.ListPublicSlotsResponse
-	(*CreatePublicBookingRequest)(nil),       // 44: vietgara.booking.v1.CreatePublicBookingRequest
-	(*CreatePublicBookingResponse)(nil),      // 45: vietgara.booking.v1.CreatePublicBookingResponse
-	(*ResendBookingCodeRequest)(nil),         // 46: vietgara.booking.v1.ResendBookingCodeRequest
-	(*ResendBookingCodeResponse)(nil),        // 47: vietgara.booking.v1.ResendBookingCodeResponse
-	(*VerifyPublicBookingRequest)(nil),       // 48: vietgara.booking.v1.VerifyPublicBookingRequest
-	(*PublicBookingJob)(nil),                 // 49: vietgara.booking.v1.PublicBookingJob
-	(*PublicBooking)(nil),                    // 50: vietgara.booking.v1.PublicBooking
-	(*VerifyPublicBookingResponse)(nil),      // 51: vietgara.booking.v1.VerifyPublicBookingResponse
-	(*GetPublicBookingRequest)(nil),          // 52: vietgara.booking.v1.GetPublicBookingRequest
-	(*GetPublicBookingOwnerPageRequest)(nil), // 53: vietgara.booking.v1.GetPublicBookingOwnerPageRequest
-	(*PublicBookingOwnerPage)(nil),           // 54: vietgara.booking.v1.PublicBookingOwnerPage
-	(*timestamppb.Timestamp)(nil),            // 55: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),            // 56: google.protobuf.FieldMask
+	(BookingDocumentType)(0),                 // 3: vietgara.booking.v1.BookingDocumentType
+	(*TimeRange)(nil),                        // 4: vietgara.booking.v1.TimeRange
+	(*WorkingDay)(nil),                       // 5: vietgara.booking.v1.WorkingDay
+	(*BookingSettings)(nil),                  // 6: vietgara.booking.v1.BookingSettings
+	(*GetBookingSettingsRequest)(nil),        // 7: vietgara.booking.v1.GetBookingSettingsRequest
+	(*UpdateBookingSettingsRequest)(nil),     // 8: vietgara.booking.v1.UpdateBookingSettingsRequest
+	(*BlockedPeriod)(nil),                    // 9: vietgara.booking.v1.BlockedPeriod
+	(*ListBlockedPeriodsRequest)(nil),        // 10: vietgara.booking.v1.ListBlockedPeriodsRequest
+	(*ListBlockedPeriodsResponse)(nil),       // 11: vietgara.booking.v1.ListBlockedPeriodsResponse
+	(*CreateBlockedPeriodRequest)(nil),       // 12: vietgara.booking.v1.CreateBlockedPeriodRequest
+	(*UpdateBlockedPeriodRequest)(nil),       // 13: vietgara.booking.v1.UpdateBlockedPeriodRequest
+	(*DeleteBlockedPeriodRequest)(nil),       // 14: vietgara.booking.v1.DeleteBlockedPeriodRequest
+	(*DeleteBlockedPeriodResponse)(nil),      // 15: vietgara.booking.v1.DeleteBlockedPeriodResponse
+	(*BookingSlot)(nil),                      // 16: vietgara.booking.v1.BookingSlot
+	(*ListBookingSlotsRequest)(nil),          // 17: vietgara.booking.v1.ListBookingSlotsRequest
+	(*ListBookingSlotsResponse)(nil),         // 18: vietgara.booking.v1.ListBookingSlotsResponse
+	(*BookingContact)(nil),                   // 19: vietgara.booking.v1.BookingContact
+	(*Booking)(nil),                          // 20: vietgara.booking.v1.Booking
+	(*BookingVisit)(nil),                     // 21: vietgara.booking.v1.BookingVisit
+	(*ListBookingsRequest)(nil),              // 22: vietgara.booking.v1.ListBookingsRequest
+	(*ListBookingsResponse)(nil),             // 23: vietgara.booking.v1.ListBookingsResponse
+	(*GetBookingRequest)(nil),                // 24: vietgara.booking.v1.GetBookingRequest
+	(*CreateBookingRequest)(nil),             // 25: vietgara.booking.v1.CreateBookingRequest
+	(*ConfirmBookingRequest)(nil),            // 26: vietgara.booking.v1.ConfirmBookingRequest
+	(*RejectBookingRequest)(nil),             // 27: vietgara.booking.v1.RejectBookingRequest
+	(*MarkBookingArrivedRequest)(nil),        // 28: vietgara.booking.v1.MarkBookingArrivedRequest
+	(*MarkBookingNoShowRequest)(nil),         // 29: vietgara.booking.v1.MarkBookingNoShowRequest
+	(*RescheduleBookingRequest)(nil),         // 30: vietgara.booking.v1.RescheduleBookingRequest
+	(*CancelBookingRequest)(nil),             // 31: vietgara.booking.v1.CancelBookingRequest
+	(*ConvertBookingRequest)(nil),            // 32: vietgara.booking.v1.ConvertBookingRequest
+	(*GetBookingByDocumentRequest)(nil),      // 33: vietgara.booking.v1.GetBookingByDocumentRequest
+	(*BookableJob)(nil),                      // 34: vietgara.booking.v1.BookableJob
+	(*ListBookableJobsRequest)(nil),          // 35: vietgara.booking.v1.ListBookableJobsRequest
+	(*ListBookableJobsResponse)(nil),         // 36: vietgara.booking.v1.ListBookableJobsResponse
+	(*OwnerPageGarage)(nil),                  // 37: vietgara.booking.v1.OwnerPageGarage
+	(*BookingOwnerPage)(nil),                 // 38: vietgara.booking.v1.BookingOwnerPage
+	(*GetBookingOwnerPageRequest)(nil),       // 39: vietgara.booking.v1.GetBookingOwnerPageRequest
+	(*UpdateBookingOwnerPageRequest)(nil),    // 40: vietgara.booking.v1.UpdateBookingOwnerPageRequest
+	(*PublicGarage)(nil),                     // 41: vietgara.booking.v1.PublicGarage
+	(*PublicBookingRules)(nil),               // 42: vietgara.booking.v1.PublicBookingRules
+	(*PublicBookingPage)(nil),                // 43: vietgara.booking.v1.PublicBookingPage
+	(*GetPublicBookingPageRequest)(nil),      // 44: vietgara.booking.v1.GetPublicBookingPageRequest
+	(*ListPublicSlotsRequest)(nil),           // 45: vietgara.booking.v1.ListPublicSlotsRequest
+	(*PublicSlot)(nil),                       // 46: vietgara.booking.v1.PublicSlot
+	(*ListPublicSlotsResponse)(nil),          // 47: vietgara.booking.v1.ListPublicSlotsResponse
+	(*CreatePublicBookingRequest)(nil),       // 48: vietgara.booking.v1.CreatePublicBookingRequest
+	(*CreatePublicBookingResponse)(nil),      // 49: vietgara.booking.v1.CreatePublicBookingResponse
+	(*ResendBookingCodeRequest)(nil),         // 50: vietgara.booking.v1.ResendBookingCodeRequest
+	(*ResendBookingCodeResponse)(nil),        // 51: vietgara.booking.v1.ResendBookingCodeResponse
+	(*VerifyPublicBookingRequest)(nil),       // 52: vietgara.booking.v1.VerifyPublicBookingRequest
+	(*PublicBookingJob)(nil),                 // 53: vietgara.booking.v1.PublicBookingJob
+	(*PublicBooking)(nil),                    // 54: vietgara.booking.v1.PublicBooking
+	(*VerifyPublicBookingResponse)(nil),      // 55: vietgara.booking.v1.VerifyPublicBookingResponse
+	(*GetPublicBookingRequest)(nil),          // 56: vietgara.booking.v1.GetPublicBookingRequest
+	(*ReschedulePublicBookingRequest)(nil),   // 57: vietgara.booking.v1.ReschedulePublicBookingRequest
+	(*CancelPublicBookingRequest)(nil),       // 58: vietgara.booking.v1.CancelPublicBookingRequest
+	(*GetPublicBookingOwnerPageRequest)(nil), // 59: vietgara.booking.v1.GetPublicBookingOwnerPageRequest
+	(*PublicBookingOwnerPage)(nil),           // 60: vietgara.booking.v1.PublicBookingOwnerPage
+	(*timestamppb.Timestamp)(nil),            // 61: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),            // 62: google.protobuf.FieldMask
 }
 var file_vietgara_booking_v1_booking_proto_depIdxs = []int32{
 	0,  // 0: vietgara.booking.v1.WorkingDay.weekday:type_name -> vietgara.booking.v1.Weekday
-	3,  // 1: vietgara.booking.v1.WorkingDay.ranges:type_name -> vietgara.booking.v1.TimeRange
-	4,  // 2: vietgara.booking.v1.BookingSettings.working_hours:type_name -> vietgara.booking.v1.WorkingDay
-	5,  // 3: vietgara.booking.v1.UpdateBookingSettingsRequest.settings:type_name -> vietgara.booking.v1.BookingSettings
-	55, // 4: vietgara.booking.v1.BlockedPeriod.starts_at:type_name -> google.protobuf.Timestamp
-	55, // 5: vietgara.booking.v1.BlockedPeriod.ends_at:type_name -> google.protobuf.Timestamp
-	55, // 6: vietgara.booking.v1.BlockedPeriod.created_at:type_name -> google.protobuf.Timestamp
-	55, // 7: vietgara.booking.v1.BlockedPeriod.updated_at:type_name -> google.protobuf.Timestamp
-	8,  // 8: vietgara.booking.v1.ListBlockedPeriodsResponse.data:type_name -> vietgara.booking.v1.BlockedPeriod
-	8,  // 9: vietgara.booking.v1.CreateBlockedPeriodRequest.period:type_name -> vietgara.booking.v1.BlockedPeriod
-	8,  // 10: vietgara.booking.v1.UpdateBlockedPeriodRequest.period:type_name -> vietgara.booking.v1.BlockedPeriod
-	56, // 11: vietgara.booking.v1.UpdateBlockedPeriodRequest.update_mask:type_name -> google.protobuf.FieldMask
-	55, // 12: vietgara.booking.v1.BookingSlot.starts_at:type_name -> google.protobuf.Timestamp
-	55, // 13: vietgara.booking.v1.BookingSlot.ends_at:type_name -> google.protobuf.Timestamp
-	15, // 14: vietgara.booking.v1.ListBookingSlotsResponse.data:type_name -> vietgara.booking.v1.BookingSlot
+	4,  // 1: vietgara.booking.v1.WorkingDay.ranges:type_name -> vietgara.booking.v1.TimeRange
+	5,  // 2: vietgara.booking.v1.BookingSettings.working_hours:type_name -> vietgara.booking.v1.WorkingDay
+	6,  // 3: vietgara.booking.v1.UpdateBookingSettingsRequest.settings:type_name -> vietgara.booking.v1.BookingSettings
+	61, // 4: vietgara.booking.v1.BlockedPeriod.starts_at:type_name -> google.protobuf.Timestamp
+	61, // 5: vietgara.booking.v1.BlockedPeriod.ends_at:type_name -> google.protobuf.Timestamp
+	61, // 6: vietgara.booking.v1.BlockedPeriod.created_at:type_name -> google.protobuf.Timestamp
+	61, // 7: vietgara.booking.v1.BlockedPeriod.updated_at:type_name -> google.protobuf.Timestamp
+	9,  // 8: vietgara.booking.v1.ListBlockedPeriodsResponse.data:type_name -> vietgara.booking.v1.BlockedPeriod
+	9,  // 9: vietgara.booking.v1.CreateBlockedPeriodRequest.period:type_name -> vietgara.booking.v1.BlockedPeriod
+	9,  // 10: vietgara.booking.v1.UpdateBlockedPeriodRequest.period:type_name -> vietgara.booking.v1.BlockedPeriod
+	62, // 11: vietgara.booking.v1.UpdateBlockedPeriodRequest.update_mask:type_name -> google.protobuf.FieldMask
+	61, // 12: vietgara.booking.v1.BookingSlot.starts_at:type_name -> google.protobuf.Timestamp
+	61, // 13: vietgara.booking.v1.BookingSlot.ends_at:type_name -> google.protobuf.Timestamp
+	16, // 14: vietgara.booking.v1.ListBookingSlotsResponse.data:type_name -> vietgara.booking.v1.BookingSlot
 	1,  // 15: vietgara.booking.v1.Booking.status:type_name -> vietgara.booking.v1.BookingStatus
 	2,  // 16: vietgara.booking.v1.Booking.source:type_name -> vietgara.booking.v1.BookingSource
-	55, // 17: vietgara.booking.v1.Booking.starts_at:type_name -> google.protobuf.Timestamp
-	55, // 18: vietgara.booking.v1.Booking.ends_at:type_name -> google.protobuf.Timestamp
-	55, // 19: vietgara.booking.v1.Booking.hold_expires_at:type_name -> google.protobuf.Timestamp
-	55, // 20: vietgara.booking.v1.Booking.confirmed_at:type_name -> google.protobuf.Timestamp
-	55, // 21: vietgara.booking.v1.Booking.arrived_at:type_name -> google.protobuf.Timestamp
-	55, // 22: vietgara.booking.v1.Booking.rescheduled_at:type_name -> google.protobuf.Timestamp
-	55, // 23: vietgara.booking.v1.Booking.reminder_sent_at:type_name -> google.protobuf.Timestamp
-	55, // 24: vietgara.booking.v1.Booking.created_at:type_name -> google.protobuf.Timestamp
-	55, // 25: vietgara.booking.v1.Booking.updated_at:type_name -> google.protobuf.Timestamp
-	1,  // 26: vietgara.booking.v1.ListBookingsRequest.status:type_name -> vietgara.booking.v1.BookingStatus
-	19, // 27: vietgara.booking.v1.ListBookingsResponse.data:type_name -> vietgara.booking.v1.Booking
-	18, // 28: vietgara.booking.v1.CreateBookingRequest.contact:type_name -> vietgara.booking.v1.BookingContact
-	55, // 29: vietgara.booking.v1.CreateBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
-	55, // 30: vietgara.booking.v1.RescheduleBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
-	30, // 31: vietgara.booking.v1.ListBookableJobsResponse.data:type_name -> vietgara.booking.v1.BookableJob
-	33, // 32: vietgara.booking.v1.BookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
-	37, // 33: vietgara.booking.v1.PublicBookingPage.garage:type_name -> vietgara.booking.v1.PublicGarage
-	30, // 34: vietgara.booking.v1.PublicBookingPage.jobs:type_name -> vietgara.booking.v1.BookableJob
-	38, // 35: vietgara.booking.v1.PublicBookingPage.rules:type_name -> vietgara.booking.v1.PublicBookingRules
-	55, // 36: vietgara.booking.v1.PublicSlot.starts_at:type_name -> google.protobuf.Timestamp
-	42, // 37: vietgara.booking.v1.ListPublicSlotsResponse.data:type_name -> vietgara.booking.v1.PublicSlot
-	18, // 38: vietgara.booking.v1.CreatePublicBookingRequest.contact:type_name -> vietgara.booking.v1.BookingContact
-	55, // 39: vietgara.booking.v1.CreatePublicBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
-	55, // 40: vietgara.booking.v1.CreatePublicBookingResponse.hold_expires_at:type_name -> google.protobuf.Timestamp
-	55, // 41: vietgara.booking.v1.CreatePublicBookingResponse.code_expires_at:type_name -> google.protobuf.Timestamp
-	55, // 42: vietgara.booking.v1.CreatePublicBookingResponse.resend_available_at:type_name -> google.protobuf.Timestamp
-	55, // 43: vietgara.booking.v1.ResendBookingCodeResponse.code_expires_at:type_name -> google.protobuf.Timestamp
-	55, // 44: vietgara.booking.v1.ResendBookingCodeResponse.resend_available_at:type_name -> google.protobuf.Timestamp
-	1,  // 45: vietgara.booking.v1.PublicBooking.status:type_name -> vietgara.booking.v1.BookingStatus
-	55, // 46: vietgara.booking.v1.PublicBooking.starts_at:type_name -> google.protobuf.Timestamp
-	55, // 47: vietgara.booking.v1.PublicBooking.ends_at:type_name -> google.protobuf.Timestamp
-	37, // 48: vietgara.booking.v1.PublicBooking.garage:type_name -> vietgara.booking.v1.PublicGarage
-	49, // 49: vietgara.booking.v1.PublicBooking.jobs:type_name -> vietgara.booking.v1.PublicBookingJob
-	1,  // 50: vietgara.booking.v1.VerifyPublicBookingResponse.status:type_name -> vietgara.booking.v1.BookingStatus
-	50, // 51: vietgara.booking.v1.VerifyPublicBookingResponse.booking:type_name -> vietgara.booking.v1.PublicBooking
-	33, // 52: vietgara.booking.v1.PublicBookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
-	6,  // 53: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:input_type -> vietgara.booking.v1.GetBookingSettingsRequest
-	7,  // 54: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:input_type -> vietgara.booking.v1.UpdateBookingSettingsRequest
-	9,  // 55: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:input_type -> vietgara.booking.v1.ListBlockedPeriodsRequest
-	11, // 56: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:input_type -> vietgara.booking.v1.CreateBlockedPeriodRequest
-	12, // 57: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:input_type -> vietgara.booking.v1.UpdateBlockedPeriodRequest
-	13, // 58: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:input_type -> vietgara.booking.v1.DeleteBlockedPeriodRequest
-	16, // 59: vietgara.booking.v1.BookingService.ListBookingSlots:input_type -> vietgara.booking.v1.ListBookingSlotsRequest
-	20, // 60: vietgara.booking.v1.BookingService.ListBookings:input_type -> vietgara.booking.v1.ListBookingsRequest
-	22, // 61: vietgara.booking.v1.BookingService.GetBooking:input_type -> vietgara.booking.v1.GetBookingRequest
-	31, // 62: vietgara.booking.v1.BookingService.ListBookableJobs:input_type -> vietgara.booking.v1.ListBookableJobsRequest
-	23, // 63: vietgara.booking.v1.BookingService.CreateBooking:input_type -> vietgara.booking.v1.CreateBookingRequest
-	24, // 64: vietgara.booking.v1.BookingService.ConfirmBooking:input_type -> vietgara.booking.v1.ConfirmBookingRequest
-	25, // 65: vietgara.booking.v1.BookingService.RejectBooking:input_type -> vietgara.booking.v1.RejectBookingRequest
-	26, // 66: vietgara.booking.v1.BookingService.MarkBookingArrived:input_type -> vietgara.booking.v1.MarkBookingArrivedRequest
-	27, // 67: vietgara.booking.v1.BookingService.MarkBookingNoShow:input_type -> vietgara.booking.v1.MarkBookingNoShowRequest
-	28, // 68: vietgara.booking.v1.BookingService.RescheduleBooking:input_type -> vietgara.booking.v1.RescheduleBookingRequest
-	29, // 69: vietgara.booking.v1.BookingService.CancelBooking:input_type -> vietgara.booking.v1.CancelBookingRequest
-	35, // 70: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:input_type -> vietgara.booking.v1.GetBookingOwnerPageRequest
-	36, // 71: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:input_type -> vietgara.booking.v1.UpdateBookingOwnerPageRequest
-	40, // 72: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:input_type -> vietgara.booking.v1.GetPublicBookingPageRequest
-	41, // 73: vietgara.booking.v1.PublicBookingService.ListPublicSlots:input_type -> vietgara.booking.v1.ListPublicSlotsRequest
-	44, // 74: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:input_type -> vietgara.booking.v1.CreatePublicBookingRequest
-	46, // 75: vietgara.booking.v1.PublicBookingService.ResendBookingCode:input_type -> vietgara.booking.v1.ResendBookingCodeRequest
-	48, // 76: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:input_type -> vietgara.booking.v1.VerifyPublicBookingRequest
-	52, // 77: vietgara.booking.v1.PublicBookingService.GetPublicBooking:input_type -> vietgara.booking.v1.GetPublicBookingRequest
-	53, // 78: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:input_type -> vietgara.booking.v1.GetPublicBookingOwnerPageRequest
-	5,  // 79: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
-	5,  // 80: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
-	10, // 81: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:output_type -> vietgara.booking.v1.ListBlockedPeriodsResponse
-	8,  // 82: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
-	8,  // 83: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
-	14, // 84: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:output_type -> vietgara.booking.v1.DeleteBlockedPeriodResponse
-	17, // 85: vietgara.booking.v1.BookingService.ListBookingSlots:output_type -> vietgara.booking.v1.ListBookingSlotsResponse
-	21, // 86: vietgara.booking.v1.BookingService.ListBookings:output_type -> vietgara.booking.v1.ListBookingsResponse
-	19, // 87: vietgara.booking.v1.BookingService.GetBooking:output_type -> vietgara.booking.v1.Booking
-	32, // 88: vietgara.booking.v1.BookingService.ListBookableJobs:output_type -> vietgara.booking.v1.ListBookableJobsResponse
-	19, // 89: vietgara.booking.v1.BookingService.CreateBooking:output_type -> vietgara.booking.v1.Booking
-	19, // 90: vietgara.booking.v1.BookingService.ConfirmBooking:output_type -> vietgara.booking.v1.Booking
-	19, // 91: vietgara.booking.v1.BookingService.RejectBooking:output_type -> vietgara.booking.v1.Booking
-	19, // 92: vietgara.booking.v1.BookingService.MarkBookingArrived:output_type -> vietgara.booking.v1.Booking
-	19, // 93: vietgara.booking.v1.BookingService.MarkBookingNoShow:output_type -> vietgara.booking.v1.Booking
-	19, // 94: vietgara.booking.v1.BookingService.RescheduleBooking:output_type -> vietgara.booking.v1.Booking
-	19, // 95: vietgara.booking.v1.BookingService.CancelBooking:output_type -> vietgara.booking.v1.Booking
-	34, // 96: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
-	34, // 97: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
-	39, // 98: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:output_type -> vietgara.booking.v1.PublicBookingPage
-	43, // 99: vietgara.booking.v1.PublicBookingService.ListPublicSlots:output_type -> vietgara.booking.v1.ListPublicSlotsResponse
-	45, // 100: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:output_type -> vietgara.booking.v1.CreatePublicBookingResponse
-	47, // 101: vietgara.booking.v1.PublicBookingService.ResendBookingCode:output_type -> vietgara.booking.v1.ResendBookingCodeResponse
-	51, // 102: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:output_type -> vietgara.booking.v1.VerifyPublicBookingResponse
-	50, // 103: vietgara.booking.v1.PublicBookingService.GetPublicBooking:output_type -> vietgara.booking.v1.PublicBooking
-	54, // 104: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:output_type -> vietgara.booking.v1.PublicBookingOwnerPage
-	79, // [79:105] is the sub-list for method output_type
-	53, // [53:79] is the sub-list for method input_type
-	53, // [53:53] is the sub-list for extension type_name
-	53, // [53:53] is the sub-list for extension extendee
-	0,  // [0:53] is the sub-list for field type_name
+	61, // 17: vietgara.booking.v1.Booking.starts_at:type_name -> google.protobuf.Timestamp
+	61, // 18: vietgara.booking.v1.Booking.ends_at:type_name -> google.protobuf.Timestamp
+	61, // 19: vietgara.booking.v1.Booking.hold_expires_at:type_name -> google.protobuf.Timestamp
+	61, // 20: vietgara.booking.v1.Booking.confirmed_at:type_name -> google.protobuf.Timestamp
+	61, // 21: vietgara.booking.v1.Booking.arrived_at:type_name -> google.protobuf.Timestamp
+	61, // 22: vietgara.booking.v1.Booking.rescheduled_at:type_name -> google.protobuf.Timestamp
+	61, // 23: vietgara.booking.v1.Booking.reminder_sent_at:type_name -> google.protobuf.Timestamp
+	61, // 24: vietgara.booking.v1.Booking.created_at:type_name -> google.protobuf.Timestamp
+	61, // 25: vietgara.booking.v1.Booking.updated_at:type_name -> google.protobuf.Timestamp
+	21, // 26: vietgara.booking.v1.Booking.visit:type_name -> vietgara.booking.v1.BookingVisit
+	3,  // 27: vietgara.booking.v1.BookingVisit.document_type:type_name -> vietgara.booking.v1.BookingDocumentType
+	1,  // 28: vietgara.booking.v1.ListBookingsRequest.status:type_name -> vietgara.booking.v1.BookingStatus
+	20, // 29: vietgara.booking.v1.ListBookingsResponse.data:type_name -> vietgara.booking.v1.Booking
+	19, // 30: vietgara.booking.v1.CreateBookingRequest.contact:type_name -> vietgara.booking.v1.BookingContact
+	61, // 31: vietgara.booking.v1.CreateBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
+	61, // 32: vietgara.booking.v1.RescheduleBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
+	3,  // 33: vietgara.booking.v1.ConvertBookingRequest.target:type_name -> vietgara.booking.v1.BookingDocumentType
+	3,  // 34: vietgara.booking.v1.GetBookingByDocumentRequest.type:type_name -> vietgara.booking.v1.BookingDocumentType
+	34, // 35: vietgara.booking.v1.ListBookableJobsResponse.data:type_name -> vietgara.booking.v1.BookableJob
+	37, // 36: vietgara.booking.v1.BookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
+	41, // 37: vietgara.booking.v1.PublicBookingPage.garage:type_name -> vietgara.booking.v1.PublicGarage
+	34, // 38: vietgara.booking.v1.PublicBookingPage.jobs:type_name -> vietgara.booking.v1.BookableJob
+	42, // 39: vietgara.booking.v1.PublicBookingPage.rules:type_name -> vietgara.booking.v1.PublicBookingRules
+	61, // 40: vietgara.booking.v1.PublicSlot.starts_at:type_name -> google.protobuf.Timestamp
+	46, // 41: vietgara.booking.v1.ListPublicSlotsResponse.data:type_name -> vietgara.booking.v1.PublicSlot
+	19, // 42: vietgara.booking.v1.CreatePublicBookingRequest.contact:type_name -> vietgara.booking.v1.BookingContact
+	61, // 43: vietgara.booking.v1.CreatePublicBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
+	61, // 44: vietgara.booking.v1.CreatePublicBookingResponse.hold_expires_at:type_name -> google.protobuf.Timestamp
+	61, // 45: vietgara.booking.v1.CreatePublicBookingResponse.code_expires_at:type_name -> google.protobuf.Timestamp
+	61, // 46: vietgara.booking.v1.CreatePublicBookingResponse.resend_available_at:type_name -> google.protobuf.Timestamp
+	61, // 47: vietgara.booking.v1.ResendBookingCodeResponse.code_expires_at:type_name -> google.protobuf.Timestamp
+	61, // 48: vietgara.booking.v1.ResendBookingCodeResponse.resend_available_at:type_name -> google.protobuf.Timestamp
+	1,  // 49: vietgara.booking.v1.PublicBooking.status:type_name -> vietgara.booking.v1.BookingStatus
+	61, // 50: vietgara.booking.v1.PublicBooking.starts_at:type_name -> google.protobuf.Timestamp
+	61, // 51: vietgara.booking.v1.PublicBooking.ends_at:type_name -> google.protobuf.Timestamp
+	41, // 52: vietgara.booking.v1.PublicBooking.garage:type_name -> vietgara.booking.v1.PublicGarage
+	53, // 53: vietgara.booking.v1.PublicBooking.jobs:type_name -> vietgara.booking.v1.PublicBookingJob
+	1,  // 54: vietgara.booking.v1.VerifyPublicBookingResponse.status:type_name -> vietgara.booking.v1.BookingStatus
+	54, // 55: vietgara.booking.v1.VerifyPublicBookingResponse.booking:type_name -> vietgara.booking.v1.PublicBooking
+	61, // 56: vietgara.booking.v1.ReschedulePublicBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
+	37, // 57: vietgara.booking.v1.PublicBookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
+	7,  // 58: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:input_type -> vietgara.booking.v1.GetBookingSettingsRequest
+	8,  // 59: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:input_type -> vietgara.booking.v1.UpdateBookingSettingsRequest
+	10, // 60: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:input_type -> vietgara.booking.v1.ListBlockedPeriodsRequest
+	12, // 61: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:input_type -> vietgara.booking.v1.CreateBlockedPeriodRequest
+	13, // 62: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:input_type -> vietgara.booking.v1.UpdateBlockedPeriodRequest
+	14, // 63: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:input_type -> vietgara.booking.v1.DeleteBlockedPeriodRequest
+	17, // 64: vietgara.booking.v1.BookingService.ListBookingSlots:input_type -> vietgara.booking.v1.ListBookingSlotsRequest
+	22, // 65: vietgara.booking.v1.BookingService.ListBookings:input_type -> vietgara.booking.v1.ListBookingsRequest
+	24, // 66: vietgara.booking.v1.BookingService.GetBooking:input_type -> vietgara.booking.v1.GetBookingRequest
+	35, // 67: vietgara.booking.v1.BookingService.ListBookableJobs:input_type -> vietgara.booking.v1.ListBookableJobsRequest
+	25, // 68: vietgara.booking.v1.BookingService.CreateBooking:input_type -> vietgara.booking.v1.CreateBookingRequest
+	26, // 69: vietgara.booking.v1.BookingService.ConfirmBooking:input_type -> vietgara.booking.v1.ConfirmBookingRequest
+	27, // 70: vietgara.booking.v1.BookingService.RejectBooking:input_type -> vietgara.booking.v1.RejectBookingRequest
+	28, // 71: vietgara.booking.v1.BookingService.MarkBookingArrived:input_type -> vietgara.booking.v1.MarkBookingArrivedRequest
+	29, // 72: vietgara.booking.v1.BookingService.MarkBookingNoShow:input_type -> vietgara.booking.v1.MarkBookingNoShowRequest
+	30, // 73: vietgara.booking.v1.BookingService.RescheduleBooking:input_type -> vietgara.booking.v1.RescheduleBookingRequest
+	31, // 74: vietgara.booking.v1.BookingService.CancelBooking:input_type -> vietgara.booking.v1.CancelBookingRequest
+	32, // 75: vietgara.booking.v1.BookingService.ConvertBooking:input_type -> vietgara.booking.v1.ConvertBookingRequest
+	33, // 76: vietgara.booking.v1.BookingService.GetBookingByDocument:input_type -> vietgara.booking.v1.GetBookingByDocumentRequest
+	39, // 77: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:input_type -> vietgara.booking.v1.GetBookingOwnerPageRequest
+	40, // 78: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:input_type -> vietgara.booking.v1.UpdateBookingOwnerPageRequest
+	44, // 79: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:input_type -> vietgara.booking.v1.GetPublicBookingPageRequest
+	45, // 80: vietgara.booking.v1.PublicBookingService.ListPublicSlots:input_type -> vietgara.booking.v1.ListPublicSlotsRequest
+	48, // 81: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:input_type -> vietgara.booking.v1.CreatePublicBookingRequest
+	50, // 82: vietgara.booking.v1.PublicBookingService.ResendBookingCode:input_type -> vietgara.booking.v1.ResendBookingCodeRequest
+	52, // 83: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:input_type -> vietgara.booking.v1.VerifyPublicBookingRequest
+	56, // 84: vietgara.booking.v1.PublicBookingService.GetPublicBooking:input_type -> vietgara.booking.v1.GetPublicBookingRequest
+	57, // 85: vietgara.booking.v1.PublicBookingService.ReschedulePublicBooking:input_type -> vietgara.booking.v1.ReschedulePublicBookingRequest
+	58, // 86: vietgara.booking.v1.PublicBookingService.CancelPublicBooking:input_type -> vietgara.booking.v1.CancelPublicBookingRequest
+	59, // 87: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:input_type -> vietgara.booking.v1.GetPublicBookingOwnerPageRequest
+	6,  // 88: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
+	6,  // 89: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
+	11, // 90: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:output_type -> vietgara.booking.v1.ListBlockedPeriodsResponse
+	9,  // 91: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
+	9,  // 92: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
+	15, // 93: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:output_type -> vietgara.booking.v1.DeleteBlockedPeriodResponse
+	18, // 94: vietgara.booking.v1.BookingService.ListBookingSlots:output_type -> vietgara.booking.v1.ListBookingSlotsResponse
+	23, // 95: vietgara.booking.v1.BookingService.ListBookings:output_type -> vietgara.booking.v1.ListBookingsResponse
+	20, // 96: vietgara.booking.v1.BookingService.GetBooking:output_type -> vietgara.booking.v1.Booking
+	36, // 97: vietgara.booking.v1.BookingService.ListBookableJobs:output_type -> vietgara.booking.v1.ListBookableJobsResponse
+	20, // 98: vietgara.booking.v1.BookingService.CreateBooking:output_type -> vietgara.booking.v1.Booking
+	20, // 99: vietgara.booking.v1.BookingService.ConfirmBooking:output_type -> vietgara.booking.v1.Booking
+	20, // 100: vietgara.booking.v1.BookingService.RejectBooking:output_type -> vietgara.booking.v1.Booking
+	20, // 101: vietgara.booking.v1.BookingService.MarkBookingArrived:output_type -> vietgara.booking.v1.Booking
+	20, // 102: vietgara.booking.v1.BookingService.MarkBookingNoShow:output_type -> vietgara.booking.v1.Booking
+	20, // 103: vietgara.booking.v1.BookingService.RescheduleBooking:output_type -> vietgara.booking.v1.Booking
+	20, // 104: vietgara.booking.v1.BookingService.CancelBooking:output_type -> vietgara.booking.v1.Booking
+	20, // 105: vietgara.booking.v1.BookingService.ConvertBooking:output_type -> vietgara.booking.v1.Booking
+	20, // 106: vietgara.booking.v1.BookingService.GetBookingByDocument:output_type -> vietgara.booking.v1.Booking
+	38, // 107: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
+	38, // 108: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
+	43, // 109: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:output_type -> vietgara.booking.v1.PublicBookingPage
+	47, // 110: vietgara.booking.v1.PublicBookingService.ListPublicSlots:output_type -> vietgara.booking.v1.ListPublicSlotsResponse
+	49, // 111: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:output_type -> vietgara.booking.v1.CreatePublicBookingResponse
+	51, // 112: vietgara.booking.v1.PublicBookingService.ResendBookingCode:output_type -> vietgara.booking.v1.ResendBookingCodeResponse
+	55, // 113: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:output_type -> vietgara.booking.v1.VerifyPublicBookingResponse
+	54, // 114: vietgara.booking.v1.PublicBookingService.GetPublicBooking:output_type -> vietgara.booking.v1.PublicBooking
+	54, // 115: vietgara.booking.v1.PublicBookingService.ReschedulePublicBooking:output_type -> vietgara.booking.v1.PublicBooking
+	54, // 116: vietgara.booking.v1.PublicBookingService.CancelPublicBooking:output_type -> vietgara.booking.v1.PublicBooking
+	60, // 117: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:output_type -> vietgara.booking.v1.PublicBookingOwnerPage
+	88, // [88:118] is the sub-list for method output_type
+	58, // [58:88] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_booking_v1_booking_proto_init() }
@@ -4255,14 +4685,14 @@ func file_vietgara_booking_v1_booking_proto_init() {
 		return
 	}
 	file_vietgara_booking_v1_booking_proto_msgTypes[2].OneofWrappers = []any{}
-	file_vietgara_booking_v1_booking_proto_msgTypes[27].OneofWrappers = []any{}
+	file_vietgara_booking_v1_booking_proto_msgTypes[30].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_booking_v1_booking_proto_rawDesc), len(file_vietgara_booking_v1_booking_proto_rawDesc)),
-			NumEnums:      3,
-			NumMessages:   52,
+			NumEnums:      4,
+			NumMessages:   57,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

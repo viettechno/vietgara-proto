@@ -2696,6 +2696,51 @@
         ]
       }
     },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:convert": {
+      "post": {
+        "summary": "Release 14.2 (FR-BKG-07, D8): turns a confirmed (which also sets arrived_at)\nor arrived booking into a quote or repair order, in one transaction: the\nbooking's customer and vehicle, one labor line per job and its suggested\nparts at current prices, and the description as the quote's note. The\nbooking becomes converted, with converted_to_type and converted_to_id.\nNeeds booking.write and quote.write or repair_order.write by the target\n(PERMISSION_DENIED), and an Idempotency-Key header. The new document counts\nagainst the plan's daily limit (PLAN_LIMIT_REACHED leaves the booking\nunchanged). FAILED_PRECONDITION: BOOKING_INVALID_TRANSITION,\nBOOKING_ALREADY_CONVERTED, CUSTOMER_INACTIVE (reactivate the customer first).",
+        "operationId": "BookingService_ConvertBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceConvertBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
     "/api/v1/garages/{garageId}/bookings/{bookingId}:mark-arrived": {
       "post": {
         "summary": "confirmed to arrived.",
@@ -2869,6 +2914,53 @@
             "schema": {
               "$ref": "#/definitions/BookingServiceRescheduleBookingBody"
             }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bookings:by-document": {
+      "get": {
+        "summary": "Release 14.2 (D14): the booking a quote or repair order was converted from,\nfor the \"From booking\" link. A repair order made from a converted quote\nfinds the booking of that quote. NOT_FOUND when there is none. Needs\nbooking.read.",
+        "operationId": "BookingService_GetBookingByDocument",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "BOOKING_DOCUMENT_TYPE_QUOTE",
+              "BOOKING_DOCUMENT_TYPE_REPAIR_ORDER"
+            ]
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "type": "string"
           }
         ],
         "tags": [
@@ -4942,7 +5034,7 @@
           },
           {
             "name": "type",
-            "description": "Filters; unspecified means all.\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings.\n - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public\nbooking's e-mail. Not switchable: it appears in the log only, never in the\nsettings.\n - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified\npublic booking that waits for staff). Essential.\n - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.\n - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.\n - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new\nrequest, or of a public booking confirmed on its own.",
+            "description": "Filters; unspecified means all.\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings.\n - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public\nbooking's e-mail. Not switchable: it appears in the log only, never in the\nsettings.\n - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified\npublic booking that waits for staff). Essential.\n - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.\n - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.\n - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new\nrequest, or of a public booking confirmed on its own.\n - NOTIFICATION_TYPE_BOOKING_RESCHEDULED: Release 14.2: the customer's booking was moved, by anyone. Essential.\n - NOTIFICATION_TYPE_BOOKING_CANCELLED: Release 14.2: the customer's booking was cancelled, by anyone. Essential.\n - NOTIFICATION_TYPE_BOOKING_REMINDER: Release 14.2: the reminder 24 hours before the slot. Essential.\n - NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF: Release 14.2: staff with booking.write, and the owner, are told that a\ncustomer cancelled.",
             "in": "query",
             "required": false,
             "type": "string",
@@ -4960,7 +5052,11 @@
               "NOTIFICATION_TYPE_BOOKING_RECEIVED",
               "NOTIFICATION_TYPE_BOOKING_CONFIRMED",
               "NOTIFICATION_TYPE_BOOKING_REJECTED",
-              "NOTIFICATION_TYPE_BOOKING_NEW_STAFF"
+              "NOTIFICATION_TYPE_BOOKING_NEW_STAFF",
+              "NOTIFICATION_TYPE_BOOKING_RESCHEDULED",
+              "NOTIFICATION_TYPE_BOOKING_CANCELLED",
+              "NOTIFICATION_TYPE_BOOKING_REMINDER",
+              "NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF"
             ]
           },
           {
@@ -13593,6 +13689,39 @@
         ]
       }
     },
+    "/api/v1/public/bookings:cancel": {
+      "post": {
+        "summary": "Release 14.2: cancels a requested or confirmed booking until the\ncancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it\n(details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a booking that is\nnot open. Answers the booking.",
+        "operationId": "PublicBookingService_CancelPublicBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublicBooking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1CancelPublicBookingRequest"
+            }
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
     "/api/v1/public/bookings:get": {
       "post": {
         "summary": "The booking of a manage token, read-only once it is terminal or started.\nA POST so that the token stays out of the URL.",
@@ -13618,6 +13747,39 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/v1GetPublicBookingRequest"
+            }
+          }
+        ],
+        "tags": [
+          "PublicBookingService"
+        ]
+      }
+    },
+    "/api/v1/public/bookings:reschedule": {
+      "post": {
+        "summary": "Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until\nthe cancellation window closes. A confirmed booking goes back to requested\nunless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after\nthe window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a\nbooking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a\nstart that is not on the slot list. Answers the booking.",
+        "operationId": "PublicBookingService_ReschedulePublicBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1PublicBooking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1ReschedulePublicBookingRequest"
             }
           }
         ],
@@ -13974,6 +14136,19 @@
     },
     "BookingServiceConfirmBookingBody": {
       "type": "object"
+    },
+    "BookingServiceConvertBookingBody": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/definitions/v1BookingDocumentType",
+          "description": "QUOTE needs quote.write, REPAIR_ORDER needs repair_order.write, besides\nbooking.write."
+        }
+      },
+      "description": "ConvertBookingRequest turns a confirmed or arrived booking into a quote or\na repair order (Release 14.2, FR-BKG-07).",
+      "required": [
+        "target"
+      ]
     },
     "BookingServiceCreateBookingBody": {
       "type": "object",
@@ -15418,6 +15593,11 @@
           },
           "description": "Release 14.1 (FR-BKG-10): the file ids of the photos the customer added, in\nthe order they were added; view them through the file service. Filled by\nGetBooking only, empty in the calendar list.",
           "readOnly": true
+        },
+        "visit": {
+          "$ref": "#/definitions/v1BookingVisit",
+          "description": "Release 14.2 (FR-BKG-11): how the visit is going once the booking is\nconverted. Absent until then. Filled in the calendar list as well as by\nGetBooking.",
+          "readOnly": true
         }
       },
       "description": "Booking is one appointment (FR-BKG-05)."
@@ -15437,6 +15617,14 @@
         }
       },
       "description": "BookingContact is who a booking is for when no customer is picked."
+    },
+    "v1BookingDocumentType": {
+      "type": "string",
+      "enum": [
+        "BOOKING_DOCUMENT_TYPE_QUOTE",
+        "BOOKING_DOCUMENT_TYPE_REPAIR_ORDER"
+      ],
+      "description": "BookingDocumentType is the kind of document a booking converts to, or came\nfrom (Release 14.2, FR-BKG-07, FR-BKG-11). In a query string or a JSON body it\nis written by its full name, for example BOOKING_DOCUMENT_TYPE_QUOTE. A call\nthat needs one refuses UNSPECIFIED with INVALID_ARGUMENT (VALIDATION_ERROR) and\nchanges nothing."
     },
     "v1BookingOwnerPage": {
       "type": "object",
@@ -15571,6 +15759,23 @@
       ],
       "description": "BookingStatus is the state of a booking (LLD Section 12.5).\n\n - BOOKING_STATUS_PENDING_VERIFICATION: A public booking whose e-mail is not verified yet (Release 14.1); it\nholds its slot for 15 minutes.\n - BOOKING_STATUS_REQUESTED: Waits for staff to confirm or reject.\n - BOOKING_STATUS_ARRIVED: The customer came to the garage.\n - BOOKING_STATUS_CONVERTED: Turned into a quote or repair order (Release 14.2)."
     },
+    "v1BookingVisit": {
+      "type": "object",
+      "properties": {
+        "documentType": {
+          "$ref": "#/definitions/v1BookingDocumentType",
+          "description": "The document the status comes from."
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "For a repair order: \"waiting\" (open or waiting for parts), \"in_service\",\n\"done\" (completed or closed) or \"cancelled\". For a quote: the quote's own\nstatus (\"draft\", \"sent\", \"approved\", \"rejected\" or \"converted\"). The set is\nopen: a client shows any other value as it is."
+        }
+      },
+      "description": "BookingVisit is the progress of the document a converted booking became\n(Release 14.2, LLD 12.9): the repair order's, or the quote's while it has\nnot become a repair order yet. A quote that was converted to a repair order\nis followed through the repair order."
+    },
     "v1CancelGoodsReceiptResponse": {
       "type": "object",
       "properties": {
@@ -15586,6 +15791,21 @@
           "$ref": "#/definitions/v1PlanPaymentRequest"
         }
       }
+    },
+    "v1CancelPublicBookingRequest": {
+      "type": "object",
+      "properties": {
+        "manageToken": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why, at most 500 characters. Optional."
+        }
+      },
+      "required": [
+        "manageToken"
+      ]
     },
     "v1CancelRepairOrderResponse": {
       "type": "object",
@@ -19188,9 +19408,13 @@
         "NOTIFICATION_TYPE_BOOKING_RECEIVED",
         "NOTIFICATION_TYPE_BOOKING_CONFIRMED",
         "NOTIFICATION_TYPE_BOOKING_REJECTED",
-        "NOTIFICATION_TYPE_BOOKING_NEW_STAFF"
+        "NOTIFICATION_TYPE_BOOKING_NEW_STAFF",
+        "NOTIFICATION_TYPE_BOOKING_RESCHEDULED",
+        "NOTIFICATION_TYPE_BOOKING_CANCELLED",
+        "NOTIFICATION_TYPE_BOOKING_REMINDER",
+        "NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF"
       ],
-      "description": "NotificationType is one e-mail a garage can switch off (FR-NOT-05,\nFR-INV-04).\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings.\n - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public\nbooking's e-mail. Not switchable: it appears in the log only, never in the\nsettings.\n - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified\npublic booking that waits for staff). Essential.\n - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.\n - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.\n - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new\nrequest, or of a public booking confirmed on its own."
+      "description": "NotificationType is one e-mail a garage can switch off (FR-NOT-05,\nFR-INV-04).\n\n - NOTIFICATION_TYPE_QUOTE_READY: Customer: the quote with the link to approve it. Essential.\n - NOTIFICATION_TYPE_QUOTE_DECIDED: Staff: a quote was approved or rejected.\n - NOTIFICATION_TYPE_VEHICLE_READY: Customer: the vehicle is ready for pick-up.\n - NOTIFICATION_TYPE_PAYMENT_RECEIVED: Customer: a payment was recorded and a balance is left.\n - NOTIFICATION_TYPE_SETTLEMENT_RECEIPT: Customer: the settlement is paid; the receipt is attached. Essential.\n - NOTIFICATION_TYPE_SETTLEMENT_PAID: Staff: a settlement is fully paid.\n - NOTIFICATION_TYPE_LOW_STOCK: Staff: a part fell to or under its reorder threshold.\n - NOTIFICATION_TYPE_PAYMENT_REMINDER: Release 11.0 (FR-REC-03): a reminder that a settlement is overdue.\n - NOTIFICATION_TYPE_PURCHASE_ORDER: Release 11.0 (FR-INV-16): a purchase order e-mailed to a supplier. Not\nswitchable: it appears in the log only, never in the settings.\n - NOTIFICATION_TYPE_BOOKING_CODE: Release 14.1 (FR-BKG-04): the six-digit code that verifies a public\nbooking's e-mail. Not switchable: it appears in the log only, never in the\nsettings.\n - NOTIFICATION_TYPE_BOOKING_RECEIVED: Release 14.1 (FR-BKG-06): the customer's request was received (a verified\npublic booking that waits for staff). Essential.\n - NOTIFICATION_TYPE_BOOKING_CONFIRMED: Release 14.1: the booking was confirmed. Essential.\n - NOTIFICATION_TYPE_BOOKING_REJECTED: Release 14.1: the booking was rejected. Essential.\n - NOTIFICATION_TYPE_BOOKING_NEW_STAFF: Release 14.1: staff with booking.write, and the owner, are told of a new\nrequest, or of a public booking confirmed on its own.\n - NOTIFICATION_TYPE_BOOKING_RESCHEDULED: Release 14.2: the customer's booking was moved, by anyone. Essential.\n - NOTIFICATION_TYPE_BOOKING_CANCELLED: Release 14.2: the customer's booking was cancelled, by anyone. Essential.\n - NOTIFICATION_TYPE_BOOKING_REMINDER: Release 14.2: the reminder 24 hours before the slot. Essential.\n - NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF: Release 14.2: staff with booking.write, and the owner, are told that a\ncustomer cancelled."
     },
     "v1NotificationTypeSetting": {
       "type": "object",
@@ -20919,6 +21143,10 @@
         "canAddPhoto": {
           "type": "boolean",
           "description": "A photo can still be added: the booking is requested or confirmed, not\nread-only, and has fewer than 3 photos."
+        },
+        "canChange": {
+          "type": "boolean",
+          "description": "Release 14.2: the customer can move or cancel the booking now: it is\nrequested or confirmed and the cancellation window has not closed. When\nfalse on an open booking, the page shows the garage's phone."
         }
       },
       "description": "PublicBooking is the booking as its customer sees it: what the manage token\nopens (FR-BKG-04)."
@@ -22320,6 +22548,24 @@
           "$ref": "#/definitions/v1SupportGrant"
         }
       }
+    },
+    "v1ReschedulePublicBookingRequest": {
+      "type": "object",
+      "properties": {
+        "manageToken": {
+          "type": "string",
+          "description": "The token of the manage link, read from the URL fragment."
+        },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "A start of the free slot list, within the lead time and the maximum advance.\nMoving a booking to the start it already has changes nothing (no event, no\ne-mail), so a retried request does no harm."
+        }
+      },
+      "required": [
+        "manageToken",
+        "startsAt"
+      ]
     },
     "v1ResendBookingCodeResponse": {
       "type": "object",

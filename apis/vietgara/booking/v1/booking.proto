@@ -50,6 +50,17 @@ enum BookingSource {
   BOOKING_SOURCE_APP = 3;
 }
 
+// BookingDocumentType is the kind of document a booking converts to, or came
+// from (Release 14.2, FR-BKG-07, FR-BKG-11). In a query string or a JSON body it
+// is written by its full name, for example BOOKING_DOCUMENT_TYPE_QUOTE. A call
+// that needs one refuses UNSPECIFIED with INVALID_ARGUMENT (VALIDATION_ERROR) and
+// changes nothing.
+enum BookingDocumentType {
+  BOOKING_DOCUMENT_TYPE_UNSPECIFIED = 0;
+  BOOKING_DOCUMENT_TYPE_QUOTE = 1;
+  BOOKING_DOCUMENT_TYPE_REPAIR_ORDER = 2;
+}
+
 // TimeRange is a span of one local day, "HH:MM" on a 24-hour clock in the
 // garage's time zone. The end is after the start and may be "24:00".
 message TimeRange {
@@ -254,6 +265,25 @@ message Booking {
   // the order they were added; view them through the file service. Filled by
   // GetBooking only, empty in the calendar list.
   repeated string photo_file_ids = 31 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Release 14.2 (FR-BKG-11): how the visit is going once the booking is
+  // converted. Absent until then. Filled in the calendar list as well as by
+  // GetBooking.
+  BookingVisit visit = 32 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// BookingVisit is the progress of the document a converted booking became
+// (Release 14.2, LLD 12.9): the repair order's, or the quote's while it has
+// not become a repair order yet. A quote that was converted to a repair order
+// is followed through the repair order.
+message BookingVisit {
+  // The document the status comes from.
+  BookingDocumentType document_type = 1;
+  string document_id = 2;
+  // For a repair order: "waiting" (open or waiting for parts), "in_service",
+  // "done" (completed or closed) or "cancelled". For a quote: the quote's own
+  // status ("draft", "sent", "approved", "rejected" or "converted"). The set is
+  // open: a client shows any other value as it is.
+  string status = 3;
 }
 
 message ListBookingsRequest {
@@ -336,6 +366,24 @@ message CancelBookingRequest {
   string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
   // At most 500 characters.
   string reason = 3;
+}
+
+// ConvertBookingRequest turns a confirmed or arrived booking into a quote or
+// a repair order (Release 14.2, FR-BKG-07).
+message ConvertBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // QUOTE needs quote.write, REPAIR_ORDER needs repair_order.write, besides
+  // booking.write.
+  BookingDocumentType target = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetBookingByDocumentRequest finds the booking a quote or repair order was
+// converted from (Release 14.2, FR-BKG-11, D14).
+message GetBookingByDocumentRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  BookingDocumentType type = 2 [(google.api.field_behavior) = REQUIRED];
+  string id = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
 // BookableJob is an active job a booking can name (Release 14.1, LLD 12.7 and
@@ -495,6 +543,31 @@ service BookingService {
       post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:cancel"
       body: "*"
     };
+  }
+
+  // Release 14.2 (FR-BKG-07, D8): turns a confirmed (which also sets arrived_at)
+  // or arrived booking into a quote or repair order, in one transaction: the
+  // booking's customer and vehicle, one labor line per job and its suggested
+  // parts at current prices, and the description as the quote's note. The
+  // booking becomes converted, with converted_to_type and converted_to_id.
+  // Needs booking.write and quote.write or repair_order.write by the target
+  // (PERMISSION_DENIED), and an Idempotency-Key header. The new document counts
+  // against the plan's daily limit (PLAN_LIMIT_REACHED leaves the booking
+  // unchanged). FAILED_PRECONDITION: BOOKING_INVALID_TRANSITION,
+  // BOOKING_ALREADY_CONVERTED, CUSTOMER_INACTIVE (reactivate the customer first).
+  rpc ConvertBooking(ConvertBookingRequest) returns (Booking) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:convert"
+      body: "*"
+    };
+  }
+
+  // Release 14.2 (D14): the booking a quote or repair order was converted from,
+  // for the "From booking" link. A repair order made from a converted quote
+  // finds the booking of that quote. NOT_FOUND when there is none. Needs
+  // booking.read.
+  rpc GetBookingByDocument(GetBookingByDocumentRequest) returns (Booking) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bookings:by-document"};
   }
 }
 
@@ -679,6 +752,10 @@ message PublicBooking {
   // A photo can still be added: the booking is requested or confirmed, not
   // read-only, and has fewer than 3 photos.
   bool can_add_photo = 13;
+  // Release 14.2: the customer can move or cancel the booking now: it is
+  // requested or confirmed and the cancellation window has not closed. When
+  // false on an open booking, the page shows the garage's phone.
+  bool can_change = 14;
 }
 
 message VerifyPublicBookingResponse {
@@ -693,6 +770,21 @@ message VerifyPublicBookingResponse {
 message GetPublicBookingRequest {
   // The token of the manage link, read from the URL fragment.
   string manage_token = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+message ReschedulePublicBookingRequest {
+  // The token of the manage link, read from the URL fragment.
+  string manage_token = 1 [(google.api.field_behavior) = REQUIRED];
+  // A start of the free slot list, within the lead time and the maximum advance.
+  // Moving a booking to the start it already has changes nothing (no event, no
+  // e-mail), so a retried request does no harm.
+  google.protobuf.Timestamp starts_at = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message CancelPublicBookingRequest {
+  string manage_token = 1 [(google.api.field_behavior) = REQUIRED];
+  // Why, at most 500 characters. Optional.
+  string reason = 2;
 }
 
 message GetPublicBookingOwnerPageRequest {
@@ -761,6 +853,30 @@ service PublicBookingService {
   rpc GetPublicBooking(GetPublicBookingRequest) returns (PublicBooking) {
     option (google.api.http) = {
       post: "/api/v1/public/bookings:get"
+      body: "*"
+    };
+  }
+
+  // Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until
+  // the cancellation window closes. A confirmed booking goes back to requested
+  // unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
+  // the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
+  // booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
+  // start that is not on the slot list. Answers the booking.
+  rpc ReschedulePublicBooking(ReschedulePublicBookingRequest) returns (PublicBooking) {
+    option (google.api.http) = {
+      post: "/api/v1/public/bookings:reschedule"
+      body: "*"
+    };
+  }
+
+  // Release 14.2: cancels a requested or confirmed booking until the
+  // cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it
+  // (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a booking that is
+  // not open. Answers the booking.
+  rpc CancelPublicBooking(CancelPublicBookingRequest) returns (PublicBooking) {
+    option (google.api.http) = {
+      post: "/api/v1/public/bookings:cancel"
       body: "*"
     };
   }
