@@ -2848,7 +2848,12 @@ type PublicGarage struct {
 	LogoUrl string                 `protobuf:"bytes,4,opt,name=logo_url,json=logoUrl,proto3" json:"logo_url,omitempty"`
 	// The garage's IANA time zone: every time on the page is shown in it, with
 	// its label ("9:00 (Vietnam time)").
-	Timezone      string `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	Timezone string `protobuf:"bytes,5,opt,name=timezone,proto3" json:"timezone,omitempty"`
+	// The garage's booking-page address: the slug of GET
+	// /public/booking-pages/{slug}/slots, which a customer moving a booking reads
+	// the free starts from. It is always set, because a booking whose page is
+	// switched off is not shown at all (BOOKING_PAGE_NOT_FOUND).
+	Slug          string `protobuf:"bytes,6,opt,name=slug,proto3" json:"slug,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2914,6 +2919,13 @@ func (x *PublicGarage) GetLogoUrl() string {
 func (x *PublicGarage) GetTimezone() string {
 	if x != nil {
 		return x.Timezone
+	}
+	return ""
+}
+
+func (x *PublicGarage) GetSlug() string {
+	if x != nil {
+		return x.Slug
 	}
 	return ""
 }
@@ -4321,13 +4333,14 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\agarages\x18\x02 \x03(\v2$.vietgara.booking.v1.OwnerPageGarageB\x03\xe0A\x03R\agarages\"\x1c\n" +
 	"\x1aGetBookingOwnerPageRequest\"3\n" +
 	"\x1dUpdateBookingOwnerPageRequest\x12\x12\n" +
-	"\x04slug\x18\x01 \x01(\tR\x04slug\"\x89\x01\n" +
+	"\x04slug\x18\x01 \x01(\tR\x04slug\"\x9d\x01\n" +
 	"\fPublicGarage\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\aaddress\x18\x02 \x01(\tR\aaddress\x12\x14\n" +
 	"\x05phone\x18\x03 \x01(\tR\x05phone\x12\x19\n" +
 	"\blogo_url\x18\x04 \x01(\tR\alogoUrl\x12\x1a\n" +
-	"\btimezone\x18\x05 \x01(\tR\btimezone\"\x9c\x01\n" +
+	"\btimezone\x18\x05 \x01(\tR\btimezone\x12\x12\n" +
+	"\x04slug\x18\x06 \x01(\tR\x04slug\"\x9c\x01\n" +
 	"\x12PublicBookingRules\x12(\n" +
 	"\x10min_lead_minutes\x18\x01 \x01(\x05R\x0eminLeadMinutes\x12(\n" +
 	"\x10max_advance_days\x18\x02 \x01(\x05R\x0emaxAdvanceDays\x122\n" +
