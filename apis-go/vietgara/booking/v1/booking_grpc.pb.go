@@ -334,17 +334,19 @@ var BookingSettingsService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	BookingService_ListBookingSlots_FullMethodName   = "/vietgara.booking.v1.BookingService/ListBookingSlots"
-	BookingService_ListBookings_FullMethodName       = "/vietgara.booking.v1.BookingService/ListBookings"
-	BookingService_GetBooking_FullMethodName         = "/vietgara.booking.v1.BookingService/GetBooking"
-	BookingService_ListBookableJobs_FullMethodName   = "/vietgara.booking.v1.BookingService/ListBookableJobs"
-	BookingService_CreateBooking_FullMethodName      = "/vietgara.booking.v1.BookingService/CreateBooking"
-	BookingService_ConfirmBooking_FullMethodName     = "/vietgara.booking.v1.BookingService/ConfirmBooking"
-	BookingService_RejectBooking_FullMethodName      = "/vietgara.booking.v1.BookingService/RejectBooking"
-	BookingService_MarkBookingArrived_FullMethodName = "/vietgara.booking.v1.BookingService/MarkBookingArrived"
-	BookingService_MarkBookingNoShow_FullMethodName  = "/vietgara.booking.v1.BookingService/MarkBookingNoShow"
-	BookingService_RescheduleBooking_FullMethodName  = "/vietgara.booking.v1.BookingService/RescheduleBooking"
-	BookingService_CancelBooking_FullMethodName      = "/vietgara.booking.v1.BookingService/CancelBooking"
+	BookingService_ListBookingSlots_FullMethodName     = "/vietgara.booking.v1.BookingService/ListBookingSlots"
+	BookingService_ListBookings_FullMethodName         = "/vietgara.booking.v1.BookingService/ListBookings"
+	BookingService_GetBooking_FullMethodName           = "/vietgara.booking.v1.BookingService/GetBooking"
+	BookingService_ListBookableJobs_FullMethodName     = "/vietgara.booking.v1.BookingService/ListBookableJobs"
+	BookingService_CreateBooking_FullMethodName        = "/vietgara.booking.v1.BookingService/CreateBooking"
+	BookingService_ConfirmBooking_FullMethodName       = "/vietgara.booking.v1.BookingService/ConfirmBooking"
+	BookingService_RejectBooking_FullMethodName        = "/vietgara.booking.v1.BookingService/RejectBooking"
+	BookingService_MarkBookingArrived_FullMethodName   = "/vietgara.booking.v1.BookingService/MarkBookingArrived"
+	BookingService_MarkBookingNoShow_FullMethodName    = "/vietgara.booking.v1.BookingService/MarkBookingNoShow"
+	BookingService_RescheduleBooking_FullMethodName    = "/vietgara.booking.v1.BookingService/RescheduleBooking"
+	BookingService_CancelBooking_FullMethodName        = "/vietgara.booking.v1.BookingService/CancelBooking"
+	BookingService_ConvertBooking_FullMethodName       = "/vietgara.booking.v1.BookingService/ConvertBooking"
+	BookingService_GetBookingByDocument_FullMethodName = "/vietgara.booking.v1.BookingService/GetBookingByDocument"
 )
 
 // BookingServiceClient is the client API for BookingService service.
@@ -388,6 +390,22 @@ type BookingServiceClient interface {
 	RescheduleBooking(ctx context.Context, in *RescheduleBookingRequest, opts ...grpc.CallOption) (*Booking, error)
 	// Cancels a requested or confirmed booking.
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*Booking, error)
+	// Release 14.2 (FR-BKG-07, D8): turns a confirmed (which also sets arrived_at)
+	// or arrived booking into a quote or repair order, in one transaction: the
+	// booking's customer and vehicle, one labor line per job and its suggested
+	// parts at current prices, and the description as the quote's note. The
+	// booking becomes converted, with converted_to_type and converted_to_id.
+	// Needs booking.write and quote.write or repair_order.write by the target
+	// (PERMISSION_DENIED), and an Idempotency-Key header. The new document counts
+	// against the plan's daily limit (PLAN_LIMIT_REACHED leaves the booking
+	// unchanged). FAILED_PRECONDITION: BOOKING_INVALID_TRANSITION,
+	// BOOKING_ALREADY_CONVERTED, CUSTOMER_INACTIVE (reactivate the customer first).
+	ConvertBooking(ctx context.Context, in *ConvertBookingRequest, opts ...grpc.CallOption) (*Booking, error)
+	// Release 14.2 (D14): the booking a quote or repair order was converted from,
+	// for the "From booking" link. A repair order made from a converted quote
+	// finds the booking of that quote. NOT_FOUND when there is none. Needs
+	// booking.read.
+	GetBookingByDocument(ctx context.Context, in *GetBookingByDocumentRequest, opts ...grpc.CallOption) (*Booking, error)
 }
 
 type bookingServiceClient struct {
@@ -508,6 +526,26 @@ func (c *bookingServiceClient) CancelBooking(ctx context.Context, in *CancelBook
 	return out, nil
 }
 
+func (c *bookingServiceClient) ConvertBooking(ctx context.Context, in *ConvertBookingRequest, opts ...grpc.CallOption) (*Booking, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Booking)
+	err := c.cc.Invoke(ctx, BookingService_ConvertBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bookingServiceClient) GetBookingByDocument(ctx context.Context, in *GetBookingByDocumentRequest, opts ...grpc.CallOption) (*Booking, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Booking)
+	err := c.cc.Invoke(ctx, BookingService_GetBookingByDocument_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BookingServiceServer is the server API for BookingService service.
 // All implementations must embed UnimplementedBookingServiceServer
 // for forward compatibility.
@@ -549,6 +587,22 @@ type BookingServiceServer interface {
 	RescheduleBooking(context.Context, *RescheduleBookingRequest) (*Booking, error)
 	// Cancels a requested or confirmed booking.
 	CancelBooking(context.Context, *CancelBookingRequest) (*Booking, error)
+	// Release 14.2 (FR-BKG-07, D8): turns a confirmed (which also sets arrived_at)
+	// or arrived booking into a quote or repair order, in one transaction: the
+	// booking's customer and vehicle, one labor line per job and its suggested
+	// parts at current prices, and the description as the quote's note. The
+	// booking becomes converted, with converted_to_type and converted_to_id.
+	// Needs booking.write and quote.write or repair_order.write by the target
+	// (PERMISSION_DENIED), and an Idempotency-Key header. The new document counts
+	// against the plan's daily limit (PLAN_LIMIT_REACHED leaves the booking
+	// unchanged). FAILED_PRECONDITION: BOOKING_INVALID_TRANSITION,
+	// BOOKING_ALREADY_CONVERTED, CUSTOMER_INACTIVE (reactivate the customer first).
+	ConvertBooking(context.Context, *ConvertBookingRequest) (*Booking, error)
+	// Release 14.2 (D14): the booking a quote or repair order was converted from,
+	// for the "From booking" link. A repair order made from a converted quote
+	// finds the booking of that quote. NOT_FOUND when there is none. Needs
+	// booking.read.
+	GetBookingByDocument(context.Context, *GetBookingByDocumentRequest) (*Booking, error)
 	mustEmbedUnimplementedBookingServiceServer()
 }
 
@@ -591,6 +645,12 @@ func (UnimplementedBookingServiceServer) RescheduleBooking(context.Context, *Res
 }
 func (UnimplementedBookingServiceServer) CancelBooking(context.Context, *CancelBookingRequest) (*Booking, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelBooking not implemented")
+}
+func (UnimplementedBookingServiceServer) ConvertBooking(context.Context, *ConvertBookingRequest) (*Booking, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConvertBooking not implemented")
+}
+func (UnimplementedBookingServiceServer) GetBookingByDocument(context.Context, *GetBookingByDocumentRequest) (*Booking, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBookingByDocument not implemented")
 }
 func (UnimplementedBookingServiceServer) mustEmbedUnimplementedBookingServiceServer() {}
 func (UnimplementedBookingServiceServer) testEmbeddedByValue()                        {}
@@ -811,6 +871,42 @@ func _BookingService_CancelBooking_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_ConvertBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConvertBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).ConvertBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_ConvertBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).ConvertBooking(ctx, req.(*ConvertBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BookingService_GetBookingByDocument_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBookingByDocumentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).GetBookingByDocument(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_GetBookingByDocument_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).GetBookingByDocument(ctx, req.(*GetBookingByDocumentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BookingService_ServiceDesc is the grpc.ServiceDesc for BookingService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -861,6 +957,14 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelBooking",
 			Handler:    _BookingService_CancelBooking_Handler,
+		},
+		{
+			MethodName: "ConvertBooking",
+			Handler:    _BookingService_ConvertBooking_Handler,
+		},
+		{
+			MethodName: "GetBookingByDocument",
+			Handler:    _BookingService_GetBookingByDocument_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -1022,6 +1126,8 @@ const (
 	PublicBookingService_ResendBookingCode_FullMethodName         = "/vietgara.booking.v1.PublicBookingService/ResendBookingCode"
 	PublicBookingService_VerifyPublicBooking_FullMethodName       = "/vietgara.booking.v1.PublicBookingService/VerifyPublicBooking"
 	PublicBookingService_GetPublicBooking_FullMethodName          = "/vietgara.booking.v1.PublicBookingService/GetPublicBooking"
+	PublicBookingService_ReschedulePublicBooking_FullMethodName   = "/vietgara.booking.v1.PublicBookingService/ReschedulePublicBooking"
+	PublicBookingService_CancelPublicBooking_FullMethodName       = "/vietgara.booking.v1.PublicBookingService/CancelPublicBooking"
 	PublicBookingService_GetPublicBookingOwnerPage_FullMethodName = "/vietgara.booking.v1.PublicBookingService/GetPublicBookingOwnerPage"
 )
 
@@ -1061,6 +1167,18 @@ type PublicBookingServiceClient interface {
 	// The booking of a manage token, read-only once it is terminal or started.
 	// A POST so that the token stays out of the URL.
 	GetPublicBooking(ctx context.Context, in *GetPublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error)
+	// Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until
+	// the cancellation window closes. A confirmed booking goes back to requested
+	// unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
+	// the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
+	// booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
+	// start that is not on the slot list. Answers the booking.
+	ReschedulePublicBooking(ctx context.Context, in *ReschedulePublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error)
+	// Release 14.2: cancels a requested or confirmed booking until the
+	// cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it
+	// (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a booking that is
+	// not open. Answers the booking.
+	CancelPublicBooking(ctx context.Context, in *CancelPublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error)
 	// The owner's chain page: the garages that take bookings now.
 	GetPublicBookingOwnerPage(ctx context.Context, in *GetPublicBookingOwnerPageRequest, opts ...grpc.CallOption) (*PublicBookingOwnerPage, error)
 }
@@ -1133,6 +1251,26 @@ func (c *publicBookingServiceClient) GetPublicBooking(ctx context.Context, in *G
 	return out, nil
 }
 
+func (c *publicBookingServiceClient) ReschedulePublicBooking(ctx context.Context, in *ReschedulePublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublicBooking)
+	err := c.cc.Invoke(ctx, PublicBookingService_ReschedulePublicBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *publicBookingServiceClient) CancelPublicBooking(ctx context.Context, in *CancelPublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublicBooking)
+	err := c.cc.Invoke(ctx, PublicBookingService_CancelPublicBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *publicBookingServiceClient) GetPublicBookingOwnerPage(ctx context.Context, in *GetPublicBookingOwnerPageRequest, opts ...grpc.CallOption) (*PublicBookingOwnerPage, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PublicBookingOwnerPage)
@@ -1179,6 +1317,18 @@ type PublicBookingServiceServer interface {
 	// The booking of a manage token, read-only once it is terminal or started.
 	// A POST so that the token stays out of the URL.
 	GetPublicBooking(context.Context, *GetPublicBookingRequest) (*PublicBooking, error)
+	// Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until
+	// the cancellation window closes. A confirmed booking goes back to requested
+	// unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
+	// the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
+	// booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
+	// start that is not on the slot list. Answers the booking.
+	ReschedulePublicBooking(context.Context, *ReschedulePublicBookingRequest) (*PublicBooking, error)
+	// Release 14.2: cancels a requested or confirmed booking until the
+	// cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it
+	// (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a booking that is
+	// not open. Answers the booking.
+	CancelPublicBooking(context.Context, *CancelPublicBookingRequest) (*PublicBooking, error)
 	// The owner's chain page: the garages that take bookings now.
 	GetPublicBookingOwnerPage(context.Context, *GetPublicBookingOwnerPageRequest) (*PublicBookingOwnerPage, error)
 	mustEmbedUnimplementedPublicBookingServiceServer()
@@ -1208,6 +1358,12 @@ func (UnimplementedPublicBookingServiceServer) VerifyPublicBooking(context.Conte
 }
 func (UnimplementedPublicBookingServiceServer) GetPublicBooking(context.Context, *GetPublicBookingRequest) (*PublicBooking, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPublicBooking not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) ReschedulePublicBooking(context.Context, *ReschedulePublicBookingRequest) (*PublicBooking, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReschedulePublicBooking not implemented")
+}
+func (UnimplementedPublicBookingServiceServer) CancelPublicBooking(context.Context, *CancelPublicBookingRequest) (*PublicBooking, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelPublicBooking not implemented")
 }
 func (UnimplementedPublicBookingServiceServer) GetPublicBookingOwnerPage(context.Context, *GetPublicBookingOwnerPageRequest) (*PublicBookingOwnerPage, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetPublicBookingOwnerPage not implemented")
@@ -1341,6 +1497,42 @@ func _PublicBookingService_GetPublicBooking_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PublicBookingService_ReschedulePublicBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReschedulePublicBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).ReschedulePublicBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_ReschedulePublicBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).ReschedulePublicBooking(ctx, req.(*ReschedulePublicBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _PublicBookingService_CancelPublicBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelPublicBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PublicBookingServiceServer).CancelPublicBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PublicBookingService_CancelPublicBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PublicBookingServiceServer).CancelPublicBooking(ctx, req.(*CancelPublicBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _PublicBookingService_GetPublicBookingOwnerPage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetPublicBookingOwnerPageRequest)
 	if err := dec(in); err != nil {
@@ -1389,6 +1581,14 @@ var PublicBookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetPublicBooking",
 			Handler:    _PublicBookingService_GetPublicBooking_Handler,
+		},
+		{
+			MethodName: "ReschedulePublicBooking",
+			Handler:    _PublicBookingService_ReschedulePublicBooking_Handler,
+		},
+		{
+			MethodName: "CancelPublicBooking",
+			Handler:    _PublicBookingService_CancelPublicBooking_Handler,
 		},
 		{
 			MethodName: "GetPublicBookingOwnerPage",

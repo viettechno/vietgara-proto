@@ -46,6 +46,15 @@ enum NotificationType {
   // Release 14.1: staff with booking.write, and the owner, are told of a new
   // request, or of a public booking confirmed on its own.
   NOTIFICATION_TYPE_BOOKING_NEW_STAFF = 14;
+  // Release 14.2: the customer's booking was moved, by anyone. Essential.
+  NOTIFICATION_TYPE_BOOKING_RESCHEDULED = 15;
+  // Release 14.2: the customer's booking was cancelled, by anyone. Essential.
+  NOTIFICATION_TYPE_BOOKING_CANCELLED = 16;
+  // Release 14.2: the reminder 24 hours before the slot. Essential.
+  NOTIFICATION_TYPE_BOOKING_REMINDER = 17;
+  // Release 14.2: staff with booking.write, and the owner, are told that a
+  // customer cancelled.
+  NOTIFICATION_TYPE_BOOKING_CANCELLED_STAFF = 18;
 }
 
 enum NotificationAudience {
