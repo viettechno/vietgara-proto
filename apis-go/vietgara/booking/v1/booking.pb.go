@@ -218,10 +218,11 @@ func (BookingSource) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{2}
 }
 
-// TimeRange is a span of one local day, "HH:MM" on a 24-hour clock in the
-// garage's time zone. The end is after the start and may be "24:00".
 // BookingDocumentType is the kind of document a booking converts to, or came
-// from (Release 14.2, FR-BKG-07, FR-BKG-11).
+// from (Release 14.2, FR-BKG-07, FR-BKG-11). In a query string or a JSON body it
+// is written by its full name, for example BOOKING_DOCUMENT_TYPE_QUOTE. A call
+// that needs one refuses UNSPECIFIED with INVALID_ARGUMENT (VALIDATION_ERROR) and
+// changes nothing.
 type BookingDocumentType int32
 
 const (
@@ -271,6 +272,8 @@ func (BookingDocumentType) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_booking_v1_booking_proto_rawDescGZIP(), []int{3}
 }
 
+// TimeRange is a span of one local day, "HH:MM" on a 24-hour clock in the
+// garage's time zone. The end is after the start and may be "24:00".
 type TimeRange struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Start         string                 `protobuf:"bytes,1,opt,name=start,proto3" json:"start,omitempty"`
@@ -3916,6 +3919,8 @@ type ReschedulePublicBookingRequest struct {
 	// The token of the manage link, read from the URL fragment.
 	ManageToken string `protobuf:"bytes,1,opt,name=manage_token,json=manageToken,proto3" json:"manage_token,omitempty"`
 	// A start of the free slot list, within the lead time and the maximum advance.
+	// Moving a booking to the start it already has changes nothing (no event, no
+	// e-mail), so a retried request does no harm.
 	StartsAt      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -15624,7 +15624,7 @@
         "BOOKING_DOCUMENT_TYPE_QUOTE",
         "BOOKING_DOCUMENT_TYPE_REPAIR_ORDER"
       ],
-      "description": "TimeRange is a span of one local day, \"HH:MM\" on a 24-hour clock in the\ngarage's time zone. The end is after the start and may be \"24:00\".\nBookingDocumentType is the kind of document a booking converts to, or came\nfrom (Release 14.2, FR-BKG-07, FR-BKG-11)."
+      "description": "BookingDocumentType is the kind of document a booking converts to, or came\nfrom (Release 14.2, FR-BKG-07, FR-BKG-11). In a query string or a JSON body it\nis written by its full name, for example BOOKING_DOCUMENT_TYPE_QUOTE. A call\nthat needs one refuses UNSPECIFIED with INVALID_ARGUMENT (VALIDATION_ERROR) and\nchanges nothing."
     },
     "v1BookingOwnerPage": {
       "type": "object",
@@ -22559,7 +22559,7 @@
         "startsAt": {
           "type": "string",
           "format": "date-time",
-          "description": "A start of the free slot list, within the lead time and the maximum advance."
+          "description": "A start of the free slot list, within the lead time and the maximum advance.\nMoving a booking to the start it already has changes nothing (no event, no\ne-mail), so a retried request does no harm."
         }
       },
       "required": [
@@ -24366,7 +24366,8 @@
         "end": {
           "type": "string"
         }
-      }
+      },
+      "description": "TimeRange is a span of one local day, \"HH:MM\" on a 24-hour clock in the\ngarage's time zone. The end is after the start and may be \"24:00\"."
     },
     "v1TransactionKind": {
       "type": "string",
