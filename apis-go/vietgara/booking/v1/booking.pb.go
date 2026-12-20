@@ -1467,7 +1467,11 @@ type ListBookingSlotsRequest struct {
 	// Without job_ids, or without bays, every slot is one slot_minutes long and
 	// bays are not checked, so for a garage that has active bays a start of this
 	// list can still be refused when booked (409 BOOKING_SLOT_FULL with
-	// nextFreeStarts): clients should send job_ids.
+	// nextFreeStarts): clients should send job_ids. The jobs are looked up in this
+	// garage: an id that is unknown or belongs to another garage is ignored, and a
+	// malformed id is a 422 (field jobIds). A booking that needs a bay of a type by
+	// its jobs and holds none (made before the garage had the bay) counts against
+	// the bays of that type, not against capacity_per_slot.
 	JobIds        []string `protobuf:"bytes,4,rep,name=job_ids,json=jobIds,proto3" json:"job_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2253,8 +2257,9 @@ type CreateBookingRequest struct {
 	// Allow more bookings than the slot's capacity. It never allows two bookings
 	// on one bay or one technician.
 	Overbook bool `protobuf:"varint,9,opt,name=overbook,proto3" json:"overbook,omitempty"`
-	// Release 14.3: the bay, an active bay of the type the jobs need. Empty
-	// gets the first free bay when the jobs need one (R7).
+	// Release 14.3: the bay, an active bay of the type the jobs need. Absent or
+	// empty gets the first free bay when the jobs need one (R7), and none when they
+	// need none.
 	BayId *string `protobuf:"bytes,10,opt,name=bay_id,json=bayId,proto3,oneof" json:"bay_id,omitempty"`
 	// Release 14.3: an active member of the garage's staff. Empty means none.
 	TechnicianId  *string `protobuf:"bytes,11,opt,name=technician_id,json=technicianId,proto3,oneof" json:"technician_id,omitempty"`
@@ -2375,7 +2380,10 @@ type ConfirmBookingRequest struct {
 	BookingId string                 `protobuf:"bytes,2,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
 	// Release 14.3: set the bay when confirming. Absent keeps the booking's bay;
 	// a bay or technician that is busy over the booking's interval is refused
-	// (409 BOOKING_BAY_CONFLICT, BOOKING_TECHNICIAN_CONFLICT).
+	// (409 BOOKING_BAY_CONFLICT, BOOKING_TECHNICIAN_CONFLICT). Empty clears the bay
+	// of a booking whose jobs need none; for a booking whose jobs need a bay it
+	// means any free bay: the booking's own while that is free, else the first free
+	// bay of the type (409 BOOKING_SLOT_FULL when none is).
 	BayId *string `protobuf:"bytes,3,opt,name=bay_id,json=bayId,proto3,oneof" json:"bay_id,omitempty"`
 	// Release 14.3: set the technician when confirming. Absent keeps it; empty
 	// clears it.
@@ -2614,12 +2622,16 @@ type RescheduleBookingRequest struct {
 	// A start of the slot list.
 	StartsAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	// Allow more bookings than the slot's capacity. It never allows two bookings
-	// on one bay or one technician.
+	// on one bay or one technician: with no free bay of the type the answer stays
+	// 409 BOOKING_SLOT_FULL.
 	Overbook bool `protobuf:"varint,4,opt,name=overbook,proto3" json:"overbook,omitempty"`
 	// Release 14.3: absent keeps the booking's bay if it is free over the new
 	// interval and otherwise takes another free bay of the type; a bay named here
-	// that is busy is refused (409 BOOKING_BAY_CONFLICT). Empty clears the bay
-	// when the jobs need none.
+	// that is busy is refused (409 BOOKING_BAY_CONFLICT). Empty clears the bay of a
+	// booking whose jobs need none; for a booking whose jobs need a bay it means any
+	// free bay: the booking's own while that is free (nothing changes), else the
+	// first free bay of the type (409 BOOKING_SLOT_FULL when none is, overbook
+	// included).
 	BayId *string `protobuf:"bytes,5,opt,name=bay_id,json=bayId,proto3,oneof" json:"bay_id,omitempty"`
 	// Release 14.3: absent keeps the technician, and a technician who is busy
 	// over the new interval is refused (409 BOOKING_TECHNICIAN_CONFLICT): staff
@@ -2713,13 +2725,17 @@ type MoveBookingRequest struct {
 	StartsAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=starts_at,json=startsAt,proto3" json:"starts_at,omitempty"`
 	// Absent keeps the booking's bay if it is free over the new interval and
 	// otherwise takes another free bay of the type; a bay named here that is busy
-	// is refused (409 BOOKING_BAY_CONFLICT).
+	// is refused (409 BOOKING_BAY_CONFLICT). Empty clears the bay of a booking whose
+	// jobs need none; for a booking whose jobs need a bay it means any free bay: the
+	// booking's own while that is free (no bay_changed), else the first free bay of
+	// the type (409 BOOKING_SLOT_FULL when none is, overbook included).
 	BayId *string `protobuf:"bytes,4,opt,name=bay_id,json=bayId,proto3,oneof" json:"bay_id,omitempty"`
 	// Absent keeps the technician, and a technician who is busy over the new
 	// interval is refused (409 BOOKING_TECHNICIAN_CONFLICT). Empty clears it.
 	TechnicianId *string `protobuf:"bytes,5,opt,name=technician_id,json=technicianId,proto3,oneof" json:"technician_id,omitempty"`
-	// Allow more bookings than the capacity of the bay-less slots. Never allows
-	// two bookings on one bay or one technician.
+	// Allow more bookings than the capacity of the bay-less slots. It never allows
+	// two bookings on one bay or one technician: with no free bay of the type
+	// the answer stays 409 BOOKING_SLOT_FULL even when overbook is set.
 	Overbook      bool `protobuf:"varint,6,opt,name=overbook,proto3" json:"overbook,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2996,7 +3012,12 @@ type BookableJob struct {
 	// The labor price in the garage's currency, as a reference ("from X VND,
 	// labor only, parts not included"). Only present while the garage has
 	// switched on show_reference_prices.
-	LaborPrice    *int64 `protobuf:"varint,5,opt,name=labor_price,json=laborPrice,proto3,oneof" json:"labor_price,omitempty"`
+	LaborPrice *int64 `protobuf:"varint,5,opt,name=labor_price,json=laborPrice,proto3,oneof" json:"labor_price,omitempty"`
+	// The bay type the job needs (Release 14.3), BAY_TYPE_UNSPECIFIED when it needs
+	// no bay. Set in the staff list (ListBookableJobs) so that a client without the
+	// catalogue permission can tell what a booking of the job needs; the public
+	// booking page leaves it unspecified.
+	BayType       v1.BayType `protobuf:"varint,6,opt,name=bay_type,json=bayType,proto3,enum=vietgara.common.v1.BayType" json:"bay_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3064,6 +3085,13 @@ func (x *BookableJob) GetLaborPrice() int64 {
 		return *x.LaborPrice
 	}
 	return 0
+}
+
+func (x *BookableJob) GetBayType() v1.BayType {
+	if x != nil {
+		return x.BayType
+	}
+	return v1.BayType(0)
 }
 
 type ListBookableJobsRequest struct {
@@ -3665,7 +3693,9 @@ type ListPublicSlotsRequest struct {
 	// Without job_ids every slot is one slot_minutes long and bays are not
 	// checked, so for a garage that has active bays a listed start can still be
 	// refused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients
-	// should send job_ids.
+	// should send job_ids. The jobs are looked up in this garage: an id that is
+	// unknown or belongs to another garage is ignored, and a malformed id is a 422
+	// (field jobIds).
 	JobIds        []string `protobuf:"bytes,4,rep,name=job_ids,json=jobIds,proto3" json:"job_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4915,14 +4945,15 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\x1bGetBookingByDocumentRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12A\n" +
 	"\x04type\x18\x02 \x01(\x0e2(.vietgara.booking.v1.BookingDocumentTypeB\x03\xe0A\x02R\x04type\x12\x13\n" +
-	"\x02id\x18\x03 \x01(\tB\x03\xe0A\x02R\x02id\"\xae\x01\n" +
+	"\x02id\x18\x03 \x01(\tB\x03\xe0A\x02R\x02id\"\xe6\x01\n" +
 	"\vBookableJob\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1a\n" +
 	"\bcategory\x18\x03 \x01(\tR\bcategory\x12)\n" +
 	"\x10duration_minutes\x18\x04 \x01(\x05R\x0fdurationMinutes\x12$\n" +
 	"\vlabor_price\x18\x05 \x01(\x03H\x00R\n" +
-	"laborPrice\x88\x01\x01B\x0e\n" +
+	"laborPrice\x88\x01\x01\x126\n" +
+	"\bbay_type\x18\x06 \x01(\x0e2\x1b.vietgara.common.v1.BayTypeR\abayTypeB\x0e\n" +
 	"\f_labor_price\";\n" +
 	"\x17ListBookableJobsRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\"P\n" +
@@ -5230,102 +5261,103 @@ var file_vietgara_booking_v1_booking_proto_depIdxs = []int32{
 	67,  // 40: vietgara.booking.v1.MoveBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
 	3,   // 41: vietgara.booking.v1.ConvertBookingRequest.target:type_name -> vietgara.booking.v1.BookingDocumentType
 	3,   // 42: vietgara.booking.v1.GetBookingByDocumentRequest.type:type_name -> vietgara.booking.v1.BookingDocumentType
-	40,  // 43: vietgara.booking.v1.ListBookableJobsResponse.data:type_name -> vietgara.booking.v1.BookableJob
-	43,  // 44: vietgara.booking.v1.BookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
-	47,  // 45: vietgara.booking.v1.PublicBookingPage.garage:type_name -> vietgara.booking.v1.PublicGarage
-	40,  // 46: vietgara.booking.v1.PublicBookingPage.jobs:type_name -> vietgara.booking.v1.BookableJob
-	48,  // 47: vietgara.booking.v1.PublicBookingPage.rules:type_name -> vietgara.booking.v1.PublicBookingRules
-	67,  // 48: vietgara.booking.v1.PublicSlot.starts_at:type_name -> google.protobuf.Timestamp
-	52,  // 49: vietgara.booking.v1.ListPublicSlotsResponse.data:type_name -> vietgara.booking.v1.PublicSlot
-	24,  // 50: vietgara.booking.v1.CreatePublicBookingRequest.contact:type_name -> vietgara.booking.v1.BookingContact
-	67,  // 51: vietgara.booking.v1.CreatePublicBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
-	67,  // 52: vietgara.booking.v1.CreatePublicBookingResponse.hold_expires_at:type_name -> google.protobuf.Timestamp
-	67,  // 53: vietgara.booking.v1.CreatePublicBookingResponse.code_expires_at:type_name -> google.protobuf.Timestamp
-	67,  // 54: vietgara.booking.v1.CreatePublicBookingResponse.resend_available_at:type_name -> google.protobuf.Timestamp
-	67,  // 55: vietgara.booking.v1.ResendBookingCodeResponse.code_expires_at:type_name -> google.protobuf.Timestamp
-	67,  // 56: vietgara.booking.v1.ResendBookingCodeResponse.resend_available_at:type_name -> google.protobuf.Timestamp
-	1,   // 57: vietgara.booking.v1.PublicBooking.status:type_name -> vietgara.booking.v1.BookingStatus
-	67,  // 58: vietgara.booking.v1.PublicBooking.starts_at:type_name -> google.protobuf.Timestamp
-	67,  // 59: vietgara.booking.v1.PublicBooking.ends_at:type_name -> google.protobuf.Timestamp
-	47,  // 60: vietgara.booking.v1.PublicBooking.garage:type_name -> vietgara.booking.v1.PublicGarage
-	59,  // 61: vietgara.booking.v1.PublicBooking.jobs:type_name -> vietgara.booking.v1.PublicBookingJob
-	1,   // 62: vietgara.booking.v1.VerifyPublicBookingResponse.status:type_name -> vietgara.booking.v1.BookingStatus
-	60,  // 63: vietgara.booking.v1.VerifyPublicBookingResponse.booking:type_name -> vietgara.booking.v1.PublicBooking
-	67,  // 64: vietgara.booking.v1.ReschedulePublicBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
-	43,  // 65: vietgara.booking.v1.PublicBookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
-	7,   // 66: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:input_type -> vietgara.booking.v1.GetBookingSettingsRequest
-	8,   // 67: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:input_type -> vietgara.booking.v1.UpdateBookingSettingsRequest
-	10,  // 68: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:input_type -> vietgara.booking.v1.ListBlockedPeriodsRequest
-	12,  // 69: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:input_type -> vietgara.booking.v1.CreateBlockedPeriodRequest
-	13,  // 70: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:input_type -> vietgara.booking.v1.UpdateBlockedPeriodRequest
-	14,  // 71: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:input_type -> vietgara.booking.v1.DeleteBlockedPeriodRequest
-	22,  // 72: vietgara.booking.v1.BookingService.ListBookingSlots:input_type -> vietgara.booking.v1.ListBookingSlotsRequest
-	27,  // 73: vietgara.booking.v1.BookingService.ListBookings:input_type -> vietgara.booking.v1.ListBookingsRequest
-	29,  // 74: vietgara.booking.v1.BookingService.GetBooking:input_type -> vietgara.booking.v1.GetBookingRequest
-	41,  // 75: vietgara.booking.v1.BookingService.ListBookableJobs:input_type -> vietgara.booking.v1.ListBookableJobsRequest
-	30,  // 76: vietgara.booking.v1.BookingService.CreateBooking:input_type -> vietgara.booking.v1.CreateBookingRequest
-	31,  // 77: vietgara.booking.v1.BookingService.ConfirmBooking:input_type -> vietgara.booking.v1.ConfirmBookingRequest
-	32,  // 78: vietgara.booking.v1.BookingService.RejectBooking:input_type -> vietgara.booking.v1.RejectBookingRequest
-	33,  // 79: vietgara.booking.v1.BookingService.MarkBookingArrived:input_type -> vietgara.booking.v1.MarkBookingArrivedRequest
-	34,  // 80: vietgara.booking.v1.BookingService.MarkBookingNoShow:input_type -> vietgara.booking.v1.MarkBookingNoShowRequest
-	35,  // 81: vietgara.booking.v1.BookingService.RescheduleBooking:input_type -> vietgara.booking.v1.RescheduleBookingRequest
-	36,  // 82: vietgara.booking.v1.BookingService.MoveBooking:input_type -> vietgara.booking.v1.MoveBookingRequest
-	37,  // 83: vietgara.booking.v1.BookingService.CancelBooking:input_type -> vietgara.booking.v1.CancelBookingRequest
-	38,  // 84: vietgara.booking.v1.BookingService.ConvertBooking:input_type -> vietgara.booking.v1.ConvertBookingRequest
-	39,  // 85: vietgara.booking.v1.BookingService.GetBookingByDocument:input_type -> vietgara.booking.v1.GetBookingByDocumentRequest
-	17,  // 86: vietgara.booking.v1.BayService.ListBays:input_type -> vietgara.booking.v1.ListBaysRequest
-	19,  // 87: vietgara.booking.v1.BayService.CreateBay:input_type -> vietgara.booking.v1.CreateBayRequest
-	20,  // 88: vietgara.booking.v1.BayService.UpdateBay:input_type -> vietgara.booking.v1.UpdateBayRequest
-	45,  // 89: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:input_type -> vietgara.booking.v1.GetBookingOwnerPageRequest
-	46,  // 90: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:input_type -> vietgara.booking.v1.UpdateBookingOwnerPageRequest
-	50,  // 91: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:input_type -> vietgara.booking.v1.GetPublicBookingPageRequest
-	51,  // 92: vietgara.booking.v1.PublicBookingService.ListPublicSlots:input_type -> vietgara.booking.v1.ListPublicSlotsRequest
-	54,  // 93: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:input_type -> vietgara.booking.v1.CreatePublicBookingRequest
-	56,  // 94: vietgara.booking.v1.PublicBookingService.ResendBookingCode:input_type -> vietgara.booking.v1.ResendBookingCodeRequest
-	58,  // 95: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:input_type -> vietgara.booking.v1.VerifyPublicBookingRequest
-	62,  // 96: vietgara.booking.v1.PublicBookingService.GetPublicBooking:input_type -> vietgara.booking.v1.GetPublicBookingRequest
-	63,  // 97: vietgara.booking.v1.PublicBookingService.ReschedulePublicBooking:input_type -> vietgara.booking.v1.ReschedulePublicBookingRequest
-	64,  // 98: vietgara.booking.v1.PublicBookingService.CancelPublicBooking:input_type -> vietgara.booking.v1.CancelPublicBookingRequest
-	65,  // 99: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:input_type -> vietgara.booking.v1.GetPublicBookingOwnerPageRequest
-	6,   // 100: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
-	6,   // 101: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
-	11,  // 102: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:output_type -> vietgara.booking.v1.ListBlockedPeriodsResponse
-	9,   // 103: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
-	9,   // 104: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
-	15,  // 105: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:output_type -> vietgara.booking.v1.DeleteBlockedPeriodResponse
-	23,  // 106: vietgara.booking.v1.BookingService.ListBookingSlots:output_type -> vietgara.booking.v1.ListBookingSlotsResponse
-	28,  // 107: vietgara.booking.v1.BookingService.ListBookings:output_type -> vietgara.booking.v1.ListBookingsResponse
-	25,  // 108: vietgara.booking.v1.BookingService.GetBooking:output_type -> vietgara.booking.v1.Booking
-	42,  // 109: vietgara.booking.v1.BookingService.ListBookableJobs:output_type -> vietgara.booking.v1.ListBookableJobsResponse
-	25,  // 110: vietgara.booking.v1.BookingService.CreateBooking:output_type -> vietgara.booking.v1.Booking
-	25,  // 111: vietgara.booking.v1.BookingService.ConfirmBooking:output_type -> vietgara.booking.v1.Booking
-	25,  // 112: vietgara.booking.v1.BookingService.RejectBooking:output_type -> vietgara.booking.v1.Booking
-	25,  // 113: vietgara.booking.v1.BookingService.MarkBookingArrived:output_type -> vietgara.booking.v1.Booking
-	25,  // 114: vietgara.booking.v1.BookingService.MarkBookingNoShow:output_type -> vietgara.booking.v1.Booking
-	25,  // 115: vietgara.booking.v1.BookingService.RescheduleBooking:output_type -> vietgara.booking.v1.Booking
-	25,  // 116: vietgara.booking.v1.BookingService.MoveBooking:output_type -> vietgara.booking.v1.Booking
-	25,  // 117: vietgara.booking.v1.BookingService.CancelBooking:output_type -> vietgara.booking.v1.Booking
-	25,  // 118: vietgara.booking.v1.BookingService.ConvertBooking:output_type -> vietgara.booking.v1.Booking
-	25,  // 119: vietgara.booking.v1.BookingService.GetBookingByDocument:output_type -> vietgara.booking.v1.Booking
-	18,  // 120: vietgara.booking.v1.BayService.ListBays:output_type -> vietgara.booking.v1.ListBaysResponse
-	16,  // 121: vietgara.booking.v1.BayService.CreateBay:output_type -> vietgara.booking.v1.Bay
-	16,  // 122: vietgara.booking.v1.BayService.UpdateBay:output_type -> vietgara.booking.v1.Bay
-	44,  // 123: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
-	44,  // 124: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
-	49,  // 125: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:output_type -> vietgara.booking.v1.PublicBookingPage
-	53,  // 126: vietgara.booking.v1.PublicBookingService.ListPublicSlots:output_type -> vietgara.booking.v1.ListPublicSlotsResponse
-	55,  // 127: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:output_type -> vietgara.booking.v1.CreatePublicBookingResponse
-	57,  // 128: vietgara.booking.v1.PublicBookingService.ResendBookingCode:output_type -> vietgara.booking.v1.ResendBookingCodeResponse
-	61,  // 129: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:output_type -> vietgara.booking.v1.VerifyPublicBookingResponse
-	60,  // 130: vietgara.booking.v1.PublicBookingService.GetPublicBooking:output_type -> vietgara.booking.v1.PublicBooking
-	60,  // 131: vietgara.booking.v1.PublicBookingService.ReschedulePublicBooking:output_type -> vietgara.booking.v1.PublicBooking
-	60,  // 132: vietgara.booking.v1.PublicBookingService.CancelPublicBooking:output_type -> vietgara.booking.v1.PublicBooking
-	66,  // 133: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:output_type -> vietgara.booking.v1.PublicBookingOwnerPage
-	100, // [100:134] is the sub-list for method output_type
-	66,  // [66:100] is the sub-list for method input_type
-	66,  // [66:66] is the sub-list for extension type_name
-	66,  // [66:66] is the sub-list for extension extendee
-	0,   // [0:66] is the sub-list for field type_name
+	69,  // 43: vietgara.booking.v1.BookableJob.bay_type:type_name -> vietgara.common.v1.BayType
+	40,  // 44: vietgara.booking.v1.ListBookableJobsResponse.data:type_name -> vietgara.booking.v1.BookableJob
+	43,  // 45: vietgara.booking.v1.BookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
+	47,  // 46: vietgara.booking.v1.PublicBookingPage.garage:type_name -> vietgara.booking.v1.PublicGarage
+	40,  // 47: vietgara.booking.v1.PublicBookingPage.jobs:type_name -> vietgara.booking.v1.BookableJob
+	48,  // 48: vietgara.booking.v1.PublicBookingPage.rules:type_name -> vietgara.booking.v1.PublicBookingRules
+	67,  // 49: vietgara.booking.v1.PublicSlot.starts_at:type_name -> google.protobuf.Timestamp
+	52,  // 50: vietgara.booking.v1.ListPublicSlotsResponse.data:type_name -> vietgara.booking.v1.PublicSlot
+	24,  // 51: vietgara.booking.v1.CreatePublicBookingRequest.contact:type_name -> vietgara.booking.v1.BookingContact
+	67,  // 52: vietgara.booking.v1.CreatePublicBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
+	67,  // 53: vietgara.booking.v1.CreatePublicBookingResponse.hold_expires_at:type_name -> google.protobuf.Timestamp
+	67,  // 54: vietgara.booking.v1.CreatePublicBookingResponse.code_expires_at:type_name -> google.protobuf.Timestamp
+	67,  // 55: vietgara.booking.v1.CreatePublicBookingResponse.resend_available_at:type_name -> google.protobuf.Timestamp
+	67,  // 56: vietgara.booking.v1.ResendBookingCodeResponse.code_expires_at:type_name -> google.protobuf.Timestamp
+	67,  // 57: vietgara.booking.v1.ResendBookingCodeResponse.resend_available_at:type_name -> google.protobuf.Timestamp
+	1,   // 58: vietgara.booking.v1.PublicBooking.status:type_name -> vietgara.booking.v1.BookingStatus
+	67,  // 59: vietgara.booking.v1.PublicBooking.starts_at:type_name -> google.protobuf.Timestamp
+	67,  // 60: vietgara.booking.v1.PublicBooking.ends_at:type_name -> google.protobuf.Timestamp
+	47,  // 61: vietgara.booking.v1.PublicBooking.garage:type_name -> vietgara.booking.v1.PublicGarage
+	59,  // 62: vietgara.booking.v1.PublicBooking.jobs:type_name -> vietgara.booking.v1.PublicBookingJob
+	1,   // 63: vietgara.booking.v1.VerifyPublicBookingResponse.status:type_name -> vietgara.booking.v1.BookingStatus
+	60,  // 64: vietgara.booking.v1.VerifyPublicBookingResponse.booking:type_name -> vietgara.booking.v1.PublicBooking
+	67,  // 65: vietgara.booking.v1.ReschedulePublicBookingRequest.starts_at:type_name -> google.protobuf.Timestamp
+	43,  // 66: vietgara.booking.v1.PublicBookingOwnerPage.garages:type_name -> vietgara.booking.v1.OwnerPageGarage
+	7,   // 67: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:input_type -> vietgara.booking.v1.GetBookingSettingsRequest
+	8,   // 68: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:input_type -> vietgara.booking.v1.UpdateBookingSettingsRequest
+	10,  // 69: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:input_type -> vietgara.booking.v1.ListBlockedPeriodsRequest
+	12,  // 70: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:input_type -> vietgara.booking.v1.CreateBlockedPeriodRequest
+	13,  // 71: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:input_type -> vietgara.booking.v1.UpdateBlockedPeriodRequest
+	14,  // 72: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:input_type -> vietgara.booking.v1.DeleteBlockedPeriodRequest
+	22,  // 73: vietgara.booking.v1.BookingService.ListBookingSlots:input_type -> vietgara.booking.v1.ListBookingSlotsRequest
+	27,  // 74: vietgara.booking.v1.BookingService.ListBookings:input_type -> vietgara.booking.v1.ListBookingsRequest
+	29,  // 75: vietgara.booking.v1.BookingService.GetBooking:input_type -> vietgara.booking.v1.GetBookingRequest
+	41,  // 76: vietgara.booking.v1.BookingService.ListBookableJobs:input_type -> vietgara.booking.v1.ListBookableJobsRequest
+	30,  // 77: vietgara.booking.v1.BookingService.CreateBooking:input_type -> vietgara.booking.v1.CreateBookingRequest
+	31,  // 78: vietgara.booking.v1.BookingService.ConfirmBooking:input_type -> vietgara.booking.v1.ConfirmBookingRequest
+	32,  // 79: vietgara.booking.v1.BookingService.RejectBooking:input_type -> vietgara.booking.v1.RejectBookingRequest
+	33,  // 80: vietgara.booking.v1.BookingService.MarkBookingArrived:input_type -> vietgara.booking.v1.MarkBookingArrivedRequest
+	34,  // 81: vietgara.booking.v1.BookingService.MarkBookingNoShow:input_type -> vietgara.booking.v1.MarkBookingNoShowRequest
+	35,  // 82: vietgara.booking.v1.BookingService.RescheduleBooking:input_type -> vietgara.booking.v1.RescheduleBookingRequest
+	36,  // 83: vietgara.booking.v1.BookingService.MoveBooking:input_type -> vietgara.booking.v1.MoveBookingRequest
+	37,  // 84: vietgara.booking.v1.BookingService.CancelBooking:input_type -> vietgara.booking.v1.CancelBookingRequest
+	38,  // 85: vietgara.booking.v1.BookingService.ConvertBooking:input_type -> vietgara.booking.v1.ConvertBookingRequest
+	39,  // 86: vietgara.booking.v1.BookingService.GetBookingByDocument:input_type -> vietgara.booking.v1.GetBookingByDocumentRequest
+	17,  // 87: vietgara.booking.v1.BayService.ListBays:input_type -> vietgara.booking.v1.ListBaysRequest
+	19,  // 88: vietgara.booking.v1.BayService.CreateBay:input_type -> vietgara.booking.v1.CreateBayRequest
+	20,  // 89: vietgara.booking.v1.BayService.UpdateBay:input_type -> vietgara.booking.v1.UpdateBayRequest
+	45,  // 90: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:input_type -> vietgara.booking.v1.GetBookingOwnerPageRequest
+	46,  // 91: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:input_type -> vietgara.booking.v1.UpdateBookingOwnerPageRequest
+	50,  // 92: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:input_type -> vietgara.booking.v1.GetPublicBookingPageRequest
+	51,  // 93: vietgara.booking.v1.PublicBookingService.ListPublicSlots:input_type -> vietgara.booking.v1.ListPublicSlotsRequest
+	54,  // 94: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:input_type -> vietgara.booking.v1.CreatePublicBookingRequest
+	56,  // 95: vietgara.booking.v1.PublicBookingService.ResendBookingCode:input_type -> vietgara.booking.v1.ResendBookingCodeRequest
+	58,  // 96: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:input_type -> vietgara.booking.v1.VerifyPublicBookingRequest
+	62,  // 97: vietgara.booking.v1.PublicBookingService.GetPublicBooking:input_type -> vietgara.booking.v1.GetPublicBookingRequest
+	63,  // 98: vietgara.booking.v1.PublicBookingService.ReschedulePublicBooking:input_type -> vietgara.booking.v1.ReschedulePublicBookingRequest
+	64,  // 99: vietgara.booking.v1.PublicBookingService.CancelPublicBooking:input_type -> vietgara.booking.v1.CancelPublicBookingRequest
+	65,  // 100: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:input_type -> vietgara.booking.v1.GetPublicBookingOwnerPageRequest
+	6,   // 101: vietgara.booking.v1.BookingSettingsService.GetBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
+	6,   // 102: vietgara.booking.v1.BookingSettingsService.UpdateBookingSettings:output_type -> vietgara.booking.v1.BookingSettings
+	11,  // 103: vietgara.booking.v1.BookingSettingsService.ListBlockedPeriods:output_type -> vietgara.booking.v1.ListBlockedPeriodsResponse
+	9,   // 104: vietgara.booking.v1.BookingSettingsService.CreateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
+	9,   // 105: vietgara.booking.v1.BookingSettingsService.UpdateBlockedPeriod:output_type -> vietgara.booking.v1.BlockedPeriod
+	15,  // 106: vietgara.booking.v1.BookingSettingsService.DeleteBlockedPeriod:output_type -> vietgara.booking.v1.DeleteBlockedPeriodResponse
+	23,  // 107: vietgara.booking.v1.BookingService.ListBookingSlots:output_type -> vietgara.booking.v1.ListBookingSlotsResponse
+	28,  // 108: vietgara.booking.v1.BookingService.ListBookings:output_type -> vietgara.booking.v1.ListBookingsResponse
+	25,  // 109: vietgara.booking.v1.BookingService.GetBooking:output_type -> vietgara.booking.v1.Booking
+	42,  // 110: vietgara.booking.v1.BookingService.ListBookableJobs:output_type -> vietgara.booking.v1.ListBookableJobsResponse
+	25,  // 111: vietgara.booking.v1.BookingService.CreateBooking:output_type -> vietgara.booking.v1.Booking
+	25,  // 112: vietgara.booking.v1.BookingService.ConfirmBooking:output_type -> vietgara.booking.v1.Booking
+	25,  // 113: vietgara.booking.v1.BookingService.RejectBooking:output_type -> vietgara.booking.v1.Booking
+	25,  // 114: vietgara.booking.v1.BookingService.MarkBookingArrived:output_type -> vietgara.booking.v1.Booking
+	25,  // 115: vietgara.booking.v1.BookingService.MarkBookingNoShow:output_type -> vietgara.booking.v1.Booking
+	25,  // 116: vietgara.booking.v1.BookingService.RescheduleBooking:output_type -> vietgara.booking.v1.Booking
+	25,  // 117: vietgara.booking.v1.BookingService.MoveBooking:output_type -> vietgara.booking.v1.Booking
+	25,  // 118: vietgara.booking.v1.BookingService.CancelBooking:output_type -> vietgara.booking.v1.Booking
+	25,  // 119: vietgara.booking.v1.BookingService.ConvertBooking:output_type -> vietgara.booking.v1.Booking
+	25,  // 120: vietgara.booking.v1.BookingService.GetBookingByDocument:output_type -> vietgara.booking.v1.Booking
+	18,  // 121: vietgara.booking.v1.BayService.ListBays:output_type -> vietgara.booking.v1.ListBaysResponse
+	16,  // 122: vietgara.booking.v1.BayService.CreateBay:output_type -> vietgara.booking.v1.Bay
+	16,  // 123: vietgara.booking.v1.BayService.UpdateBay:output_type -> vietgara.booking.v1.Bay
+	44,  // 124: vietgara.booking.v1.BookingOwnerService.GetBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
+	44,  // 125: vietgara.booking.v1.BookingOwnerService.UpdateBookingOwnerPage:output_type -> vietgara.booking.v1.BookingOwnerPage
+	49,  // 126: vietgara.booking.v1.PublicBookingService.GetPublicBookingPage:output_type -> vietgara.booking.v1.PublicBookingPage
+	53,  // 127: vietgara.booking.v1.PublicBookingService.ListPublicSlots:output_type -> vietgara.booking.v1.ListPublicSlotsResponse
+	55,  // 128: vietgara.booking.v1.PublicBookingService.CreatePublicBooking:output_type -> vietgara.booking.v1.CreatePublicBookingResponse
+	57,  // 129: vietgara.booking.v1.PublicBookingService.ResendBookingCode:output_type -> vietgara.booking.v1.ResendBookingCodeResponse
+	61,  // 130: vietgara.booking.v1.PublicBookingService.VerifyPublicBooking:output_type -> vietgara.booking.v1.VerifyPublicBookingResponse
+	60,  // 131: vietgara.booking.v1.PublicBookingService.GetPublicBooking:output_type -> vietgara.booking.v1.PublicBooking
+	60,  // 132: vietgara.booking.v1.PublicBookingService.ReschedulePublicBooking:output_type -> vietgara.booking.v1.PublicBooking
+	60,  // 133: vietgara.booking.v1.PublicBookingService.CancelPublicBooking:output_type -> vietgara.booking.v1.PublicBooking
+	66,  // 134: vietgara.booking.v1.PublicBookingService.GetPublicBookingOwnerPage:output_type -> vietgara.booking.v1.PublicBookingOwnerPage
+	101, // [101:135] is the sub-list for method output_type
+	67,  // [67:101] is the sub-list for method input_type
+	67,  // [67:67] is the sub-list for extension type_name
+	67,  // [67:67] is the sub-list for extension extendee
+	0,   // [0:67] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_booking_v1_booking_proto_init() }
