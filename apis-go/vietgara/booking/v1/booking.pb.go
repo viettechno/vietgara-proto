@@ -1308,10 +1308,13 @@ type UpdateBayRequest struct {
 	GarageId string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
 	BayId    string                 `protobuf:"bytes,2,opt,name=bay_id,json=bayId,proto3" json:"bay_id,omitempty"`
 	Bay      *Bay                   `protobuf:"bytes,3,opt,name=bay,proto3" json:"bay,omitempty"`
-	// The fields to change: name, type, is_active, sort_order. Without a mask
-	// name, type and sort_order are updated and is_active is not, so an update
-	// never deactivates a bay by leaving it out. Changing type is refused
-	// (409 BAY_IN_USE) while the bay has future bookings.
+	// The fields to change: name, type, is_active, sort_order. Over REST the
+	// gateway fills it from the keys of the JSON body when it is omitted (as in
+	// UpdateJobRequest), so a PATCH changes the fields it names, is_active
+	// included. Over gRPC a missing mask means name, type and sort_order, and
+	// is_active is not changed, so an update never deactivates a bay by leaving it
+	// out. Changing type is refused (409 BAY_IN_USE) while the bay has future
+	// bookings.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,4,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1471,10 +1474,18 @@ type ListBookingSlotsRequest struct {
 	// garage: an id that is unknown or belongs to another garage is ignored, and a
 	// malformed id is a 422 (field jobIds). A booking that needs a bay of a type by
 	// its jobs and holds none (made before the garage had the bay) counts against
-	// the bays of that type, not against capacity_per_slot.
-	JobIds        []string `protobuf:"bytes,4,rep,name=job_ids,json=jobIds,proto3" json:"job_ids,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// the bays of that type, not against capacity_per_slot. At most 10 ids (a
+	// booking has 1 to 10 jobs): more is a 422 VALIDATION_ERROR (field jobIds).
+	JobIds []string `protobuf:"bytes,4,rep,name=job_ids,json=jobIds,proto3" json:"job_ids,omitempty"`
+	// Release 14.3: a booking to leave out of the count, the one being moved or
+	// rescheduled, so that the list does not see it in the way of its own new start
+	// (a booking of 09:00-11:00 on the only lift can move to 10:00). Its bay and
+	// technician are free in the list; an unknown id is ignored and a malformed id
+	// is a 422 (field excludeBookingId). Reschedule and move check the same way
+	// whether or not the list was asked so.
+	ExcludeBookingId string `protobuf:"bytes,5,opt,name=exclude_booking_id,json=excludeBookingId,proto3" json:"exclude_booking_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListBookingSlotsRequest) Reset() {
@@ -1533,6 +1544,13 @@ func (x *ListBookingSlotsRequest) GetJobIds() []string {
 		return x.JobIds
 	}
 	return nil
+}
+
+func (x *ListBookingSlotsRequest) GetExcludeBookingId() string {
+	if x != nil {
+		return x.ExcludeBookingId
+	}
+	return ""
 }
 
 type ListBookingSlotsResponse struct {
@@ -3695,7 +3713,12 @@ type ListPublicSlotsRequest struct {
 	// refused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients
 	// should send job_ids. The jobs are looked up in this garage: an id that is
 	// unknown or belongs to another garage is ignored, and a malformed id is a 422
-	// (field jobIds).
+	// (field jobIds). At most 10 ids (a booking has 1 to 10 jobs): more is a 422
+	// VALIDATION_ERROR (field jobIds). The list counts the customer's own booking
+	// (the manage token never goes in a URL, so the list cannot leave it out): a
+	// customer who moves a booking may not see the starts that overlap the current
+	// one on the same bay. ReschedulePublicBooking checks the new start with the
+	// booking itself left out, so a start that is free then is accepted.
 	JobIds        []string `protobuf:"bytes,4,rep,name=job_ids,json=jobIds,proto3" json:"job_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4803,12 +4826,13 @@ const file_vietgara_booking_v1_booking_proto_rawDesc = "" +
 	"\tstarts_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\bstartsAt\x128\n" +
 	"\aends_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\x06endsAt\x12\x1f\n" +
 	"\bcapacity\x18\x03 \x01(\x05B\x03\xe0A\x03R\bcapacity\x12\x19\n" +
-	"\x05taken\x18\x04 \x01(\x05B\x03\xe0A\x03R\x05taken\"\x82\x01\n" +
+	"\x05taken\x18\x04 \x01(\x05B\x03\xe0A\x03R\x05taken\"\xb0\x01\n" +
 	"\x17ListBookingSlotsRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12\x17\n" +
 	"\x04from\x18\x02 \x01(\tB\x03\xe0A\x02R\x04from\x12\x13\n" +
 	"\x02to\x18\x03 \x01(\tB\x03\xe0A\x02R\x02to\x12\x17\n" +
-	"\ajob_ids\x18\x04 \x03(\tR\x06jobIds\"l\n" +
+	"\ajob_ids\x18\x04 \x03(\tR\x06jobIds\x12,\n" +
+	"\x12exclude_booking_id\x18\x05 \x01(\tR\x10excludeBookingId\"l\n" +
 	"\x18ListBookingSlotsResponse\x124\n" +
 	"\x04data\x18\x01 \x03(\v2 .vietgara.booking.v1.BookingSlotR\x04data\x12\x1a\n" +
 	"\btimezone\x18\x02 \x01(\tR\btimezone\"P\n" +

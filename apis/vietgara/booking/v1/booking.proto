@@ -217,10 +217,13 @@ message UpdateBayRequest {
   string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
   string bay_id = 2 [(google.api.field_behavior) = REQUIRED];
   Bay bay = 3 [(google.api.field_behavior) = REQUIRED];
-  // The fields to change: name, type, is_active, sort_order. Without a mask
-  // name, type and sort_order are updated and is_active is not, so an update
-  // never deactivates a bay by leaving it out. Changing type is refused
-  // (409 BAY_IN_USE) while the bay has future bookings.
+  // The fields to change: name, type, is_active, sort_order. Over REST the
+  // gateway fills it from the keys of the JSON body when it is omitted (as in
+  // UpdateJobRequest), so a PATCH changes the fields it names, is_active
+  // included. Over gRPC a missing mask means name, type and sort_order, and
+  // is_active is not changed, so an update never deactivates a bay by leaving it
+  // out. Changing type is refused (409 BAY_IN_USE) while the bay has future
+  // bookings.
   google.protobuf.FieldMask update_mask = 4;
 }
 
@@ -258,8 +261,16 @@ message ListBookingSlotsRequest {
   // garage: an id that is unknown or belongs to another garage is ignored, and a
   // malformed id is a 422 (field jobIds). A booking that needs a bay of a type by
   // its jobs and holds none (made before the garage had the bay) counts against
-  // the bays of that type, not against capacity_per_slot.
+  // the bays of that type, not against capacity_per_slot. At most 10 ids (a
+  // booking has 1 to 10 jobs): more is a 422 VALIDATION_ERROR (field jobIds).
   repeated string job_ids = 4;
+  // Release 14.3: a booking to leave out of the count, the one being moved or
+  // rescheduled, so that the list does not see it in the way of its own new start
+  // (a booking of 09:00-11:00 on the only lift can move to 10:00). Its bay and
+  // technician are free in the list; an unknown id is ignored and a malformed id
+  // is a 422 (field excludeBookingId). Reschedule and move check the same way
+  // whether or not the list was asked so.
+  string exclude_booking_id = 5;
 }
 
 message ListBookingSlotsResponse {
@@ -864,7 +875,12 @@ message ListPublicSlotsRequest {
   // refused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients
   // should send job_ids. The jobs are looked up in this garage: an id that is
   // unknown or belongs to another garage is ignored, and a malformed id is a 422
-  // (field jobIds).
+  // (field jobIds). At most 10 ids (a booking has 1 to 10 jobs): more is a 422
+  // VALIDATION_ERROR (field jobIds). The list counts the customer's own booking
+  // (the manage token never goes in a URL, so the list cannot leave it out): a
+  // customer who moves a booking may not see the starts that overlap the current
+  // one on the same bay. ReschedulePublicBooking checks the new start with the
+  // booking itself left out, so a start that is free then is accepted.
   repeated string job_ids = 4;
 }
 

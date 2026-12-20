@@ -2590,7 +2590,7 @@
           },
           {
             "name": "jobIds",
-            "description": "Release 14.3: the jobs the booking is for. While the garage has an active\nbay, a slot's length is the jobs' duration and a start is offered only when\nthe whole interval fits and a bay of the needed type is free (LLD 12.11).\nA booking holds one bay: of the first job, in this order, whose bay type has\nan active bay in the garage; the other types are not checked (D58). A job\nwhose bay type has no active bay in the garage needs no bay and counts\nagainst capacity_per_slot, but keeps its duration.\nWithout job_ids, or without bays, every slot is one slot_minutes long and\nbays are not checked, so for a garage that has active bays a start of this\nlist can still be refused when booked (409 BOOKING_SLOT_FULL with\nnextFreeStarts): clients should send job_ids. The jobs are looked up in this\ngarage: an id that is unknown or belongs to another garage is ignored, and a\nmalformed id is a 422 (field jobIds). A booking that needs a bay of a type by\nits jobs and holds none (made before the garage had the bay) counts against\nthe bays of that type, not against capacity_per_slot.",
+            "description": "Release 14.3: the jobs the booking is for. While the garage has an active\nbay, a slot's length is the jobs' duration and a start is offered only when\nthe whole interval fits and a bay of the needed type is free (LLD 12.11).\nA booking holds one bay: of the first job, in this order, whose bay type has\nan active bay in the garage; the other types are not checked (D58). A job\nwhose bay type has no active bay in the garage needs no bay and counts\nagainst capacity_per_slot, but keeps its duration.\nWithout job_ids, or without bays, every slot is one slot_minutes long and\nbays are not checked, so for a garage that has active bays a start of this\nlist can still be refused when booked (409 BOOKING_SLOT_FULL with\nnextFreeStarts): clients should send job_ids. The jobs are looked up in this\ngarage: an id that is unknown or belongs to another garage is ignored, and a\nmalformed id is a 422 (field jobIds). A booking that needs a bay of a type by\nits jobs and holds none (made before the garage had the bay) counts against\nthe bays of that type, not against capacity_per_slot. At most 10 ids (a\nbooking has 1 to 10 jobs): more is a 422 VALIDATION_ERROR (field jobIds).",
             "in": "query",
             "required": false,
             "type": "array",
@@ -2598,6 +2598,13 @@
               "type": "string"
             },
             "collectionFormat": "multi"
+          },
+          {
+            "name": "excludeBookingId",
+            "description": "Release 14.3: a booking to leave out of the count, the one being moved or\nrescheduled, so that the list does not see it in the way of its own new start\n(a booking of 09:00-11:00 on the only lift can move to 10:00). Its bay and\ntechnician are free in the list; an unknown id is ignored and a malformed id\nis a 422 (field excludeBookingId). Reschedule and move check the same way\nwhether or not the list was asked so.",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -13786,7 +13793,7 @@
           },
           {
             "name": "jobIds",
-            "description": "Release 14.3: the jobs the customer chose. While the garage has an active\nbay, only the starts where the whole duration of these jobs fits and a bay\nof the needed type is free are listed. A customer moving a booking sends its\nown jobs. A booking holds one bay: of the first job, in this order, whose\nbay type has an active bay in the garage; the other types are not checked\n(D58). A job whose bay type has no active bay needs no bay and counts\nagainst capacity_per_slot, but keeps its duration. Technicians are ignored.\nWithout job_ids every slot is one slot_minutes long and bays are not\nchecked, so for a garage that has active bays a listed start can still be\nrefused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients\nshould send job_ids. The jobs are looked up in this garage: an id that is\nunknown or belongs to another garage is ignored, and a malformed id is a 422\n(field jobIds).",
+            "description": "Release 14.3: the jobs the customer chose. While the garage has an active\nbay, only the starts where the whole duration of these jobs fits and a bay\nof the needed type is free are listed. A customer moving a booking sends its\nown jobs. A booking holds one bay: of the first job, in this order, whose\nbay type has an active bay in the garage; the other types are not checked\n(D58). A job whose bay type has no active bay needs no bay and counts\nagainst capacity_per_slot, but keeps its duration. Technicians are ignored.\nWithout job_ids every slot is one slot_minutes long and bays are not\nchecked, so for a garage that has active bays a listed start can still be\nrefused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients\nshould send job_ids. The jobs are looked up in this garage: an id that is\nunknown or belongs to another garage is ignored, and a malformed id is a 422\n(field jobIds). At most 10 ids (a booking has 1 to 10 jobs): more is a 422\nVALIDATION_ERROR (field jobIds). The list counts the customer's own booking\n(the manage token never goes in a URL, so the list cannot leave it out): a\ncustomer who moves a booking may not see the starts that overlap the current\none on the same bay. ReschedulePublicBooking checks the new start with the\nbooking itself left out, so a start that is free then is accepted.",
             "in": "query",
             "required": false,
             "type": "array",
