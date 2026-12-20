@@ -217,7 +217,9 @@ message UpdateBayRequest {
   string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
   string bay_id = 2 [(google.api.field_behavior) = REQUIRED];
   Bay bay = 3 [(google.api.field_behavior) = REQUIRED];
-  // Filled from the JSON body keys when omitted. Changing type is refused
+  // The fields to change: name, type, is_active, sort_order. Without a mask
+  // name, type and sort_order are updated and is_active is not, so an update
+  // never deactivates a bay by leaving it out. Changing type is refused
   // (409 BAY_IN_USE) while the bay has future bookings.
   google.protobuf.FieldMask update_mask = 4;
 }
@@ -648,7 +650,10 @@ service BookingService {
   // 409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the
   // technician is busy over the new interval (details: field conflictBookingId,
   // issue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less
-  // capacity, 422 VALIDATION_ERROR on startsAt outside the working hours.
+  // capacity, 409 BOOKING_SLOT_FULL (details: field nextFreeStarts) when no bay
+  // of the needed type is free and none was named, 422 VALIDATION_ERROR on
+  // bayId (not an active bay of the type the jobs need) or technicianId (not
+  // an active member of the garage's staff).
   rpc MoveBooking(MoveBookingRequest) returns (Booking) {
     option (google.api.http) = {
       patch: "/api/v1/garages/{garage_id}/bookings/{booking_id}:move"
@@ -698,8 +703,8 @@ service BayService {
     option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bays"};
   }
 
-  // A new bay is active. 409 ALREADY_EXISTS (field name, issue taken) when
-  // another bay of the garage has the name.
+  // A new bay is active; type is required. 409 ALREADY_EXISTS (field bay.name,
+  // issue taken) when another bay of the garage has the name.
   rpc CreateBay(CreateBayRequest) returns (Bay) {
     option (google.api.http) = {
       post: "/api/v1/garages/{garage_id}/bays"
@@ -710,8 +715,8 @@ service BayService {
   // Changes the name, type, sort order or whether the bay is active (an update
   // names the fields it changes). Deactivating a bay, or changing its type,
   // while it has future bookings is refused with 409 BAY_IN_USE, whose details
-  // list up to 20 of them (field bookingIds[n], issue the booking id): staff
-  // move them first.
+  // list up to 20 of them (one detail each: field bookingIds, issue the booking
+  // id): staff move them first.
   rpc UpdateBay(UpdateBayRequest) returns (Bay) {
     option (google.api.http) = {
       patch: "/api/v1/garages/{garage_id}/bays/{bay_id}"

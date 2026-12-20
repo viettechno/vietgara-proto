@@ -1308,7 +1308,9 @@ type UpdateBayRequest struct {
 	GarageId string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
 	BayId    string                 `protobuf:"bytes,2,opt,name=bay_id,json=bayId,proto3" json:"bay_id,omitempty"`
 	Bay      *Bay                   `protobuf:"bytes,3,opt,name=bay,proto3" json:"bay,omitempty"`
-	// Filled from the JSON body keys when omitted. Changing type is refused
+	// The fields to change: name, type, is_active, sort_order. Without a mask
+	// name, type and sort_order are updated and is_active is not, so an update
+	// never deactivates a bay by leaving it out. Changing type is refused
 	// (409 BAY_IN_USE) while the bay has future bookings.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,4,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields

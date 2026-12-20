@@ -396,7 +396,10 @@ type BookingServiceClient interface {
 	// 409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the
 	// technician is busy over the new interval (details: field conflictBookingId,
 	// issue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less
-	// capacity, 422 VALIDATION_ERROR on startsAt outside the working hours.
+	// capacity, 409 BOOKING_SLOT_FULL (details: field nextFreeStarts) when no bay
+	// of the needed type is free and none was named, 422 VALIDATION_ERROR on
+	// bayId (not an active bay of the type the jobs need) or technicianId (not
+	// an active member of the garage's staff).
 	MoveBooking(ctx context.Context, in *MoveBookingRequest, opts ...grpc.CallOption) (*Booking, error)
 	// Cancels a requested or confirmed booking.
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*Booking, error)
@@ -612,7 +615,10 @@ type BookingServiceServer interface {
 	// 409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the
 	// technician is busy over the new interval (details: field conflictBookingId,
 	// issue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less
-	// capacity, 422 VALIDATION_ERROR on startsAt outside the working hours.
+	// capacity, 409 BOOKING_SLOT_FULL (details: field nextFreeStarts) when no bay
+	// of the needed type is free and none was named, 422 VALIDATION_ERROR on
+	// bayId (not an active bay of the type the jobs need) or technicianId (not
+	// an active member of the garage's staff).
 	MoveBooking(context.Context, *MoveBookingRequest) (*Booking, error)
 	// Cancels a requested or confirmed booking.
 	CancelBooking(context.Context, *CancelBookingRequest) (*Booking, error)
@@ -1040,14 +1046,14 @@ const (
 // needs booking.read; creating and editing need garage.write.
 type BayServiceClient interface {
 	ListBays(ctx context.Context, in *ListBaysRequest, opts ...grpc.CallOption) (*ListBaysResponse, error)
-	// A new bay is active. 409 ALREADY_EXISTS (field name, issue taken) when
-	// another bay of the garage has the name.
+	// A new bay is active; type is required. 409 ALREADY_EXISTS (field bay.name,
+	// issue taken) when another bay of the garage has the name.
 	CreateBay(ctx context.Context, in *CreateBayRequest, opts ...grpc.CallOption) (*Bay, error)
 	// Changes the name, type, sort order or whether the bay is active (an update
 	// names the fields it changes). Deactivating a bay, or changing its type,
 	// while it has future bookings is refused with 409 BAY_IN_USE, whose details
-	// list up to 20 of them (field bookingIds[n], issue the booking id): staff
-	// move them first.
+	// list up to 20 of them (one detail each: field bookingIds, issue the booking
+	// id): staff move them first.
 	UpdateBay(ctx context.Context, in *UpdateBayRequest, opts ...grpc.CallOption) (*Bay, error)
 }
 
@@ -1098,14 +1104,14 @@ func (c *bayServiceClient) UpdateBay(ctx context.Context, in *UpdateBayRequest, 
 // needs booking.read; creating and editing need garage.write.
 type BayServiceServer interface {
 	ListBays(context.Context, *ListBaysRequest) (*ListBaysResponse, error)
-	// A new bay is active. 409 ALREADY_EXISTS (field name, issue taken) when
-	// another bay of the garage has the name.
+	// A new bay is active; type is required. 409 ALREADY_EXISTS (field bay.name,
+	// issue taken) when another bay of the garage has the name.
 	CreateBay(context.Context, *CreateBayRequest) (*Bay, error)
 	// Changes the name, type, sort order or whether the bay is active (an update
 	// names the fields it changes). Deactivating a bay, or changing its type,
 	// while it has future bookings is refused with 409 BAY_IN_USE, whose details
-	// list up to 20 of them (field bookingIds[n], issue the booking id): staff
-	// move them first.
+	// list up to 20 of them (one detail each: field bookingIds, issue the booking
+	// id): staff move them first.
 	UpdateBay(context.Context, *UpdateBayRequest) (*Bay, error)
 	mustEmbedUnimplementedBayServiceServer()
 }

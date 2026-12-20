@@ -2216,7 +2216,7 @@
         ]
       },
       "post": {
-        "summary": "A new bay is active. 409 ALREADY_EXISTS (field name, issue taken) when\nanother bay of the garage has the name.",
+        "summary": "A new bay is active; type is required. 409 ALREADY_EXISTS (field bay.name,\nissue taken) when another bay of the garage has the name.",
         "operationId": "BayService_CreateBay",
         "responses": {
           "200": {
@@ -2255,7 +2255,7 @@
     },
     "/api/v1/garages/{garageId}/bays/{bayId}": {
       "patch": {
-        "summary": "Changes the name, type, sort order or whether the bay is active (an update\nnames the fields it changes). Deactivating a bay, or changing its type,\nwhile it has future bookings is refused with 409 BAY_IN_USE, whose details\nlist up to 20 of them (field bookingIds[n], issue the booking id): staff\nmove them first.",
+        "summary": "Changes the name, type, sort order or whether the bay is active (an update\nnames the fields it changes). Deactivating a bay, or changing its type,\nwhile it has future bookings is refused with 409 BAY_IN_USE, whose details\nlist up to 20 of them (one detail each: field bookingIds, issue the booking\nid): staff move them first.",
         "operationId": "BayService_UpdateBay",
         "responses": {
           "200": {
@@ -2967,7 +2967,7 @@
     },
     "/api/v1/garages/{garageId}/bookings/{bookingId}:move": {
       "patch": {
-        "summary": "Release 14.3 (LLD 12.11): the grid's move. Like a reschedule, with the bay\nand the technician in the same call; it needs booking.write and no\nIdempotency-Key, being idempotent by content: repeating it changes nothing.\n409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the\ntechnician is busy over the new interval (details: field conflictBookingId,\nissue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less\ncapacity, 422 VALIDATION_ERROR on startsAt outside the working hours.",
+        "summary": "Release 14.3 (LLD 12.11): the grid's move. Like a reschedule, with the bay\nand the technician in the same call; it needs booking.write and no\nIdempotency-Key, being idempotent by content: repeating it changes nothing.\n409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the\ntechnician is busy over the new interval (details: field conflictBookingId,\nissue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less\ncapacity, 409 BOOKING_SLOT_FULL (details: field nextFreeStarts) when no bay\nof the needed type is free and none was named, 422 VALIDATION_ERROR on\nbayId (not an active bay of the type the jobs need) or technicianId (not\nan active member of the garage's staff).",
         "operationId": "BookingService_MoveBooking",
         "responses": {
           "200": {
