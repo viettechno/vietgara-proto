@@ -344,6 +344,7 @@ const (
 	BookingService_MarkBookingArrived_FullMethodName   = "/vietgara.booking.v1.BookingService/MarkBookingArrived"
 	BookingService_MarkBookingNoShow_FullMethodName    = "/vietgara.booking.v1.BookingService/MarkBookingNoShow"
 	BookingService_RescheduleBooking_FullMethodName    = "/vietgara.booking.v1.BookingService/RescheduleBooking"
+	BookingService_MoveBooking_FullMethodName          = "/vietgara.booking.v1.BookingService/MoveBooking"
 	BookingService_CancelBooking_FullMethodName        = "/vietgara.booking.v1.BookingService/CancelBooking"
 	BookingService_ConvertBooking_FullMethodName       = "/vietgara.booking.v1.BookingService/ConvertBooking"
 	BookingService_GetBookingByDocument_FullMethodName = "/vietgara.booking.v1.BookingService/GetBookingByDocument"
@@ -373,8 +374,11 @@ type BookingServiceClient interface {
 	// A manual booking, which starts confirmed. The capacity is checked under a
 	// lock of the garage and the local day, so two requests cannot take the
 	// last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
-	// details list the next free starts, unless overbook is set. Needs an
-	// Idempotency-Key header.
+	// details list the next free starts, unless overbook is set (which never
+	// allows a bay or a technician to be held twice). A booking holds one bay: of
+	// the first job, in job_ids order, whose bay type has an active bay in the
+	// garage; the other types are not checked (D58). Needs an Idempotency-Key
+	// header.
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*Booking, error)
 	// requested to confirmed. A booking whose customer is deactivated is refused
 	// (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
@@ -386,8 +390,20 @@ type BookingServiceClient interface {
 	// confirmed to no_show, only once the booking's start has passed.
 	MarkBookingNoShow(ctx context.Context, in *MarkBookingNoShowRequest, opts ...grpc.CallOption) (*Booking, error)
 	// Moves a requested or confirmed booking to another slot; its status is
-	// kept. The capacity is checked as for a new booking.
+	// kept. The capacity is checked as for a new booking, and from Release 14.3
+	// the bay and the technician as well (see MoveBookingRequest).
 	RescheduleBooking(ctx context.Context, in *RescheduleBookingRequest, opts ...grpc.CallOption) (*Booking, error)
+	// Release 14.3 (LLD 12.11): the grid's move. Like a reschedule, with the bay
+	// and the technician in the same call; it needs booking.write and no
+	// Idempotency-Key, being idempotent by content: repeating it changes nothing.
+	// 409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the
+	// technician is busy over the new interval (details: field conflictBookingId,
+	// issue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less
+	// capacity, 409 BOOKING_SLOT_FULL (details: field nextFreeStarts) when no bay
+	// of the needed type is free and none was named, 422 VALIDATION_ERROR on
+	// bayId (not an active bay of the type the jobs need) or technicianId (not
+	// an active member of the garage's staff).
+	MoveBooking(ctx context.Context, in *MoveBookingRequest, opts ...grpc.CallOption) (*Booking, error)
 	// Cancels a requested or confirmed booking.
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*Booking, error)
 	// Release 14.2 (FR-BKG-07, D8): turns a confirmed (which also sets arrived_at)
@@ -516,6 +532,16 @@ func (c *bookingServiceClient) RescheduleBooking(ctx context.Context, in *Resche
 	return out, nil
 }
 
+func (c *bookingServiceClient) MoveBooking(ctx context.Context, in *MoveBookingRequest, opts ...grpc.CallOption) (*Booking, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Booking)
+	err := c.cc.Invoke(ctx, BookingService_MoveBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *bookingServiceClient) CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*Booking, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Booking)
@@ -570,8 +596,11 @@ type BookingServiceServer interface {
 	// A manual booking, which starts confirmed. The capacity is checked under a
 	// lock of the garage and the local day, so two requests cannot take the
 	// last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
-	// details list the next free starts, unless overbook is set. Needs an
-	// Idempotency-Key header.
+	// details list the next free starts, unless overbook is set (which never
+	// allows a bay or a technician to be held twice). A booking holds one bay: of
+	// the first job, in job_ids order, whose bay type has an active bay in the
+	// garage; the other types are not checked (D58). Needs an Idempotency-Key
+	// header.
 	CreateBooking(context.Context, *CreateBookingRequest) (*Booking, error)
 	// requested to confirmed. A booking whose customer is deactivated is refused
 	// (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
@@ -583,8 +612,20 @@ type BookingServiceServer interface {
 	// confirmed to no_show, only once the booking's start has passed.
 	MarkBookingNoShow(context.Context, *MarkBookingNoShowRequest) (*Booking, error)
 	// Moves a requested or confirmed booking to another slot; its status is
-	// kept. The capacity is checked as for a new booking.
+	// kept. The capacity is checked as for a new booking, and from Release 14.3
+	// the bay and the technician as well (see MoveBookingRequest).
 	RescheduleBooking(context.Context, *RescheduleBookingRequest) (*Booking, error)
+	// Release 14.3 (LLD 12.11): the grid's move. Like a reschedule, with the bay
+	// and the technician in the same call; it needs booking.write and no
+	// Idempotency-Key, being idempotent by content: repeating it changes nothing.
+	// 409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the
+	// technician is busy over the new interval (details: field conflictBookingId,
+	// issue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less
+	// capacity, 409 BOOKING_SLOT_FULL (details: field nextFreeStarts) when no bay
+	// of the needed type is free and none was named, 422 VALIDATION_ERROR on
+	// bayId (not an active bay of the type the jobs need) or technicianId (not
+	// an active member of the garage's staff).
+	MoveBooking(context.Context, *MoveBookingRequest) (*Booking, error)
 	// Cancels a requested or confirmed booking.
 	CancelBooking(context.Context, *CancelBookingRequest) (*Booking, error)
 	// Release 14.2 (FR-BKG-07, D8): turns a confirmed (which also sets arrived_at)
@@ -642,6 +683,9 @@ func (UnimplementedBookingServiceServer) MarkBookingNoShow(context.Context, *Mar
 }
 func (UnimplementedBookingServiceServer) RescheduleBooking(context.Context, *RescheduleBookingRequest) (*Booking, error) {
 	return nil, status.Error(codes.Unimplemented, "method RescheduleBooking not implemented")
+}
+func (UnimplementedBookingServiceServer) MoveBooking(context.Context, *MoveBookingRequest) (*Booking, error) {
+	return nil, status.Error(codes.Unimplemented, "method MoveBooking not implemented")
 }
 func (UnimplementedBookingServiceServer) CancelBooking(context.Context, *CancelBookingRequest) (*Booking, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelBooking not implemented")
@@ -853,6 +897,24 @@ func _BookingService_RescheduleBooking_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BookingService_MoveBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MoveBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BookingServiceServer).MoveBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BookingService_MoveBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BookingServiceServer).MoveBooking(ctx, req.(*MoveBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _BookingService_CancelBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CancelBookingRequest)
 	if err := dec(in); err != nil {
@@ -955,6 +1017,10 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _BookingService_RescheduleBooking_Handler,
 		},
 		{
+			MethodName: "MoveBooking",
+			Handler:    _BookingService_MoveBooking_Handler,
+		},
+		{
 			MethodName: "CancelBooking",
 			Handler:    _BookingService_CancelBooking_Handler,
 		},
@@ -965,6 +1031,206 @@ var BookingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetBookingByDocument",
 			Handler:    _BookingService_GetBookingByDocument_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "vietgara/booking/v1/booking.proto",
+}
+
+const (
+	BayService_ListBays_FullMethodName  = "/vietgara.booking.v1.BayService/ListBays"
+	BayService_CreateBay_FullMethodName = "/vietgara.booking.v1.BayService/CreateBay"
+	BayService_UpdateBay_FullMethodName = "/vietgara.booking.v1.BayService/UpdateBay"
+)
+
+// BayServiceClient is the client API for BayService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// BayService manages the garage's service bays (Release 14.3, LLD 12.11). Every
+// call is part of the plan feature "booking" (402 FEATURE_NOT_IN_PLAN). Listing
+// needs booking.read; creating and editing need garage.write.
+type BayServiceClient interface {
+	ListBays(ctx context.Context, in *ListBaysRequest, opts ...grpc.CallOption) (*ListBaysResponse, error)
+	// A new bay is active; type is required. 409 ALREADY_EXISTS (field bay.name,
+	// issue taken) when another bay of the garage has the name.
+	CreateBay(ctx context.Context, in *CreateBayRequest, opts ...grpc.CallOption) (*Bay, error)
+	// Changes the name, type, sort order or whether the bay is active (an update
+	// names the fields it changes). Deactivating a bay, or changing its type,
+	// while it has future bookings is refused with 409 BAY_IN_USE, whose details
+	// list up to 20 of them (one detail each: field bookingIds, issue the booking
+	// id): staff move them first.
+	UpdateBay(ctx context.Context, in *UpdateBayRequest, opts ...grpc.CallOption) (*Bay, error)
+}
+
+type bayServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewBayServiceClient(cc grpc.ClientConnInterface) BayServiceClient {
+	return &bayServiceClient{cc}
+}
+
+func (c *bayServiceClient) ListBays(ctx context.Context, in *ListBaysRequest, opts ...grpc.CallOption) (*ListBaysResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBaysResponse)
+	err := c.cc.Invoke(ctx, BayService_ListBays_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bayServiceClient) CreateBay(ctx context.Context, in *CreateBayRequest, opts ...grpc.CallOption) (*Bay, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Bay)
+	err := c.cc.Invoke(ctx, BayService_CreateBay_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *bayServiceClient) UpdateBay(ctx context.Context, in *UpdateBayRequest, opts ...grpc.CallOption) (*Bay, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Bay)
+	err := c.cc.Invoke(ctx, BayService_UpdateBay_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// BayServiceServer is the server API for BayService service.
+// All implementations must embed UnimplementedBayServiceServer
+// for forward compatibility.
+//
+// BayService manages the garage's service bays (Release 14.3, LLD 12.11). Every
+// call is part of the plan feature "booking" (402 FEATURE_NOT_IN_PLAN). Listing
+// needs booking.read; creating and editing need garage.write.
+type BayServiceServer interface {
+	ListBays(context.Context, *ListBaysRequest) (*ListBaysResponse, error)
+	// A new bay is active; type is required. 409 ALREADY_EXISTS (field bay.name,
+	// issue taken) when another bay of the garage has the name.
+	CreateBay(context.Context, *CreateBayRequest) (*Bay, error)
+	// Changes the name, type, sort order or whether the bay is active (an update
+	// names the fields it changes). Deactivating a bay, or changing its type,
+	// while it has future bookings is refused with 409 BAY_IN_USE, whose details
+	// list up to 20 of them (one detail each: field bookingIds, issue the booking
+	// id): staff move them first.
+	UpdateBay(context.Context, *UpdateBayRequest) (*Bay, error)
+	mustEmbedUnimplementedBayServiceServer()
+}
+
+// UnimplementedBayServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedBayServiceServer struct{}
+
+func (UnimplementedBayServiceServer) ListBays(context.Context, *ListBaysRequest) (*ListBaysResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBays not implemented")
+}
+func (UnimplementedBayServiceServer) CreateBay(context.Context, *CreateBayRequest) (*Bay, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateBay not implemented")
+}
+func (UnimplementedBayServiceServer) UpdateBay(context.Context, *UpdateBayRequest) (*Bay, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateBay not implemented")
+}
+func (UnimplementedBayServiceServer) mustEmbedUnimplementedBayServiceServer() {}
+func (UnimplementedBayServiceServer) testEmbeddedByValue()                    {}
+
+// UnsafeBayServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to BayServiceServer will
+// result in compilation errors.
+type UnsafeBayServiceServer interface {
+	mustEmbedUnimplementedBayServiceServer()
+}
+
+func RegisterBayServiceServer(s grpc.ServiceRegistrar, srv BayServiceServer) {
+	// If the following call panics, it indicates UnimplementedBayServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&BayService_ServiceDesc, srv)
+}
+
+func _BayService_ListBays_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBaysRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BayServiceServer).ListBays(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BayService_ListBays_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BayServiceServer).ListBays(ctx, req.(*ListBaysRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BayService_CreateBay_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBayRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BayServiceServer).CreateBay(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BayService_CreateBay_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BayServiceServer).CreateBay(ctx, req.(*CreateBayRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _BayService_UpdateBay_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBayRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BayServiceServer).UpdateBay(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BayService_UpdateBay_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BayServiceServer).UpdateBay(ctx, req.(*UpdateBayRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// BayService_ServiceDesc is the grpc.ServiceDesc for BayService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var BayService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "vietgara.booking.v1.BayService",
+	HandlerType: (*BayServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListBays",
+			Handler:    _BayService_ListBays_Handler,
+		},
+		{
+			MethodName: "CreateBay",
+			Handler:    _BayService_CreateBay_Handler,
+		},
+		{
+			MethodName: "UpdateBay",
+			Handler:    _BayService_UpdateBay_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -1171,8 +1437,13 @@ type PublicBookingServiceClient interface {
 	// the cancellation window closes. A confirmed booking goes back to requested
 	// unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
 	// the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
-	// booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
-	// start that is not on the slot list. Answers the booking.
+	// booking that is not open, 409 BOOKING_SLOT_FULL (details: nextFreeStarts)
+	// when the new start has no free place, or no free bay of the type the jobs
+	// need (the customer cannot name a bay: the booking keeps its bay when it is
+	// free and otherwise takes the first free one), 422 VALIDATION_ERROR for a
+	// start that is not on the slot list. A technician who is busy at the new time
+	// is cleared, never a 409 BOOKING_TECHNICIAN_CONFLICT: the rescheduled event
+	// (technician_changed) tells the staff. Answers the booking.
 	ReschedulePublicBooking(ctx context.Context, in *ReschedulePublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error)
 	// Release 14.2: cancels a requested or confirmed booking until the
 	// cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it
@@ -1321,8 +1592,13 @@ type PublicBookingServiceServer interface {
 	// the cancellation window closes. A confirmed booking goes back to requested
 	// unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
 	// the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
-	// booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
-	// start that is not on the slot list. Answers the booking.
+	// booking that is not open, 409 BOOKING_SLOT_FULL (details: nextFreeStarts)
+	// when the new start has no free place, or no free bay of the type the jobs
+	// need (the customer cannot name a bay: the booking keeps its bay when it is
+	// free and otherwise takes the first free one), 422 VALIDATION_ERROR for a
+	// start that is not on the slot list. A technician who is busy at the new time
+	// is cleared, never a 409 BOOKING_TECHNICIAN_CONFLICT: the rescheduled event
+	// (technician_changed) tells the staff. Answers the booking.
 	ReschedulePublicBooking(context.Context, *ReschedulePublicBookingRequest) (*PublicBooking, error)
 	// Release 14.2: cancels a requested or confirmed booking until the
 	// cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it

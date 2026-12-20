@@ -6,6 +6,7 @@ import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
+import "vietgara/common/v1/bay_type.proto";
 import "vietgara/common/v1/lifecycle.proto";
 import "vietgara/common/v1/pagination.proto";
 
@@ -53,6 +54,13 @@ message Job {
   bool is_active = 8;
   google.protobuf.Timestamp created_at = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp updated_at = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Release 14.3 (R1): the type of bay the job needs, so a booking holds a bay
+  // of that type for the job's duration. UNSPECIFIED means no bay. An update
+  // that names bay_type in its mask with UNSPECIFIED clears it. A type with no
+  // active bay in the garage means the job needs no bay (it counts against the
+  // capacity per slot and keeps its duration). Changing or clearing it does not
+  // plan existing bookings again: they keep their bay, or none.
+  vietgara.common.v1.BayType bay_type = 11;
 }
 
 message ListJobsRequest {

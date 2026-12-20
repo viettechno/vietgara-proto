@@ -160,10 +160,17 @@ type Job struct {
 	DurationMinutes int32 `protobuf:"varint,6,opt,name=duration_minutes,json=durationMinutes,proto3" json:"duration_minutes,omitempty"`
 	// At most 30 suggested parts, each part once. On update, sending parts
 	// replaces the whole list.
-	Parts         []*JobPart             `protobuf:"bytes,7,rep,name=parts,proto3" json:"parts,omitempty"`
-	IsActive      bool                   `protobuf:"varint,8,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Parts     []*JobPart             `protobuf:"bytes,7,rep,name=parts,proto3" json:"parts,omitempty"`
+	IsActive  bool                   `protobuf:"varint,8,opt,name=is_active,json=isActive,proto3" json:"is_active,omitempty"`
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Release 14.3 (R1): the type of bay the job needs, so a booking holds a bay
+	// of that type for the job's duration. UNSPECIFIED means no bay. An update
+	// that names bay_type in its mask with UNSPECIFIED clears it. A type with no
+	// active bay in the garage means the job needs no bay (it counts against the
+	// capacity per slot and keeps its duration). Changing or clearing it does not
+	// plan existing bookings again: they keep their bay, or none.
+	BayType       v1.BayType `protobuf:"varint,11,opt,name=bay_type,json=bayType,proto3,enum=vietgara.common.v1.BayType" json:"bay_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -266,6 +273,13 @@ func (x *Job) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *Job) GetBayType() v1.BayType {
+	if x != nil {
+		return x.BayType
+	}
+	return v1.BayType(0)
 }
 
 type ListJobsRequest struct {
@@ -915,7 +929,7 @@ var File_vietgara_catalogue_v1_job_proto protoreflect.FileDescriptor
 
 const file_vietgara_catalogue_v1_job_proto_rawDesc = "" +
 	"\n" +
-	"\x1fvietgara/catalogue/v1/job.proto\x12\x15vietgara.catalogue.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"vietgara/common/v1/lifecycle.proto\x1a#vietgara/common/v1/pagination.proto\"\xd8\x02\n" +
+	"\x1fvietgara/catalogue/v1/job.proto\x12\x15vietgara.catalogue.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a!vietgara/common/v1/bay_type.proto\x1a\"vietgara/common/v1/lifecycle.proto\x1a#vietgara/common/v1/pagination.proto\"\xd8\x02\n" +
 	"\aJobPart\x12\x1c\n" +
 	"\apart_id\x18\x01 \x01(\tB\x03\xe0A\x02R\x06partId\x12\x1f\n" +
 	"\bquantity\x18\x02 \x01(\tB\x03\xe0A\x02R\bquantity\x12\x1c\n" +
@@ -928,7 +942,7 @@ const file_vietgara_catalogue_v1_job_proto_rawDesc = "" +
 	"unit_price\x18\b \x01(\x03B\x03\xe0A\x03R\tunitPrice\x12)\n" +
 	"\x0epart_is_active\x18\t \x01(\bB\x03\xe0A\x03R\fpartIsActiveB\n" +
 	"\n" +
-	"\b_unit_id\"\x90\x03\n" +
+	"\b_unit_id\"\xc8\x03\n" +
 	"\x03Job\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12 \n" +
 	"\tgarage_id\x18\x02 \x01(\tB\x03\xe0A\x03R\bgarageId\x12\x17\n" +
@@ -943,7 +957,8 @@ const file_vietgara_catalogue_v1_job_proto_rawDesc = "" +
 	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tcreatedAt\x12>\n" +
 	"\n" +
 	"updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\"\xc1\x01\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\x126\n" +
+	"\bbay_type\x18\v \x01(\x0e2\x1b.vietgara.common.v1.BayTypeR\abayType\"\xc1\x01\n" +
 	"\x0fListJobsRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12\x14\n" +
 	"\x05query\x18\x02 \x01(\tR\x05query\x12\x1a\n" +
@@ -1023,41 +1038,43 @@ var file_vietgara_catalogue_v1_job_proto_goTypes = []any{
 	(*ActivateJobRequest)(nil),    // 12: vietgara.catalogue.v1.ActivateJobRequest
 	(*ActivateJobResponse)(nil),   // 13: vietgara.catalogue.v1.ActivateJobResponse
 	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
-	(*v1.Pagination)(nil),         // 15: vietgara.common.v1.Pagination
-	(*fieldmaskpb.FieldMask)(nil), // 16: google.protobuf.FieldMask
-	(v1.DeleteOutcome)(0),         // 17: vietgara.common.v1.DeleteOutcome
+	(v1.BayType)(0),               // 15: vietgara.common.v1.BayType
+	(*v1.Pagination)(nil),         // 16: vietgara.common.v1.Pagination
+	(*fieldmaskpb.FieldMask)(nil), // 17: google.protobuf.FieldMask
+	(v1.DeleteOutcome)(0),         // 18: vietgara.common.v1.DeleteOutcome
 }
 var file_vietgara_catalogue_v1_job_proto_depIdxs = []int32{
 	0,  // 0: vietgara.catalogue.v1.Job.parts:type_name -> vietgara.catalogue.v1.JobPart
 	14, // 1: vietgara.catalogue.v1.Job.created_at:type_name -> google.protobuf.Timestamp
 	14, // 2: vietgara.catalogue.v1.Job.updated_at:type_name -> google.protobuf.Timestamp
-	1,  // 3: vietgara.catalogue.v1.ListJobsResponse.data:type_name -> vietgara.catalogue.v1.Job
-	15, // 4: vietgara.catalogue.v1.ListJobsResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	1,  // 5: vietgara.catalogue.v1.CreateJobRequest.job:type_name -> vietgara.catalogue.v1.Job
-	1,  // 6: vietgara.catalogue.v1.CreateJobResponse.job:type_name -> vietgara.catalogue.v1.Job
-	1,  // 7: vietgara.catalogue.v1.GetJobResponse.job:type_name -> vietgara.catalogue.v1.Job
-	1,  // 8: vietgara.catalogue.v1.UpdateJobRequest.job:type_name -> vietgara.catalogue.v1.Job
-	16, // 9: vietgara.catalogue.v1.UpdateJobRequest.update_mask:type_name -> google.protobuf.FieldMask
-	1,  // 10: vietgara.catalogue.v1.UpdateJobResponse.job:type_name -> vietgara.catalogue.v1.Job
-	17, // 11: vietgara.catalogue.v1.DeleteJobResponse.outcome:type_name -> vietgara.common.v1.DeleteOutcome
-	1,  // 12: vietgara.catalogue.v1.ActivateJobResponse.job:type_name -> vietgara.catalogue.v1.Job
-	2,  // 13: vietgara.catalogue.v1.JobService.ListJobs:input_type -> vietgara.catalogue.v1.ListJobsRequest
-	4,  // 14: vietgara.catalogue.v1.JobService.CreateJob:input_type -> vietgara.catalogue.v1.CreateJobRequest
-	6,  // 15: vietgara.catalogue.v1.JobService.GetJob:input_type -> vietgara.catalogue.v1.GetJobRequest
-	8,  // 16: vietgara.catalogue.v1.JobService.UpdateJob:input_type -> vietgara.catalogue.v1.UpdateJobRequest
-	10, // 17: vietgara.catalogue.v1.JobService.DeleteJob:input_type -> vietgara.catalogue.v1.DeleteJobRequest
-	12, // 18: vietgara.catalogue.v1.JobService.ActivateJob:input_type -> vietgara.catalogue.v1.ActivateJobRequest
-	3,  // 19: vietgara.catalogue.v1.JobService.ListJobs:output_type -> vietgara.catalogue.v1.ListJobsResponse
-	5,  // 20: vietgara.catalogue.v1.JobService.CreateJob:output_type -> vietgara.catalogue.v1.CreateJobResponse
-	7,  // 21: vietgara.catalogue.v1.JobService.GetJob:output_type -> vietgara.catalogue.v1.GetJobResponse
-	9,  // 22: vietgara.catalogue.v1.JobService.UpdateJob:output_type -> vietgara.catalogue.v1.UpdateJobResponse
-	11, // 23: vietgara.catalogue.v1.JobService.DeleteJob:output_type -> vietgara.catalogue.v1.DeleteJobResponse
-	13, // 24: vietgara.catalogue.v1.JobService.ActivateJob:output_type -> vietgara.catalogue.v1.ActivateJobResponse
-	19, // [19:25] is the sub-list for method output_type
-	13, // [13:19] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	15, // 3: vietgara.catalogue.v1.Job.bay_type:type_name -> vietgara.common.v1.BayType
+	1,  // 4: vietgara.catalogue.v1.ListJobsResponse.data:type_name -> vietgara.catalogue.v1.Job
+	16, // 5: vietgara.catalogue.v1.ListJobsResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	1,  // 6: vietgara.catalogue.v1.CreateJobRequest.job:type_name -> vietgara.catalogue.v1.Job
+	1,  // 7: vietgara.catalogue.v1.CreateJobResponse.job:type_name -> vietgara.catalogue.v1.Job
+	1,  // 8: vietgara.catalogue.v1.GetJobResponse.job:type_name -> vietgara.catalogue.v1.Job
+	1,  // 9: vietgara.catalogue.v1.UpdateJobRequest.job:type_name -> vietgara.catalogue.v1.Job
+	17, // 10: vietgara.catalogue.v1.UpdateJobRequest.update_mask:type_name -> google.protobuf.FieldMask
+	1,  // 11: vietgara.catalogue.v1.UpdateJobResponse.job:type_name -> vietgara.catalogue.v1.Job
+	18, // 12: vietgara.catalogue.v1.DeleteJobResponse.outcome:type_name -> vietgara.common.v1.DeleteOutcome
+	1,  // 13: vietgara.catalogue.v1.ActivateJobResponse.job:type_name -> vietgara.catalogue.v1.Job
+	2,  // 14: vietgara.catalogue.v1.JobService.ListJobs:input_type -> vietgara.catalogue.v1.ListJobsRequest
+	4,  // 15: vietgara.catalogue.v1.JobService.CreateJob:input_type -> vietgara.catalogue.v1.CreateJobRequest
+	6,  // 16: vietgara.catalogue.v1.JobService.GetJob:input_type -> vietgara.catalogue.v1.GetJobRequest
+	8,  // 17: vietgara.catalogue.v1.JobService.UpdateJob:input_type -> vietgara.catalogue.v1.UpdateJobRequest
+	10, // 18: vietgara.catalogue.v1.JobService.DeleteJob:input_type -> vietgara.catalogue.v1.DeleteJobRequest
+	12, // 19: vietgara.catalogue.v1.JobService.ActivateJob:input_type -> vietgara.catalogue.v1.ActivateJobRequest
+	3,  // 20: vietgara.catalogue.v1.JobService.ListJobs:output_type -> vietgara.catalogue.v1.ListJobsResponse
+	5,  // 21: vietgara.catalogue.v1.JobService.CreateJob:output_type -> vietgara.catalogue.v1.CreateJobResponse
+	7,  // 22: vietgara.catalogue.v1.JobService.GetJob:output_type -> vietgara.catalogue.v1.GetJobResponse
+	9,  // 23: vietgara.catalogue.v1.JobService.UpdateJob:output_type -> vietgara.catalogue.v1.UpdateJobResponse
+	11, // 24: vietgara.catalogue.v1.JobService.DeleteJob:output_type -> vietgara.catalogue.v1.DeleteJobResponse
+	13, // 25: vietgara.catalogue.v1.JobService.ActivateJob:output_type -> vietgara.catalogue.v1.ActivateJobResponse
+	20, // [20:26] is the sub-list for method output_type
+	14, // [14:20] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_catalogue_v1_job_proto_init() }

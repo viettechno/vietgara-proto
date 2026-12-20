@@ -19,6 +19,10 @@
       "description": "BookingService is the staff side of bookings (FR-BKG-02, FR-BKG-05). Every\ncall is part of the plan feature \"booking\" (402 FEATURE_NOT_IN_PLAN).\nReading needs booking.read, changing needs booking.write."
     },
     {
+      "name": "BayService",
+      "description": "BayService manages the garage's service bays (Release 14.3, LLD 12.11). Every\ncall is part of the plan feature \"booking\" (402 FEATURE_NOT_IN_PLAN). Listing\nneeds booking.read; creating and editing need garage.write."
+    },
+    {
       "name": "BookingOwnerService",
       "description": "BookingOwnerService sets the owner's chain page (Release 14.1, D15). Only an\nowner of a garage may call it (PERMISSION_DENIED otherwise); it needs no\ngarage permission and is no part of the plan feature \"booking\"."
     },
@@ -2175,6 +2179,125 @@
         ]
       }
     },
+    "/api/v1/garages/{garageId}/bays": {
+      "get": {
+        "operationId": "BayService_ListBays",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListBaysResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "includeInactive",
+            "description": "Inactive bays are hidden unless asked for.",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          }
+        ],
+        "tags": [
+          "BayService"
+        ]
+      },
+      "post": {
+        "summary": "A new bay is active; type is required. 409 ALREADY_EXISTS (field bay.name,\nissue taken) when another bay of the garage has the name.",
+        "operationId": "BayService_CreateBay",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Bay"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bay",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1Bay"
+            }
+          }
+        ],
+        "tags": [
+          "BayService"
+        ]
+      }
+    },
+    "/api/v1/garages/{garageId}/bays/{bayId}": {
+      "patch": {
+        "summary": "Changes the name, type, sort order or whether the bay is active (an update\nnames the fields it changes). Deactivating a bay, or changing its type,\nwhile it has future bookings is refused with 409 BAY_IN_USE, whose details\nlist up to 20 of them (one detail each: field bookingIds, issue the booking\nid): staff move them first.",
+        "operationId": "BayService_UpdateBay",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Bay"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bayId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bay",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/v1Bay"
+            }
+          }
+        ],
+        "tags": [
+          "BayService"
+        ]
+      }
+    },
     "/api/v1/garages/{garageId}/bookable-jobs": {
       "get": {
         "summary": "Release 14.1: the active jobs a booking can name, without prices unless the\ngarage shows reference prices. It serves the staff booking form, so\ncreating a booking needs booking.write only and not quote.read. Needs\nbooking.read.",
@@ -2464,6 +2587,24 @@
             "in": "query",
             "required": true,
             "type": "string"
+          },
+          {
+            "name": "jobIds",
+            "description": "Release 14.3: the jobs the booking is for. While the garage has an active\nbay, a slot's length is the jobs' duration and a start is offered only when\nthe whole interval fits and a bay of the needed type is free (LLD 12.11).\nA booking holds one bay: of the first job, in this order, whose bay type has\nan active bay in the garage; the other types are not checked (D58). A job\nwhose bay type has no active bay in the garage needs no bay and counts\nagainst capacity_per_slot, but keeps its duration.\nWithout job_ids, or without bays, every slot is one slot_minutes long and\nbays are not checked, so for a garage that has active bays a start of this\nlist can still be refused when booked (409 BOOKING_SLOT_FULL with\nnextFreeStarts): clients should send job_ids. The jobs are looked up in this\ngarage: an id that is unknown or belongs to another garage is ignored, and a\nmalformed id is a 422 (field jobIds). A booking that needs a bay of a type by\nits jobs and holds none (made before the garage had the bay) counts against\nthe bays of that type, not against capacity_per_slot. At most 10 ids (a\nbooking has 1 to 10 jobs): more is a 422 VALIDATION_ERROR (field jobIds).",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
+          },
+          {
+            "name": "excludeBookingId",
+            "description": "Release 14.3: a booking to leave out of the count, the one being moved or\nrescheduled, so that the list does not see it in the way of its own new start\n(a booking of 09:00-11:00 on the only lift can move to 10:00). Its bay and\ntechnician are free in the list; an unknown id is ignored and a malformed id\nis a 422 (field excludeBookingId). Reschedule and move check the same way\nwhether or not the list was asked so.",
+            "in": "query",
+            "required": false,
+            "type": "string"
           }
         ],
         "tags": [
@@ -2533,7 +2674,7 @@
         ]
       },
       "post": {
-        "summary": "A manual booking, which starts confirmed. The capacity is checked under a\nlock of the garage and the local day, so two requests cannot take the\nlast place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose\ndetails list the next free starts, unless overbook is set. Needs an\nIdempotency-Key header.",
+        "summary": "A manual booking, which starts confirmed. The capacity is checked under a\nlock of the garage and the local day, so two requests cannot take the\nlast place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose\ndetails list the next free starts, unless overbook is set (which never\nallows a bay or a technician to be held twice). A booking holds one bay: of\nthe first job, in job_ids order, whose bay type has an active bay in the\ngarage; the other types are not checked (D58). Needs an Idempotency-Key\nheader.",
         "operationId": "BookingService_CreateBooking",
         "responses": {
           "200": {
@@ -2831,6 +2972,51 @@
         ]
       }
     },
+    "/api/v1/garages/{garageId}/bookings/{bookingId}:move": {
+      "patch": {
+        "summary": "Release 14.3 (LLD 12.11): the grid's move. Like a reschedule, with the bay\nand the technician in the same call; it needs booking.write and no\nIdempotency-Key, being idempotent by content: repeating it changes nothing.\n409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the\ntechnician is busy over the new interval (details: field conflictBookingId,\nissue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less\ncapacity, 409 BOOKING_SLOT_FULL (details: field nextFreeStarts) when no bay\nof the needed type is free and none was named, 422 VALIDATION_ERROR on\nbayId (not an active bay of the type the jobs need) or technicianId (not\nan active member of the garage's staff).",
+        "operationId": "BookingService_MoveBooking",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1Booking"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "garageId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/BookingServiceMoveBookingBody"
+            }
+          }
+        ],
+        "tags": [
+          "BookingService"
+        ]
+      }
+    },
     "/api/v1/garages/{garageId}/bookings/{bookingId}:reject": {
       "post": {
         "summary": "requested to rejected, with a reason.",
@@ -2878,7 +3064,7 @@
     },
     "/api/v1/garages/{garageId}/bookings/{bookingId}:reschedule": {
       "post": {
-        "summary": "Moves a requested or confirmed booking to another slot; its status is\nkept. The capacity is checked as for a new booking.",
+        "summary": "Moves a requested or confirmed booking to another slot; its status is\nkept. The capacity is checked as for a new booking, and from Release 14.3\nthe bay and the technician as well (see MoveBookingRequest).",
         "operationId": "BookingService_RescheduleBooking",
         "responses": {
           "200": {
@@ -13604,6 +13790,17 @@
             "in": "query",
             "required": true,
             "type": "string"
+          },
+          {
+            "name": "jobIds",
+            "description": "Release 14.3: the jobs the customer chose. While the garage has an active\nbay, only the starts where the whole duration of these jobs fits and a bay\nof the needed type is free are listed. A customer moving a booking sends its\nown jobs. A booking holds one bay: of the first job, in this order, whose\nbay type has an active bay in the garage; the other types are not checked\n(D58). A job whose bay type has no active bay needs no bay and counts\nagainst capacity_per_slot, but keeps its duration. Technicians are ignored.\nWithout job_ids every slot is one slot_minutes long and bays are not\nchecked, so for a garage that has active bays a listed start can still be\nrefused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients\nshould send job_ids. The jobs are looked up in this garage: an id that is\nunknown or belongs to another garage is ignored, and a malformed id is a 422\n(field jobIds). At most 10 ids (a booking has 1 to 10 jobs): more is a 422\nVALIDATION_ERROR (field jobIds). The list counts the customer's own booking\n(the manage token never goes in a URL, so the list cannot leave it out): a\ncustomer who moves a booking may not see the starts that overlap the current\none on the same bay. ReschedulePublicBooking checks the new start with the\nbooking itself left out, so a start that is free then is accepted.",
+            "in": "query",
+            "required": false,
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "collectionFormat": "multi"
           }
         ],
         "tags": [
@@ -13757,7 +13954,7 @@
     },
     "/api/v1/public/bookings:reschedule": {
       "post": {
-        "summary": "Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until\nthe cancellation window closes. A confirmed booking goes back to requested\nunless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after\nthe window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a\nbooking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a\nstart that is not on the slot list. Answers the booking.",
+        "summary": "Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until\nthe cancellation window closes. A confirmed booking goes back to requested\nunless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after\nthe window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a\nbooking that is not open, 409 BOOKING_SLOT_FULL (details: nextFreeStarts)\nwhen the new start has no free place, or no free bay of the type the jobs\nneed (the customer cannot name a bay: the booking keeps its bay when it is\nfree and otherwise takes the first free one), 422 VALIDATION_ERROR for a\nstart that is not on the slot list. A technician who is busy at the new time\nis cleared, never a 409 BOOKING_TECHNICIAN_CONFLICT: the rescheduled event\n(technician_changed) tells the staff. Answers the booking.",
         "operationId": "PublicBookingService_ReschedulePublicBooking",
         "responses": {
           "200": {
@@ -14135,7 +14332,17 @@
       }
     },
     "BookingServiceConfirmBookingBody": {
-      "type": "object"
+      "type": "object",
+      "properties": {
+        "bayId": {
+          "type": "string",
+          "description": "Release 14.3: set the bay when confirming. Absent keeps the booking's bay;\na bay or technician that is busy over the booking's interval is refused\n(409 BOOKING_BAY_CONFLICT, BOOKING_TECHNICIAN_CONFLICT). Empty clears the bay\nof a booking whose jobs need none; for a booking whose jobs need a bay it\nmeans any free bay: the booking's own while that is free, else the first free\nbay of the type (409 BOOKING_SLOT_FULL when none is)."
+        },
+        "technicianId": {
+          "type": "string",
+          "description": "Release 14.3: set the technician when confirming. Absent keeps it; empty\nclears it."
+        }
+      }
     },
     "BookingServiceConvertBookingBody": {
       "type": "object",
@@ -14186,7 +14393,15 @@
         },
         "overbook": {
           "type": "boolean",
-          "description": "Allow more bookings than the slot's capacity."
+          "description": "Allow more bookings than the slot's capacity. It never allows two bookings\non one bay or one technician."
+        },
+        "bayId": {
+          "type": "string",
+          "description": "Release 14.3: the bay, an active bay of the type the jobs need. Absent or\nempty gets the first free bay when the jobs need one (R7), and none when they\nneed none."
+        },
+        "technicianId": {
+          "type": "string",
+          "description": "Release 14.3: an active member of the garage's staff. Empty means none."
         }
       },
       "description": "CreateBookingRequest books a slot by hand. Give a customer (and vehicle),\nor a contact: a walk-in customer is then created at once, and a vehicle\nfrom vehicle_plate.",
@@ -14200,6 +14415,32 @@
     },
     "BookingServiceMarkBookingNoShowBody": {
       "type": "object"
+    },
+    "BookingServiceMoveBookingBody": {
+      "type": "object",
+      "properties": {
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "A start of the slot list. May be the booking's own start, to change only\nthe bay or the technician."
+        },
+        "bayId": {
+          "type": "string",
+          "description": "Absent keeps the booking's bay if it is free over the new interval and\notherwise takes another free bay of the type; a bay named here that is busy\nis refused (409 BOOKING_BAY_CONFLICT). Empty clears the bay of a booking whose\njobs need none; for a booking whose jobs need a bay it means any free bay: the\nbooking's own while that is free (no bay_changed), else the first free bay of\nthe type (409 BOOKING_SLOT_FULL when none is, overbook included)."
+        },
+        "technicianId": {
+          "type": "string",
+          "description": "Absent keeps the technician, and a technician who is busy over the new\ninterval is refused (409 BOOKING_TECHNICIAN_CONFLICT). Empty clears it."
+        },
+        "overbook": {
+          "type": "boolean",
+          "description": "Allow more bookings than the capacity of the bay-less slots. It never allows\ntwo bookings on one bay or one technician: with no free bay of the type\nthe answer stays 409 BOOKING_SLOT_FULL even when overbook is set."
+        }
+      },
+      "description": "MoveBookingRequest is the grid's drag and drop (Release 14.3): a new start\nand optionally another bay or technician. It takes the same arguments as a\nreschedule and answers the same conflicts.",
+      "required": [
+        "startsAt"
+      ]
     },
     "BookingServiceRejectBookingBody": {
       "type": "object",
@@ -14223,7 +14464,15 @@
         },
         "overbook": {
           "type": "boolean",
-          "description": "Allow more bookings than the slot's capacity."
+          "description": "Allow more bookings than the slot's capacity. It never allows two bookings\non one bay or one technician: with no free bay of the type the answer stays\n409 BOOKING_SLOT_FULL."
+        },
+        "bayId": {
+          "type": "string",
+          "description": "Release 14.3: absent keeps the booking's bay if it is free over the new\ninterval and otherwise takes another free bay of the type; a bay named here\nthat is busy is refused (409 BOOKING_BAY_CONFLICT). Empty clears the bay of a\nbooking whose jobs need none; for a booking whose jobs need a bay it means any\nfree bay: the booking's own while that is free (nothing changes), else the\nfirst free bay of the type (409 BOOKING_SLOT_FULL when none is, overbook\nincluded)."
+        },
+        "technicianId": {
+          "type": "string",
+          "description": "Release 14.3: absent keeps the technician, and a technician who is busy\nover the new interval is refused (409 BOOKING_TECHNICIAN_CONFLICT): staff\nchoose another. Empty clears it."
         }
       },
       "required": [
@@ -15341,6 +15590,58 @@
       },
       "description": "BankDetails is a bank account that money is paid into. Shared by every\nrecord that carries one (suppliers today; the garage's legal profile and\ncustomers' tax profiles later)."
     },
+    "v1Bay": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "readOnly": true
+        },
+        "garageId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "name": {
+          "type": "string",
+          "description": "1 to 60 characters, unique per garage and compared without case."
+        },
+        "type": {
+          "$ref": "#/definitions/v1BayType",
+          "description": "Required on create; it cannot be UNSPECIFIED."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "An inactive bay takes no new booking. It cannot be deactivated while it has\nfuture bookings (409 BAY_IN_USE). A new bay is active."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Bays of one type are tried in this order (lower first), then by name, when\na booking is given the first free one. 0 to 1000, default 0."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        }
+      },
+      "description": "Bay is a service bay of a garage: a lift, a paint booth and so on (Release\n14.3, LLD 12.11). A garage that has no active bay keeps one-slot bookings;\ncreating its first bay turns resources on (R3, R8)."
+    },
+    "v1BayType": {
+      "type": "string",
+      "enum": [
+        "BAY_TYPE_LIFT",
+        "BAY_TYPE_ALIGNMENT",
+        "BAY_TYPE_WASH",
+        "BAY_TYPE_PAINT_BOOTH",
+        "BAY_TYPE_INSPECTION"
+      ],
+      "description": "BayType is the kind of a service bay (Release 14.3, LLD 12.11, R1). A job\nnames the type of bay it needs (Catalogue) and a bay has one type (Booking),\nso the two modules share the list here. It is a fixed list: a new type is a\nrelease. In JSON it is written by its full name, for example BAY_TYPE_LIFT.\n\n - BAY_TYPE_LIFT: A lift or hoist.\n - BAY_TYPE_ALIGNMENT: Wheel alignment.\n - BAY_TYPE_WASH: A wash bay.\n - BAY_TYPE_PAINT_BOOTH: A paint booth.\n - BAY_TYPE_INSPECTION: An inspection lane."
+    },
     "v1BillingCycle": {
       "type": "string",
       "enum": [
@@ -15437,6 +15738,10 @@
           "type": "string",
           "format": "int64",
           "description": "The labor price in the garage's currency, as a reference (\"from X VND,\nlabor only, parts not included\"). Only present while the garage has\nswitched on show_reference_prices."
+        },
+        "bayType": {
+          "$ref": "#/definitions/v1BayType",
+          "description": "The bay type the job needs (Release 14.3), BAY_TYPE_UNSPECIFIED when it needs\nno bay. Set in the staff list (ListBookableJobs) so that a client without the\ncatalogue permission can tell what a booking of the job needs; the public\nbooking page leaves it unspecified."
         }
       },
       "description": "BookableJob is an active job a booking can name (Release 14.1, LLD 12.7 and\n12.15 D12)."
@@ -15598,6 +15903,16 @@
           "$ref": "#/definitions/v1BookingVisit",
           "description": "Release 14.2 (FR-BKG-11): how the visit is going once the booking is\nconverted. Absent until then. Filled in the calendar list as well as by\nGetBooking.",
           "readOnly": true
+        },
+        "bayId": {
+          "type": "string",
+          "description": "Release 14.3: the bay the booking holds from starts_at to ends_at. Empty\nwhen the booking needs none (a garage without bays, or jobs that need no\nbay). A converted booking keeps holding it (D33).",
+          "readOnly": true
+        },
+        "technicianId": {
+          "type": "string",
+          "description": "Release 14.3: the garage staff member who does the work, set by staff;\nempty when none.",
+          "readOnly": true
         }
       },
       "description": "Booking is one appointment (FR-BKG-05)."
@@ -15724,13 +16039,13 @@
         "capacity": {
           "type": "integer",
           "format": "int32",
-          "description": "The garage's capacity per slot.",
+          "description": "The garage's capacity per slot. For a request that names jobs needing a bay\n(job_ids, Release 14.3) it is the number of active bays of that type.",
           "readOnly": true
         },
         "taken": {
           "type": "integer",
           "format": "int32",
-          "description": "Bookings that overlap the slot and hold a place; more than capacity\nwhen staff overbooked it. The free places are capacity less taken.",
+          "description": "Bookings that overlap the slot and hold a place; more than capacity\nwhen staff overbooked it. The free places are capacity less taken. For a\njob set that needs a bay, the bays of that type that are busy.",
           "readOnly": true
         }
       },
@@ -18182,6 +18497,10 @@
           "type": "string",
           "format": "date-time",
           "readOnly": true
+        },
+        "bayType": {
+          "$ref": "#/definitions/v1BayType",
+          "description": "Release 14.3 (R1): the type of bay the job needs, so a booking holds a bay\nof that type for the job's duration. UNSPECIFIED means no bay. An update\nthat names bay_type in its mask with UNSPECIFIED clears it. A type with no\nactive bay in the garage means the job needs no bay (it counts against the\ncapacity per slot and keeps its duration). Changing or clearing it does not\nplan existing bookings again: they keep their bay, or none."
         }
       },
       "description": "Job is one type of work of a garage (FR-CAT-05): a standard labor charge\nand the parts it usually needs.",
@@ -18278,6 +18597,19 @@
             "$ref": "#/definitions/v1Feature"
           },
           "description": "Every excludable feature, in display order."
+        }
+      }
+    },
+    "v1ListBaysResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1Bay"
+          },
+          "description": "By sort order, then name."
         }
       }
     },
