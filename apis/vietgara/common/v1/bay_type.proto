@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package vietgara.common.v1;
+
+option go_package = "github.com/viettechno/vietgara-proto/apis-go/vietgara/common/v1;commonv1";
+
+// BayType is the kind of a service bay (Release 14.3, LLD 12.11, R1). A job
+// names the type of bay it needs (Catalogue) and a bay has one type (Booking),
+// so the two modules share the list here. It is a fixed list: a new type is a
+// release. In JSON it is written by its full name, for example BAY_TYPE_LIFT.
+enum BayType {
+  // On a job: it needs no bay. A bay always has a type.
+  BAY_TYPE_UNSPECIFIED = 0;
+  // A lift or hoist.
+  BAY_TYPE_LIFT = 1;
+  // Wheel alignment.
+  BAY_TYPE_ALIGNMENT = 2;
+  // A wash bay.
+  BAY_TYPE_WASH = 3;
+  // A paint booth.
+  BAY_TYPE_PAINT_BOOTH = 4;
+  // An inspection lane.
+  BAY_TYPE_INSPECTION = 5;
+}

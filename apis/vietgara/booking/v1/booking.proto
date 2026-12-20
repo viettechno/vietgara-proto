@@ -6,6 +6,7 @@ import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
+import "vietgara/common/v1/bay_type.proto";
 
 option go_package = "github.com/viettechno/vietgara-proto/apis-go/vietgara/booking/v1;bookingv1";
 
@@ -176,15 +177,62 @@ message DeleteBlockedPeriodRequest {
 
 message DeleteBlockedPeriodResponse {}
 
+// Bay is a service bay of a garage: a lift, a paint booth and so on (Release
+// 14.3, LLD 12.11). A garage that has no active bay keeps one-slot bookings;
+// creating its first bay turns resources on (R3, R8).
+message Bay {
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string garage_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // 1 to 60 characters, unique per garage and compared without case.
+  string name = 3;
+  // Required on create; it cannot be UNSPECIFIED.
+  vietgara.common.v1.BayType type = 4;
+  // An inactive bay takes no new booking. It cannot be deactivated while it has
+  // future bookings (409 BAY_IN_USE). A new bay is active.
+  bool is_active = 5;
+  // Bays of one type are tried in this order (lower first), then by name, when
+  // a booking is given the first free one. 0 to 1000, default 0.
+  int32 sort_order = 6;
+  google.protobuf.Timestamp created_at = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp updated_at = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message ListBaysRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  // Inactive bays are hidden unless asked for.
+  bool include_inactive = 2;
+}
+
+message ListBaysResponse {
+  // By sort order, then name.
+  repeated Bay data = 1;
+}
+
+message CreateBayRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  Bay bay = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message UpdateBayRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string bay_id = 2 [(google.api.field_behavior) = REQUIRED];
+  Bay bay = 3 [(google.api.field_behavior) = REQUIRED];
+  // Filled from the JSON body keys when omitted. Changing type is refused
+  // (409 BAY_IN_USE) while the bay has future bookings.
+  google.protobuf.FieldMask update_mask = 4;
+}
+
 // BookingSlot is one start the garage offers (FR-BKG-02), computed from the
 // settings and the existing bookings when asked; nothing is stored.
 message BookingSlot {
   google.protobuf.Timestamp starts_at = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp ends_at = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // The garage's capacity per slot.
+  // The garage's capacity per slot. For a request that names jobs needing a bay
+  // (job_ids, Release 14.3) it is the number of active bays of that type.
   int32 capacity = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
   // Bookings that overlap the slot and hold a place; more than capacity
-  // when staff overbooked it. The free places are capacity less taken.
+  // when staff overbooked it. The free places are capacity less taken. For a
+  // job set that needs a bay, the bays of that type that are busy.
   int32 taken = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
@@ -194,6 +242,11 @@ message ListBookingSlotsRequest {
   string from = 2 [(google.api.field_behavior) = REQUIRED];
   // Exclusive, "YYYY-MM-DD"; at most 14 days after from.
   string to = 3 [(google.api.field_behavior) = REQUIRED];
+  // Release 14.3: the jobs the booking is for. While the garage has an active
+  // bay, a slot's length is the jobs' duration and a start is offered only when
+  // the whole interval fits and a bay of the needed type is free (LLD 12.11).
+  // Without it, or without bays, every slot is one slot_minutes long.
+  repeated string job_ids = 4;
 }
 
 message ListBookingSlotsResponse {
@@ -269,6 +322,13 @@ message Booking {
   // converted. Absent until then. Filled in the calendar list as well as by
   // GetBooking.
   BookingVisit visit = 32 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Release 14.3: the bay the booking holds from starts_at to ends_at. Empty
+  // when the booking needs none (a garage without bays, or jobs that need no
+  // bay). A converted booking keeps holding it (D33).
+  string bay_id = 33 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Release 14.3: the garage staff member who does the work, set by staff;
+  // empty when none.
+  string technician_id = 34 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // BookingVisit is the progress of the document a converted booking became
@@ -326,13 +386,26 @@ message CreateBookingRequest {
   google.protobuf.Timestamp starts_at = 7 [(google.api.field_behavior) = REQUIRED];
   // What is wrong, at most 1000 characters.
   string description = 8;
-  // Allow more bookings than the slot's capacity.
+  // Allow more bookings than the slot's capacity. It never allows two bookings
+  // on one bay or one technician.
   bool overbook = 9;
+  // Release 14.3: the bay, an active bay of the type the jobs need. Empty
+  // gets the first free bay when the jobs need one (R7).
+  optional string bay_id = 10;
+  // Release 14.3: an active member of the garage's staff. Empty means none.
+  optional string technician_id = 11;
 }
 
 message ConfirmBookingRequest {
   string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
   string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // Release 14.3: set the bay when confirming. Absent keeps the booking's bay;
+  // a bay or technician that is busy over the booking's interval is refused
+  // (409 BOOKING_BAY_CONFLICT, BOOKING_TECHNICIAN_CONFLICT).
+  optional string bay_id = 3;
+  // Release 14.3: set the technician when confirming. Absent keeps it; empty
+  // clears it.
+  optional string technician_id = 4;
 }
 
 message RejectBookingRequest {
@@ -357,8 +430,39 @@ message RescheduleBookingRequest {
   string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
   // A start of the slot list.
   google.protobuf.Timestamp starts_at = 3 [(google.api.field_behavior) = REQUIRED];
-  // Allow more bookings than the slot's capacity.
+  // Allow more bookings than the slot's capacity. It never allows two bookings
+  // on one bay or one technician.
   bool overbook = 4;
+  // Release 14.3: absent keeps the booking's bay if it is free over the new
+  // interval and otherwise takes another free bay of the type; a bay named here
+  // that is busy is refused (409 BOOKING_BAY_CONFLICT). Empty clears the bay
+  // when the jobs need none.
+  optional string bay_id = 5;
+  // Release 14.3: absent keeps the technician, and a technician who is busy
+  // over the new interval is refused (409 BOOKING_TECHNICIAN_CONFLICT): staff
+  // choose another. Empty clears it.
+  optional string technician_id = 6;
+}
+
+// MoveBookingRequest is the grid's drag and drop (Release 14.3): a new start
+// and optionally another bay or technician. It takes the same arguments as a
+// reschedule and answers the same conflicts.
+message MoveBookingRequest {
+  string garage_id = 1 [(google.api.field_behavior) = REQUIRED];
+  string booking_id = 2 [(google.api.field_behavior) = REQUIRED];
+  // A start of the slot list. May be the booking's own start, to change only
+  // the bay or the technician.
+  google.protobuf.Timestamp starts_at = 3 [(google.api.field_behavior) = REQUIRED];
+  // Absent keeps the booking's bay if it is free over the new interval and
+  // otherwise takes another free bay of the type; a bay named here that is busy
+  // is refused (409 BOOKING_BAY_CONFLICT).
+  optional string bay_id = 4;
+  // Absent keeps the technician, and a technician who is busy over the new
+  // interval is refused (409 BOOKING_TECHNICIAN_CONFLICT). Empty clears it.
+  optional string technician_id = 5;
+  // Allow more bookings than the capacity of the bay-less slots. Never allows
+  // two bookings on one bay or one technician.
+  bool overbook = 6;
 }
 
 message CancelBookingRequest {
@@ -529,10 +633,25 @@ service BookingService {
   }
 
   // Moves a requested or confirmed booking to another slot; its status is
-  // kept. The capacity is checked as for a new booking.
+  // kept. The capacity is checked as for a new booking, and from Release 14.3
+  // the bay and the technician as well (see MoveBookingRequest).
   rpc RescheduleBooking(RescheduleBookingRequest) returns (Booking) {
     option (google.api.http) = {
       post: "/api/v1/garages/{garage_id}/bookings/{booking_id}:reschedule"
+      body: "*"
+    };
+  }
+
+  // Release 14.3 (LLD 12.11): the grid's move. Like a reschedule, with the bay
+  // and the technician in the same call; it needs booking.write and no
+  // Idempotency-Key, being idempotent by content: repeating it changes nothing.
+  // 409 BOOKING_BAY_CONFLICT or BOOKING_TECHNICIAN_CONFLICT when the bay or the
+  // technician is busy over the new interval (details: field conflictBookingId,
+  // issue the clashing booking's id), 409 BOOKING_SLOT_FULL for bay-less
+  // capacity, 422 VALIDATION_ERROR on startsAt outside the working hours.
+  rpc MoveBooking(MoveBookingRequest) returns (Booking) {
+    option (google.api.http) = {
+      patch: "/api/v1/garages/{garage_id}/bookings/{booking_id}:move"
       body: "*"
     };
   }
@@ -568,6 +687,36 @@ service BookingService {
   // booking.read.
   rpc GetBookingByDocument(GetBookingByDocumentRequest) returns (Booking) {
     option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bookings:by-document"};
+  }
+}
+
+// BayService manages the garage's service bays (Release 14.3, LLD 12.11). Every
+// call is part of the plan feature "booking" (402 FEATURE_NOT_IN_PLAN). Listing
+// needs booking.read; creating and editing need garage.write.
+service BayService {
+  rpc ListBays(ListBaysRequest) returns (ListBaysResponse) {
+    option (google.api.http) = {get: "/api/v1/garages/{garage_id}/bays"};
+  }
+
+  // A new bay is active. 409 ALREADY_EXISTS (field name, issue taken) when
+  // another bay of the garage has the name.
+  rpc CreateBay(CreateBayRequest) returns (Bay) {
+    option (google.api.http) = {
+      post: "/api/v1/garages/{garage_id}/bays"
+      body: "bay"
+    };
+  }
+
+  // Changes the name, type, sort order or whether the bay is active (an update
+  // names the fields it changes). Deactivating a bay, or changing its type,
+  // while it has future bookings is refused with 409 BAY_IN_USE, whose details
+  // list up to 20 of them (field bookingIds[n], issue the booking id): staff
+  // move them first.
+  rpc UpdateBay(UpdateBayRequest) returns (Bay) {
+    option (google.api.http) = {
+      patch: "/api/v1/garages/{garage_id}/bays/{bay_id}"
+      body: "bay"
+    };
   }
 }
 
@@ -667,6 +816,11 @@ message ListPublicSlotsRequest {
   string from = 2 [(google.api.field_behavior) = REQUIRED];
   // Exclusive, "YYYY-MM-DD"; at most 14 days after from.
   string to = 3 [(google.api.field_behavior) = REQUIRED];
+  // Release 14.3: the jobs the customer chose. While the garage has an active
+  // bay, only the starts where the whole duration of these jobs fits and a bay
+  // of the needed type is free are listed. A customer moving a booking sends its
+  // own jobs. Without it every slot is one slot_minutes long.
+  repeated string job_ids = 4;
 }
 
 // PublicSlot is a free start: no counts, no names (FR-BKG-08).
