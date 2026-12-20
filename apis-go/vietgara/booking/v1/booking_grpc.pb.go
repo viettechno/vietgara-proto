@@ -374,8 +374,11 @@ type BookingServiceClient interface {
 	// A manual booking, which starts confirmed. The capacity is checked under a
 	// lock of the garage and the local day, so two requests cannot take the
 	// last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
-	// details list the next free starts, unless overbook is set. Needs an
-	// Idempotency-Key header.
+	// details list the next free starts, unless overbook is set (which never
+	// allows a bay or a technician to be held twice). A booking holds one bay: of
+	// the first job, in job_ids order, whose bay type has an active bay in the
+	// garage; the other types are not checked (D58). Needs an Idempotency-Key
+	// header.
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*Booking, error)
 	// requested to confirmed. A booking whose customer is deactivated is refused
 	// (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
@@ -593,8 +596,11 @@ type BookingServiceServer interface {
 	// A manual booking, which starts confirmed. The capacity is checked under a
 	// lock of the garage and the local day, so two requests cannot take the
 	// last place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose
-	// details list the next free starts, unless overbook is set. Needs an
-	// Idempotency-Key header.
+	// details list the next free starts, unless overbook is set (which never
+	// allows a bay or a technician to be held twice). A booking holds one bay: of
+	// the first job, in job_ids order, whose bay type has an active bay in the
+	// garage; the other types are not checked (D58). Needs an Idempotency-Key
+	// header.
 	CreateBooking(context.Context, *CreateBookingRequest) (*Booking, error)
 	// requested to confirmed. A booking whose customer is deactivated is refused
 	// (FAILED_PRECONDITION, CUSTOMER_INACTIVE) until the customer is reactivated.
@@ -1431,8 +1437,13 @@ type PublicBookingServiceClient interface {
 	// the cancellation window closes. A confirmed booking goes back to requested
 	// unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
 	// the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
-	// booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
-	// start that is not on the slot list. Answers the booking.
+	// booking that is not open, 409 BOOKING_SLOT_FULL (details: nextFreeStarts)
+	// when the new start has no free place, or no free bay of the type the jobs
+	// need (the customer cannot name a bay: the booking keeps its bay when it is
+	// free and otherwise takes the first free one), 422 VALIDATION_ERROR for a
+	// start that is not on the slot list. A technician who is busy at the new time
+	// is cleared, never a 409 BOOKING_TECHNICIAN_CONFLICT: the rescheduled event
+	// (technician_changed) tells the staff. Answers the booking.
 	ReschedulePublicBooking(ctx context.Context, in *ReschedulePublicBookingRequest, opts ...grpc.CallOption) (*PublicBooking, error)
 	// Release 14.2: cancels a requested or confirmed booking until the
 	// cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it
@@ -1581,8 +1592,13 @@ type PublicBookingServiceServer interface {
 	// the cancellation window closes. A confirmed booking goes back to requested
 	// unless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after
 	// the window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a
-	// booking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a
-	// start that is not on the slot list. Answers the booking.
+	// booking that is not open, 409 BOOKING_SLOT_FULL (details: nextFreeStarts)
+	// when the new start has no free place, or no free bay of the type the jobs
+	// need (the customer cannot name a bay: the booking keeps its bay when it is
+	// free and otherwise takes the first free one), 422 VALIDATION_ERROR for a
+	// start that is not on the slot list. A technician who is busy at the new time
+	// is cleared, never a 409 BOOKING_TECHNICIAN_CONFLICT: the rescheduled event
+	// (technician_changed) tells the staff. Answers the booking.
 	ReschedulePublicBooking(context.Context, *ReschedulePublicBookingRequest) (*PublicBooking, error)
 	// Release 14.2: cancels a requested or confirmed booking until the
 	// cancellation window closes. 409 BOOKING_CANCEL_WINDOW_CLOSED after it

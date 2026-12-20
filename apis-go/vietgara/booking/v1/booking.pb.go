@@ -1460,7 +1460,14 @@ type ListBookingSlotsRequest struct {
 	// Release 14.3: the jobs the booking is for. While the garage has an active
 	// bay, a slot's length is the jobs' duration and a start is offered only when
 	// the whole interval fits and a bay of the needed type is free (LLD 12.11).
-	// Without it, or without bays, every slot is one slot_minutes long.
+	// A booking holds one bay: of the first job, in this order, whose bay type has
+	// an active bay in the garage; the other types are not checked (D58). A job
+	// whose bay type has no active bay in the garage needs no bay and counts
+	// against capacity_per_slot, but keeps its duration.
+	// Without job_ids, or without bays, every slot is one slot_minutes long and
+	// bays are not checked, so for a garage that has active bays a start of this
+	// list can still be refused when booked (409 BOOKING_SLOT_FULL with
+	// nextFreeStarts): clients should send job_ids.
 	JobIds        []string `protobuf:"bytes,4,rep,name=job_ids,json=jobIds,proto3" json:"job_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3651,7 +3658,14 @@ type ListPublicSlotsRequest struct {
 	// Release 14.3: the jobs the customer chose. While the garage has an active
 	// bay, only the starts where the whole duration of these jobs fits and a bay
 	// of the needed type is free are listed. A customer moving a booking sends its
-	// own jobs. Without it every slot is one slot_minutes long.
+	// own jobs. A booking holds one bay: of the first job, in this order, whose
+	// bay type has an active bay in the garage; the other types are not checked
+	// (D58). A job whose bay type has no active bay needs no bay and counts
+	// against capacity_per_slot, but keeps its duration. Technicians are ignored.
+	// Without job_ids every slot is one slot_minutes long and bays are not
+	// checked, so for a garage that has active bays a listed start can still be
+	// refused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients
+	// should send job_ids.
 	JobIds        []string `protobuf:"bytes,4,rep,name=job_ids,json=jobIds,proto3" json:"job_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

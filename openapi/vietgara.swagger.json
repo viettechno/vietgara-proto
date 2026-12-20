@@ -2590,7 +2590,7 @@
           },
           {
             "name": "jobIds",
-            "description": "Release 14.3: the jobs the booking is for. While the garage has an active\nbay, a slot's length is the jobs' duration and a start is offered only when\nthe whole interval fits and a bay of the needed type is free (LLD 12.11).\nWithout it, or without bays, every slot is one slot_minutes long.",
+            "description": "Release 14.3: the jobs the booking is for. While the garage has an active\nbay, a slot's length is the jobs' duration and a start is offered only when\nthe whole interval fits and a bay of the needed type is free (LLD 12.11).\nA booking holds one bay: of the first job, in this order, whose bay type has\nan active bay in the garage; the other types are not checked (D58). A job\nwhose bay type has no active bay in the garage needs no bay and counts\nagainst capacity_per_slot, but keeps its duration.\nWithout job_ids, or without bays, every slot is one slot_minutes long and\nbays are not checked, so for a garage that has active bays a start of this\nlist can still be refused when booked (409 BOOKING_SLOT_FULL with\nnextFreeStarts): clients should send job_ids.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -2667,7 +2667,7 @@
         ]
       },
       "post": {
-        "summary": "A manual booking, which starts confirmed. The capacity is checked under a\nlock of the garage and the local day, so two requests cannot take the\nlast place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose\ndetails list the next free starts, unless overbook is set. Needs an\nIdempotency-Key header.",
+        "summary": "A manual booking, which starts confirmed. The capacity is checked under a\nlock of the garage and the local day, so two requests cannot take the\nlast place: a full slot is refused with 409 BOOKING_SLOT_FULL, whose\ndetails list the next free starts, unless overbook is set (which never\nallows a bay or a technician to be held twice). A booking holds one bay: of\nthe first job, in job_ids order, whose bay type has an active bay in the\ngarage; the other types are not checked (D58). Needs an Idempotency-Key\nheader.",
         "operationId": "BookingService_CreateBooking",
         "responses": {
           "200": {
@@ -13786,7 +13786,7 @@
           },
           {
             "name": "jobIds",
-            "description": "Release 14.3: the jobs the customer chose. While the garage has an active\nbay, only the starts where the whole duration of these jobs fits and a bay\nof the needed type is free are listed. A customer moving a booking sends its\nown jobs. Without it every slot is one slot_minutes long.",
+            "description": "Release 14.3: the jobs the customer chose. While the garage has an active\nbay, only the starts where the whole duration of these jobs fits and a bay\nof the needed type is free are listed. A customer moving a booking sends its\nown jobs. A booking holds one bay: of the first job, in this order, whose\nbay type has an active bay in the garage; the other types are not checked\n(D58). A job whose bay type has no active bay needs no bay and counts\nagainst capacity_per_slot, but keeps its duration. Technicians are ignored.\nWithout job_ids every slot is one slot_minutes long and bays are not\nchecked, so for a garage that has active bays a listed start can still be\nrefused when booked (409 BOOKING_SLOT_FULL with nextFreeStarts): clients\nshould send job_ids.",
             "in": "query",
             "required": false,
             "type": "array",
@@ -13947,7 +13947,7 @@
     },
     "/api/v1/public/bookings:reschedule": {
       "post": {
-        "summary": "Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until\nthe cancellation window closes. A confirmed booking goes back to requested\nunless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after\nthe window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a\nbooking that is not open, 409 BOOKING_SLOT_FULL, 422 VALIDATION_ERROR for a\nstart that is not on the slot list. Answers the booking.",
+        "summary": "Release 14.2 (FR-BKG-03, D9): moves a requested or confirmed booking until\nthe cancellation window closes. A confirmed booking goes back to requested\nunless the garage confirms by itself. 409 BOOKING_CANCEL_WINDOW_CLOSED after\nthe window (details: garagePhone), 409 BOOKING_INVALID_TRANSITION for a\nbooking that is not open, 409 BOOKING_SLOT_FULL (details: nextFreeStarts)\nwhen the new start has no free place, or no free bay of the type the jobs\nneed (the customer cannot name a bay: the booking keeps its bay when it is\nfree and otherwise takes the first free one), 422 VALIDATION_ERROR for a\nstart that is not on the slot list. A technician who is busy at the new time\nis cleared, never a 409 BOOKING_TECHNICIAN_CONFLICT: the rescheduled event\n(technician_changed) tells the staff. Answers the booking.",
         "operationId": "PublicBookingService_ReschedulePublicBooking",
         "responses": {
           "200": {
@@ -18489,7 +18489,7 @@
         },
         "bayType": {
           "$ref": "#/definitions/v1BayType",
-          "description": "Release 14.3 (R1): the type of bay the job needs, so a booking holds a bay\nof that type for the job's duration. UNSPECIFIED means no bay. An update\nthat names bay_type in its mask with UNSPECIFIED clears it."
+          "description": "Release 14.3 (R1): the type of bay the job needs, so a booking holds a bay\nof that type for the job's duration. UNSPECIFIED means no bay. An update\nthat names bay_type in its mask with UNSPECIFIED clears it. A type with no\nactive bay in the garage means the job needs no bay (it counts against the\ncapacity per slot and keeps its duration). Changing or clearing it does not\nplan existing bookings again: they keep their bay, or none."
         }
       },
       "description": "Job is one type of work of a garage (FR-CAT-05): a standard labor charge\nand the parts it usually needs.",

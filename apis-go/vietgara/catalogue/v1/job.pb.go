@@ -166,7 +166,10 @@ type Job struct {
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// Release 14.3 (R1): the type of bay the job needs, so a booking holds a bay
 	// of that type for the job's duration. UNSPECIFIED means no bay. An update
-	// that names bay_type in its mask with UNSPECIFIED clears it.
+	// that names bay_type in its mask with UNSPECIFIED clears it. A type with no
+	// active bay in the garage means the job needs no bay (it counts against the
+	// capacity per slot and keeps its duration). Changing or clearing it does not
+	// plan existing bookings again: they keep their bay, or none.
 	BayType       v1.BayType `protobuf:"varint,11,opt,name=bay_type,json=bayType,proto3,enum=vietgara.common.v1.BayType" json:"bay_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
