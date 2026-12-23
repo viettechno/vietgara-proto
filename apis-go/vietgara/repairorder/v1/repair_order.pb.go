@@ -375,13 +375,16 @@ type RepairOrder struct {
 	VehicleLicensePlate string `protobuf:"bytes,5,opt,name=vehicle_license_plate,json=vehicleLicensePlate,proto3" json:"vehicle_license_plate,omitempty"`
 	CustomerName        string `protobuf:"bytes,6,opt,name=customer_name,json=customerName,proto3" json:"customer_name,omitempty"`
 	// Rendered from the garage's repair_order_number_template (FR-TEN-05).
-	Number        string                 `protobuf:"bytes,7,opt,name=number,proto3" json:"number,omitempty"`
-	Status        RepairOrderStatus      `protobuf:"varint,8,opt,name=status,proto3,enum=vietgara.repairorder.v1.RepairOrderStatus" json:"status,omitempty"`
-	Lines         []*RepairOrderLine     `protobuf:"bytes,9,rep,name=lines,proto3" json:"lines,omitempty"`
-	TotalAmount   int64                  `protobuf:"varint,10,opt,name=total_amount,json=totalAmount,proto3" json:"total_amount,omitempty"`
-	ClosedAt      *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Number      string                 `protobuf:"bytes,7,opt,name=number,proto3" json:"number,omitempty"`
+	Status      RepairOrderStatus      `protobuf:"varint,8,opt,name=status,proto3,enum=vietgara.repairorder.v1.RepairOrderStatus" json:"status,omitempty"`
+	Lines       []*RepairOrderLine     `protobuf:"bytes,9,rep,name=lines,proto3" json:"lines,omitempty"`
+	TotalAmount int64                  `protobuf:"varint,10,opt,name=total_amount,json=totalAmount,proto3" json:"total_amount,omitempty"`
+	ClosedAt    *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
+	CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt   *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	// Who the order was made for, whose tax profiles its settlement can be billed
+	// to (FR-CUS-07). It stays when the vehicle changes owner.
+	CustomerId    string `protobuf:"bytes,14,opt,name=customer_id,json=customerId,proto3" json:"customer_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -505,6 +508,13 @@ func (x *RepairOrder) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *RepairOrder) GetCustomerId() string {
+	if x != nil {
+		return x.CustomerId
+	}
+	return ""
 }
 
 type ListRepairOrdersRequest struct {
@@ -1385,7 +1395,7 @@ const file_vietgara_repairorder_v1_repair_order_proto_rawDesc = "" +
 	"\f_item_ref_idB\n" +
 	"\n" +
 	"\b_unit_idB\t\n" +
-	"\a_job_id\"\xf7\x04\n" +
+	"\a_job_id\"\x9d\x05\n" +
 	"\vRepairOrder\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12 \n" +
 	"\tgarage_id\x18\x02 \x01(\tB\x03\xe0A\x03R\bgarageId\x12\x1e\n" +
@@ -1403,7 +1413,9 @@ const file_vietgara_repairorder_v1_repair_order_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tcreatedAt\x12>\n" +
 	"\n" +
-	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\"\xf4\x01\n" +
+	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\x12$\n" +
+	"\vcustomer_id\x18\x0e \x01(\tB\x03\xe0A\x03R\n" +
+	"customerId\"\xf4\x01\n" +
 	"\x17ListRepairOrdersRequest\x12 \n" +
 	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x02R\bgarageId\x12\x1d\n" +
 	"\n" +
