@@ -22615,6 +22615,11 @@
           "type": "string",
           "format": "date-time",
           "readOnly": true
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Who the order was made for, whose tax profiles its settlement can be billed\nto (FR-CUS-07). It stays when the vehicle changes owner.",
+          "readOnly": true
         }
       },
       "description": "RepairOrder is a repair job for one vehicle (FR-REP-01), either\nconverted from an approved quote (Release 1.2's ConvertQuote) or\ncreated directly for ad-hoc work.",

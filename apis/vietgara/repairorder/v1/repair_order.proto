@@ -96,6 +96,9 @@ message RepairOrder {
   google.protobuf.Timestamp closed_at = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp created_at = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
   google.protobuf.Timestamp updated_at = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Who the order was made for, whose tax profiles its settlement can be billed
+  // to (FR-CUS-07). It stays when the vehicle changes owner.
+  string customer_id = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message ListRepairOrdersRequest {
