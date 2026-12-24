@@ -47,7 +47,7 @@ enum BookingSource {
   BOOKING_SOURCE_PUBLIC = 1;
   // Staff created it by hand.
   BOOKING_SOURCE_STAFF = 2;
-  // The Customer App (Release 16.4).
+  // The Customer App (Release 17.4).
   BOOKING_SOURCE_APP = 3;
 }
 
@@ -899,7 +899,7 @@ message ListPublicSlotsResponse {
 message CreatePublicBookingRequest {
   string slug = 1 [(google.api.field_behavior) = REQUIRED];
   // name, e-mail and phone; the e-mail is required until phone verification
-  // arrives (Release 16.2).
+  // arrives (Release 17.2).
   BookingContact contact = 2 [(google.api.field_behavior) = REQUIRED];
   // The plate as typed.
   string vehicle_plate = 3 [(google.api.field_behavior) = REQUIRED];

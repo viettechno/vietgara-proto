@@ -15116,7 +15116,7 @@
       "properties": {
         "contact": {
           "$ref": "#/definitions/v1BookingContact",
-          "description": "name, e-mail and phone; the e-mail is required until phone verification\narrives (Release 16.2)."
+          "description": "name, e-mail and phone; the e-mail is required until phone verification\narrives (Release 17.2)."
         },
         "vehiclePlate": {
           "type": "string",
@@ -16058,7 +16058,7 @@
         "BOOKING_SOURCE_STAFF",
         "BOOKING_SOURCE_APP"
       ],
-      "description": "BookingSource is how a booking was made.\n\n - BOOKING_SOURCE_PUBLIC: The public booking page (Release 14.1).\n - BOOKING_SOURCE_STAFF: Staff created it by hand.\n - BOOKING_SOURCE_APP: The Customer App (Release 16.4)."
+      "description": "BookingSource is how a booking was made.\n\n - BOOKING_SOURCE_PUBLIC: The public booking page (Release 14.1).\n - BOOKING_SOURCE_STAFF: Staff created it by hand.\n - BOOKING_SOURCE_APP: The Customer App (Release 17.4)."
     },
     "v1BookingStatus": {
       "type": "string",
@@ -22227,7 +22227,7 @@
         },
         "channel": {
           "type": "string",
-          "description": "\"email\" today; push joins with Release 16.0.",
+          "description": "\"email\" today; push joins with Release 17.0.",
           "readOnly": true
         },
         "outcome": {
