@@ -172,7 +172,7 @@ const (
 	BookingSource_BOOKING_SOURCE_PUBLIC BookingSource = 1
 	// Staff created it by hand.
 	BookingSource_BOOKING_SOURCE_STAFF BookingSource = 2
-	// The Customer App (Release 16.4).
+	// The Customer App (Release 17.4).
 	BookingSource_BOOKING_SOURCE_APP BookingSource = 3
 )
 
@@ -3885,7 +3885,7 @@ type CreatePublicBookingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Slug  string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
 	// name, e-mail and phone; the e-mail is required until phone verification
-	// arrives (Release 16.2).
+	// arrives (Release 17.2).
 	Contact *BookingContact `protobuf:"bytes,2,opt,name=contact,proto3" json:"contact,omitempty"`
 	// The plate as typed.
 	VehiclePlate string `protobuf:"bytes,3,opt,name=vehicle_plate,json=vehiclePlate,proto3" json:"vehicle_plate,omitempty"`
