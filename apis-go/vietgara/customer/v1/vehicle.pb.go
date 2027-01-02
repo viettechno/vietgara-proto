@@ -223,7 +223,8 @@ type Vehicle struct {
 	// A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means
 	// the garage's default: a motorbike for a garage that services motorbikes
 	// only, otherwise a car. An update that names it must set CAR or
-	// MOTORBIKE; unset is refused with VALIDATION_ERROR. Never locked.
+	// MOTORBIKE; unset is refused with VALIDATION_ERROR. An update with no
+	// mask leaves it, and is_electric, unchanged. Never locked.
 	VehicleType VehicleType `protobuf:"varint,16,opt,name=vehicle_type,json=vehicleType,proto3,enum=vietgara.customer.v1.VehicleType" json:"vehicle_type,omitempty"`
 	// An electric vehicle. Never locked.
 	IsElectric    bool `protobuf:"varint,17,opt,name=is_electric,json=isElectric,proto3" json:"is_electric,omitempty"`

@@ -468,6 +468,7 @@ type Garage struct {
 	// changed with PERMISSION_GARAGE_WRITE; changing it later changes no
 	// vehicle and adds no catalogue. Unset on create means CARS; an update
 	// that names it must set a value, or it is refused with VALIDATION_ERROR.
+	// An update with no mask leaves it, and simple_mode, unchanged.
 	ServicedVehicles ServicedVehicles `protobuf:"varint,23,opt,name=serviced_vehicles,json=servicedVehicles,proto3,enum=vietgara.tenant.v1.ServicedVehicles" json:"serviced_vehicles,omitempty"`
 	// Simple mode (FR-TEN-08, Release 15.0): the owner web hides the
 	// advanced screens. The server behaves the same in both modes.
