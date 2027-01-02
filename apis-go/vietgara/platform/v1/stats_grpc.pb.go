@@ -19,9 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PlatformStatsService_GetSignupStats_FullMethodName   = "/vietgara.platform.v1.PlatformStatsService/GetSignupStats"
-	PlatformStatsService_GetLicenseStats_FullMethodName  = "/vietgara.platform.v1.PlatformStatsService/GetLicenseStats"
-	PlatformStatsService_GetActivityStats_FullMethodName = "/vietgara.platform.v1.PlatformStatsService/GetActivityStats"
+	PlatformStatsService_GetSignupStats_FullMethodName    = "/vietgara.platform.v1.PlatformStatsService/GetSignupStats"
+	PlatformStatsService_GetLicenseStats_FullMethodName   = "/vietgara.platform.v1.PlatformStatsService/GetLicenseStats"
+	PlatformStatsService_GetActivityStats_FullMethodName  = "/vietgara.platform.v1.PlatformStatsService/GetActivityStats"
+	PlatformStatsService_ListGaragesAtRisk_FullMethodName = "/vietgara.platform.v1.PlatformStatsService/ListGaragesAtRisk"
 )
 
 // PlatformStatsServiceClient is the client API for PlatformStatsService service.
@@ -35,6 +36,9 @@ type PlatformStatsServiceClient interface {
 	GetSignupStats(ctx context.Context, in *GetSignupStatsRequest, opts ...grpc.CallOption) (*GetSignupStatsResponse, error)
 	GetLicenseStats(ctx context.Context, in *GetLicenseStatsRequest, opts ...grpc.CallOption) (*GetLicenseStatsResponse, error)
 	GetActivityStats(ctx context.Context, in *GetActivityStatsRequest, opts ...grpc.CallOption) (*GetActivityStatsResponse, error)
+	// The garages to call: guarded by garage_directory.read, since it names
+	// garages and owners (Release 14.5, LLD PA16).
+	ListGaragesAtRisk(ctx context.Context, in *ListGaragesAtRiskRequest, opts ...grpc.CallOption) (*ListGaragesAtRiskResponse, error)
 }
 
 type platformStatsServiceClient struct {
@@ -75,6 +79,16 @@ func (c *platformStatsServiceClient) GetActivityStats(ctx context.Context, in *G
 	return out, nil
 }
 
+func (c *platformStatsServiceClient) ListGaragesAtRisk(ctx context.Context, in *ListGaragesAtRiskRequest, opts ...grpc.CallOption) (*ListGaragesAtRiskResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListGaragesAtRiskResponse)
+	err := c.cc.Invoke(ctx, PlatformStatsService_ListGaragesAtRisk_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PlatformStatsServiceServer is the server API for PlatformStatsService service.
 // All implementations must embed UnimplementedPlatformStatsServiceServer
 // for forward compatibility.
@@ -86,6 +100,9 @@ type PlatformStatsServiceServer interface {
 	GetSignupStats(context.Context, *GetSignupStatsRequest) (*GetSignupStatsResponse, error)
 	GetLicenseStats(context.Context, *GetLicenseStatsRequest) (*GetLicenseStatsResponse, error)
 	GetActivityStats(context.Context, *GetActivityStatsRequest) (*GetActivityStatsResponse, error)
+	// The garages to call: guarded by garage_directory.read, since it names
+	// garages and owners (Release 14.5, LLD PA16).
+	ListGaragesAtRisk(context.Context, *ListGaragesAtRiskRequest) (*ListGaragesAtRiskResponse, error)
 	mustEmbedUnimplementedPlatformStatsServiceServer()
 }
 
@@ -104,6 +121,9 @@ func (UnimplementedPlatformStatsServiceServer) GetLicenseStats(context.Context, 
 }
 func (UnimplementedPlatformStatsServiceServer) GetActivityStats(context.Context, *GetActivityStatsRequest) (*GetActivityStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetActivityStats not implemented")
+}
+func (UnimplementedPlatformStatsServiceServer) ListGaragesAtRisk(context.Context, *ListGaragesAtRiskRequest) (*ListGaragesAtRiskResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListGaragesAtRisk not implemented")
 }
 func (UnimplementedPlatformStatsServiceServer) mustEmbedUnimplementedPlatformStatsServiceServer() {}
 func (UnimplementedPlatformStatsServiceServer) testEmbeddedByValue()                              {}
@@ -180,6 +200,24 @@ func _PlatformStatsService_GetActivityStats_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PlatformStatsService_ListGaragesAtRisk_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGaragesAtRiskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PlatformStatsServiceServer).ListGaragesAtRisk(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PlatformStatsService_ListGaragesAtRisk_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PlatformStatsServiceServer).ListGaragesAtRisk(ctx, req.(*ListGaragesAtRiskRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PlatformStatsService_ServiceDesc is the grpc.ServiceDesc for PlatformStatsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -198,6 +236,10 @@ var PlatformStatsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetActivityStats",
 			Handler:    _PlatformStatsService_GetActivityStats_Handler,
+		},
+		{
+			MethodName: "ListGaragesAtRisk",
+			Handler:    _PlatformStatsService_ListGaragesAtRisk_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

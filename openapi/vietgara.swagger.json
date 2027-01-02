@@ -1284,13 +1284,15 @@
         "parameters": [
           {
             "name": "period",
+            "description": " - STATS_PERIOD_WEEK: ISO weeks, Monday to Sunday, labelled \"2027-W01\" (Release 14.5, LLD PA13).",
             "in": "query",
             "required": true,
             "type": "string",
             "enum": [
               "STATS_PERIOD_DAY",
               "STATS_PERIOD_MONTH",
-              "STATS_PERIOD_YEAR"
+              "STATS_PERIOD_YEAR",
+              "STATS_PERIOD_WEEK"
             ]
           },
           {
@@ -1304,6 +1306,47 @@
             "in": "query",
             "required": true,
             "type": "string"
+          }
+        ],
+        "tags": [
+          "PlatformStatsService"
+        ]
+      }
+    },
+    "/api/v1/admin/stats/garages-at-risk": {
+      "get": {
+        "summary": "The garages to call: guarded by garage_directory.read, since it names\ngarages and owners (Release 14.5, LLD PA16).",
+        "operationId": "PlatformStatsService_ListGaragesAtRisk",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1ListGaragesAtRiskResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "description": "1-based; 1 when not set.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
+          },
+          {
+            "name": "pageSize",
+            "description": "20 when not set, at most 100.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int32"
           }
         ],
         "tags": [
@@ -1331,13 +1374,15 @@
         "parameters": [
           {
             "name": "period",
+            "description": " - STATS_PERIOD_WEEK: ISO weeks, Monday to Sunday, labelled \"2027-W01\" (Release 14.5, LLD PA13).",
             "in": "query",
             "required": true,
             "type": "string",
             "enum": [
               "STATS_PERIOD_DAY",
               "STATS_PERIOD_MONTH",
-              "STATS_PERIOD_YEAR"
+              "STATS_PERIOD_YEAR",
+              "STATS_PERIOD_WEEK"
             ]
           },
           {
@@ -1378,18 +1423,20 @@
         "parameters": [
           {
             "name": "period",
+            "description": " - STATS_PERIOD_WEEK: ISO weeks, Monday to Sunday, labelled \"2027-W01\" (Release 14.5, LLD PA13).",
             "in": "query",
             "required": true,
             "type": "string",
             "enum": [
               "STATS_PERIOD_DAY",
               "STATS_PERIOD_MONTH",
-              "STATS_PERIOD_YEAR"
+              "STATS_PERIOD_YEAR",
+              "STATS_PERIOD_WEEK"
             ]
           },
           {
             "name": "from",
-            "description": "Inclusive, \"YYYY-MM-DD\" in Vietnam time. At most 366 days by day, 120\nmonths by month and 20 years by year. from and to need not fall on a\nbucket's start: a bucket cut by the range counts only its part inside it\nand keeps its calendar label.",
+            "description": "Inclusive, \"YYYY-MM-DD\" in Vietnam time. At most 366 days by day, 156\nweeks by week, 120 months by month and 20 years by year. from and to need not fall on a\nbucket's start: a bucket cut by the range counts only its part inside it\nand keeps its calendar label.",
             "in": "query",
             "required": true,
             "type": "string"
@@ -15652,6 +15699,12 @@
           "format": "int32",
           "description": "Garages that created at least one of them; in totals, each garage\ncounts once over the whole range.",
           "readOnly": true
+        },
+        "activeUsers": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Users who worked in a garage in the bucket, each once (LLD PA15).",
+          "readOnly": true
         }
       },
       "description": "ActivityFigures are the documents of a bucket or a range (FR-ADM-03)."
@@ -17725,6 +17778,57 @@
       },
       "description": "GarageAccess is what the signed-in user may do in the garage."
     },
+    "v1GarageAtRisk": {
+      "type": "object",
+      "properties": {
+        "garageId": {
+          "type": "string",
+          "readOnly": true
+        },
+        "garageName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "ownerName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "ownerEmail": {
+          "type": "string",
+          "readOnly": true
+        },
+        "planName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "description": "trial, active or past_due.",
+          "readOnly": true
+        },
+        "periodEnd": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "garageCreatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "readOnly": true
+        },
+        "lastTransactionAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Absent when the garage has no transaction yet.",
+          "readOnly": true
+        },
+        "reason": {
+          "$ref": "#/definitions/v1GarageRisk",
+          "readOnly": true
+        }
+      },
+      "description": "A garage at risk, with its owner and subscription; never a document."
+    },
     "v1GarageDirectoryEntry": {
       "type": "object",
       "properties": {
@@ -17794,6 +17898,14 @@
       },
       "description": "GarageLink is a garage's customer profile that is linked, or is waiting to\nbe linked, to the signed-in user (FR-CUS-06, FR-CAPP-05). Suppliers never\nappear here."
     },
+    "v1GarageRisk": {
+      "type": "string",
+      "enum": [
+        "GARAGE_RISK_NO_TRANSACTION_YET",
+        "GARAGE_RISK_INACTIVE"
+      ],
+      "description": "Why a garage is at risk (LLD PA16).\n\n - GARAGE_RISK_NO_TRANSACTION_YET: No transaction yet, 7 days or more after the garage was created.\n - GARAGE_RISK_INACTIVE: The last transaction is 14 days old or more."
+    },
     "v1GarageStatus": {
       "type": "string",
       "enum": [
@@ -17822,6 +17934,11 @@
           "type": "integer",
           "format": "int32",
           "description": "Garages that created at least one of them in the last 30 days."
+        },
+        "activeUsersNow": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Users who worked in a garage in the last 7 days, today included (LLD PA15)."
         }
       }
     },
@@ -18202,6 +18319,10 @@
         "previousTotals": {
           "$ref": "#/definitions/v1SignupFigures",
           "description": "Over the range just before (LLD PA5): for DAY the same number of days\nending at from; for MONTH and YEAR both ends moved back by the number of\nbuckets, a missing day (February 30) becoming the first of the next month."
+        },
+        "funnel": {
+          "$ref": "#/definitions/v1SignupFunnel",
+          "description": "The activation funnel of the users who signed up in the range."
         }
       }
     },
@@ -19078,6 +19199,22 @@
             "type": "object",
             "$ref": "#/definitions/v1SupportGrant"
           }
+        }
+      }
+    },
+    "v1ListGaragesAtRiskResponse": {
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1GarageAtRisk"
+          },
+          "description": "Sorted by the end of the period, soonest first, then by garage name."
+        },
+        "pagination": {
+          "$ref": "#/definitions/v1Pagination"
         }
       }
     },
@@ -23668,9 +23805,46 @@
           "type": "integer",
           "format": "int32",
           "readOnly": true
+        },
+        "activatedGarages": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Garages whose first quote, repair order or settlement was created in the\nbucket (LLD PA14).",
+          "readOnly": true
         }
       },
       "description": "SignupFigures are the sign-ups of a bucket or a range (FR-ADM-01)."
+    },
+    "v1SignupFunnel": {
+      "type": "object",
+      "properties": {
+        "signedUp": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "verified": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "withGarage": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "withTransaction": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "converted": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        }
+      },
+      "description": "The users who signed up in a range, then how many of them reached each step\nby the time of the request (LLD PA14). Each step counts only the users of the\nstep before, so the funnel never widens."
     },
     "v1SignupPoint": {
       "type": "object",
@@ -23829,9 +24003,10 @@
       "enum": [
         "STATS_PERIOD_DAY",
         "STATS_PERIOD_MONTH",
-        "STATS_PERIOD_YEAR"
+        "STATS_PERIOD_YEAR",
+        "STATS_PERIOD_WEEK"
       ],
-      "description": "StatsPeriod is the bucket of the platform figures (FR-ADM-01..03)."
+      "description": "StatsPeriod is the bucket of the platform figures (FR-ADM-01..03).\n\n - STATS_PERIOD_WEEK: ISO weeks, Monday to Sunday, labelled \"2027-W01\" (Release 14.5, LLD PA13)."
     },
     "v1StockCount": {
       "type": "object",
