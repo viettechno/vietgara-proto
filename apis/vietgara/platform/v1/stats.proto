@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package vietgara.platform.v1;
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package = "github.com/viettechno/vietgara-proto/apis-go/vietgara/platform/v1;platformv1";
+
+// StatsPeriod is the bucket of the platform figures (FR-ADM-01..03).
+enum StatsPeriod {
+  STATS_PERIOD_UNSPECIFIED = 0;
+  STATS_PERIOD_DAY = 1;
+  STATS_PERIOD_MONTH = 2;
+  STATS_PERIOD_YEAR = 3;
+}
+
+// SignupFigures are the sign-ups of a bucket or a range (FR-ADM-01).
+message SignupFigures {
+  int32 new_users = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Users whose e-mail was verified; a Google sign-up counts when created.
+  int32 verified_users = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 new_garages = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message SignupPoint {
+  // The bucket's start: "2027-01-02" (day), "2027-01" (month), "2027" (year).
+  string period_label = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  SignupFigures figures = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message GetSignupStatsRequest {
+  StatsPeriod period = 1 [(google.api.field_behavior) = REQUIRED];
+  // Inclusive, "YYYY-MM-DD" in Vietnam time. At most 366 days by day, 120
+  // months by month and 20 years by year. from and to need not fall on a
+  // bucket's start: a bucket cut by the range counts only its part inside it
+  // and keeps its calendar label.
+  string from = 2 [(google.api.field_behavior) = REQUIRED];
+  // Exclusive, "YYYY-MM-DD", after from.
+  string to = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetSignupStatsResponse {
+  // One per bucket, oldest first, zeros included.
+  repeated SignupPoint points = 1;
+  SignupFigures totals = 2;
+  // Over the range just before (LLD PA5): for DAY the same number of days
+  // ending at from; for MONTH and YEAR both ends moved back by the number of
+  // buckets, a missing day (February 30) becoming the first of the next month.
+  SignupFigures previous_totals = 3;
+}
+
+// LicenseFigures are the licence changes of a bucket or a range (FR-ADM-02).
+message LicenseFigures {
+  // Subscriptions created; each starts as a trial.
+  int32 new_trials = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Plan changes out of the trial plan (the plan with trial days), whatever
+  // the status was.
+  int32 conversions = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Other plan changes, to a plan of a higher or a lower yearly price.
+  int32 upgrades = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 downgrades = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Status changes into past due, suspended and cancelled.
+  int32 past_due = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 suspended = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 cancelled = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message LicensePoint {
+  string period_label = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  LicenseFigures figures = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// PlanSubscriptions counts the subscriptions of one plan in one status at
+// the time of the request.
+message PlanSubscriptions {
+  string plan_code = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  string plan_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // "trial", "active" or "past_due".
+  string status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message GetLicenseStatsRequest {
+  StatsPeriod period = 1 [(google.api.field_behavior) = REQUIRED];
+  string from = 2 [(google.api.field_behavior) = REQUIRED];
+  string to = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetLicenseStatsResponse {
+  repeated LicensePoint points = 1;
+  LicenseFigures totals = 2;
+  LicenseFigures previous_totals = 3;
+  // At the time of the request, whatever the range.
+  repeated PlanSubscriptions subscriptions_by_plan = 4;
+}
+
+// ActivityFigures are the documents of a bucket or a range (FR-ADM-03).
+message ActivityFigures {
+  int32 quotes = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 repair_orders = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 settlements = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // quotes + repair_orders + settlements.
+  int32 transactions = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Garages that created at least one of them; in totals, each garage
+  // counts once over the whole range.
+  int32 active_garages = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message ActivityPoint {
+  string period_label = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  ActivityFigures figures = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+message GetActivityStatsRequest {
+  StatsPeriod period = 1 [(google.api.field_behavior) = REQUIRED];
+  string from = 2 [(google.api.field_behavior) = REQUIRED];
+  string to = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetActivityStatsResponse {
+  repeated ActivityPoint points = 1;
+  ActivityFigures totals = 2;
+  ActivityFigures previous_totals = 3;
+  // Garages that created at least one of them in the last 30 days.
+  int32 active_garages_now = 4;
+}
+
+// PlatformStatsService serves the aggregate figures of the platform to its
+// staff (FR-ADM-01..03). Counts only, never a garage's data; test users and
+// platform staff are left out. Every call needs PLATFORM_PERMISSION_STATS_READ.
+service PlatformStatsService {
+  rpc GetSignupStats(GetSignupStatsRequest) returns (GetSignupStatsResponse) {
+    option (google.api.http) = {get: "/api/v1/admin/stats/signups"};
+  }
+
+  rpc GetLicenseStats(GetLicenseStatsRequest) returns (GetLicenseStatsResponse) {
+    option (google.api.http) = {get: "/api/v1/admin/stats/licenses"};
+  }
+
+  rpc GetActivityStats(GetActivityStatsRequest) returns (GetActivityStatsResponse) {
+    option (google.api.http) = {get: "/api/v1/admin/stats/activity"};
+  }
+}

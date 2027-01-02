@@ -131,6 +131,10 @@
       "description": "PlatformAccessService is the signed-in user's own side of platform access:\nwhat they may do, and the invitations they received. It needs no platform\npermission, so a user about to become admin staff can answer an invitation."
     },
     {
+      "name": "PlatformStatsService",
+      "description": "PlatformStatsService serves the aggregate figures of the platform to its\nstaff (FR-ADM-01..03). Counts only, never a garage's data; test users and\nplatform staff are left out. Every call needs PLATFORM_PERMISSION_STATS_READ."
+    },
+    {
       "name": "QuoteService",
       "description": "QuoteService manages quotes (FRD 3.5). Reads need PERMISSION_QUOTE_READ,\nchanges PERMISSION_QUOTE_WRITE."
     },
@@ -1257,6 +1261,149 @@
         },
         "tags": [
           "PlatformStaffService"
+        ]
+      }
+    },
+    "/api/v1/admin/stats/activity": {
+      "get": {
+        "operationId": "PlatformStatsService_GetActivityStats",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetActivityStatsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "STATS_PERIOD_DAY",
+              "STATS_PERIOD_MONTH",
+              "STATS_PERIOD_YEAR"
+            ]
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PlatformStatsService"
+        ]
+      }
+    },
+    "/api/v1/admin/stats/licenses": {
+      "get": {
+        "operationId": "PlatformStatsService_GetLicenseStats",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetLicenseStatsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "STATS_PERIOD_DAY",
+              "STATS_PERIOD_MONTH",
+              "STATS_PERIOD_YEAR"
+            ]
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PlatformStatsService"
+        ]
+      }
+    },
+    "/api/v1/admin/stats/signups": {
+      "get": {
+        "operationId": "PlatformStatsService_GetSignupStats",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/v1GetSignupStatsResponse"
+            }
+          },
+          "default": {
+            "description": "Error (API Specification Section 1.1).",
+            "schema": {
+              "$ref": "#/definitions/v1ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "type": "string",
+            "enum": [
+              "STATS_PERIOD_DAY",
+              "STATS_PERIOD_MONTH",
+              "STATS_PERIOD_YEAR"
+            ]
+          },
+          {
+            "name": "from",
+            "description": "Inclusive, \"YYYY-MM-DD\" in Vietnam time. At most 366 days by day, 120\nmonths by month and 20 years by year. from and to need not fall on a\nbucket's start: a bucket cut by the range counts only its part inside it\nand keeps its calendar label.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          },
+          {
+            "name": "to",
+            "description": "Exclusive, \"YYYY-MM-DD\", after from.",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "PlatformStatsService"
         ]
       }
     },
@@ -15476,6 +15623,52 @@
         }
       }
     },
+    "v1ActivityFigures": {
+      "type": "object",
+      "properties": {
+        "quotes": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "repairOrders": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "settlements": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "transactions": {
+          "type": "integer",
+          "format": "int32",
+          "description": "quotes + repair_orders + settlements.",
+          "readOnly": true
+        },
+        "activeGarages": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Garages that created at least one of them; in totals, each garage\ncounts once over the whole range.",
+          "readOnly": true
+        }
+      },
+      "description": "ActivityFigures are the documents of a bucket or a range (FR-ADM-03)."
+    },
+    "v1ActivityPoint": {
+      "type": "object",
+      "properties": {
+        "periodLabel": {
+          "type": "string",
+          "readOnly": true
+        },
+        "figures": {
+          "$ref": "#/definitions/v1ActivityFigures",
+          "readOnly": true
+        }
+      }
+    },
     "v1AddPartImageResponse": {
       "type": "object",
       "properties": {
@@ -17609,6 +17802,29 @@
       ],
       "description": "GarageStatus: an inactive garage is hidden from staff and read-only for\nits owner until reactivated (FR-TEN-02)."
     },
+    "v1GetActivityStatsResponse": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1ActivityPoint"
+          }
+        },
+        "totals": {
+          "$ref": "#/definitions/v1ActivityFigures"
+        },
+        "previousTotals": {
+          "$ref": "#/definitions/v1ActivityFigures"
+        },
+        "activeGaragesNow": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Garages that created at least one of them in the last 30 days."
+        }
+      }
+    },
     "v1GetCustomerResponse": {
       "type": "object",
       "properties": {
@@ -17667,6 +17883,32 @@
       "properties": {
         "job": {
           "$ref": "#/definitions/v1Job"
+        }
+      }
+    },
+    "v1GetLicenseStatsResponse": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1LicensePoint"
+          }
+        },
+        "totals": {
+          "$ref": "#/definitions/v1LicenseFigures"
+        },
+        "previousTotals": {
+          "$ref": "#/definitions/v1LicenseFigures"
+        },
+        "subscriptionsByPlan": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1PlanSubscriptions"
+          },
+          "description": "At the time of the request, whatever the range."
         }
       }
     },
@@ -17940,6 +18182,26 @@
       "properties": {
         "settlement": {
           "$ref": "#/definitions/v1Settlement"
+        }
+      }
+    },
+    "v1GetSignupStatsResponse": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/v1SignupPoint"
+          },
+          "description": "One per bucket, oldest first, zeros included."
+        },
+        "totals": {
+          "$ref": "#/definitions/v1SignupFigures"
+        },
+        "previousTotals": {
+          "$ref": "#/definitions/v1SignupFigures",
+          "description": "Over the range just before (LLD PA5): for DAY the same number of days\nending at from; for MONTH and YEAR both ends moved back by the number of\nbuckets, a missing day (February 30) becoming the first of the next month."
         }
       }
     },
@@ -18555,6 +18817,64 @@
         "partId",
         "quantity"
       ]
+    },
+    "v1LicenseFigures": {
+      "type": "object",
+      "properties": {
+        "newTrials": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Subscriptions created; each starts as a trial.",
+          "readOnly": true
+        },
+        "conversions": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Plan changes out of the trial plan (the plan with trial days), whatever\nthe status was.",
+          "readOnly": true
+        },
+        "upgrades": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Other plan changes, to a plan of a higher or a lower yearly price.",
+          "readOnly": true
+        },
+        "downgrades": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "pastDue": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Status changes into past due, suspended and cancelled.",
+          "readOnly": true
+        },
+        "suspended": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "cancelled": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        }
+      },
+      "description": "LicenseFigures are the licence changes of a bucket or a range (FR-ADM-02)."
+    },
+    "v1LicensePoint": {
+      "type": "object",
+      "properties": {
+        "periodLabel": {
+          "type": "string",
+          "readOnly": true
+        },
+        "figures": {
+          "$ref": "#/definitions/v1LicenseFigures",
+          "readOnly": true
+        }
+      }
     },
     "v1LinkGoogleRequest": {
       "type": "object",
@@ -20632,6 +20952,30 @@
         "PLAN_PAYMENT_STATUS_CANCELLED"
       ],
       "description": "PlanPaymentStatus is the state of a payment request (LLD 3.3).\n\n - PLAN_PAYMENT_STATUS_AWAITING_PAYMENT: Quoted, with its transfer reference; the owner has not declared the\ntransfer yet. A new request replaces it.\n - PLAN_PAYMENT_STATUS_SUBMITTED: The owner declared the transfer; a platform admin reviews it.\n - PLAN_PAYMENT_STATUS_APPROVED: Approved: the plan applied at once."
+    },
+    "v1PlanSubscriptions": {
+      "type": "object",
+      "properties": {
+        "planCode": {
+          "type": "string",
+          "readOnly": true
+        },
+        "planName": {
+          "type": "string",
+          "readOnly": true
+        },
+        "status": {
+          "type": "string",
+          "description": "\"trial\", \"active\" or \"past_due\".",
+          "readOnly": true
+        },
+        "count": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        }
+      },
+      "description": "PlanSubscriptions counts the subscriptions of one plan in one status at\nthe time of the request."
     },
     "v1PlatformAuditEntry": {
       "type": "object",
@@ -23306,6 +23650,42 @@
         }
       }
     },
+    "v1SignupFigures": {
+      "type": "object",
+      "properties": {
+        "newUsers": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        },
+        "verifiedUsers": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Users whose e-mail was verified; a Google sign-up counts when created.",
+          "readOnly": true
+        },
+        "newGarages": {
+          "type": "integer",
+          "format": "int32",
+          "readOnly": true
+        }
+      },
+      "description": "SignupFigures are the sign-ups of a bucket or a range (FR-ADM-01)."
+    },
+    "v1SignupPoint": {
+      "type": "object",
+      "properties": {
+        "periodLabel": {
+          "type": "string",
+          "description": "The bucket's start: \"2027-01-02\" (day), \"2027-01\" (month), \"2027\" (year).",
+          "readOnly": true
+        },
+        "figures": {
+          "$ref": "#/definitions/v1SignupFigures",
+          "readOnly": true
+        }
+      }
+    },
     "v1Staff": {
       "type": "object",
       "properties": {
@@ -23443,6 +23823,15 @@
         "STAFF_STATUS_INACTIVE"
       ],
       "description": "StaffStatus: inactive staff keep their record but lose access."
+    },
+    "v1StatsPeriod": {
+      "type": "string",
+      "enum": [
+        "STATS_PERIOD_DAY",
+        "STATS_PERIOD_MONTH",
+        "STATS_PERIOD_YEAR"
+      ],
+      "description": "StatsPeriod is the bucket of the platform figures (FR-ADM-01..03)."
     },
     "v1StockCount": {
       "type": "object",
