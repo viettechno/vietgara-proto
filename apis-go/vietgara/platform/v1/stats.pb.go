@@ -7,9 +7,11 @@
 package platformv1
 
 import (
+	v1 "github.com/viettechno/vietgara-proto/apis-go/vietgara/common/v1"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -30,6 +32,8 @@ const (
 	StatsPeriod_STATS_PERIOD_DAY         StatsPeriod = 1
 	StatsPeriod_STATS_PERIOD_MONTH       StatsPeriod = 2
 	StatsPeriod_STATS_PERIOD_YEAR        StatsPeriod = 3
+	// ISO weeks, Monday to Sunday, labelled "2027-W01" (Release 14.5, LLD PA13).
+	StatsPeriod_STATS_PERIOD_WEEK StatsPeriod = 4
 )
 
 // Enum value maps for StatsPeriod.
@@ -39,12 +43,14 @@ var (
 		1: "STATS_PERIOD_DAY",
 		2: "STATS_PERIOD_MONTH",
 		3: "STATS_PERIOD_YEAR",
+		4: "STATS_PERIOD_WEEK",
 	}
 	StatsPeriod_value = map[string]int32{
 		"STATS_PERIOD_UNSPECIFIED": 0,
 		"STATS_PERIOD_DAY":         1,
 		"STATS_PERIOD_MONTH":       2,
 		"STATS_PERIOD_YEAR":        3,
+		"STATS_PERIOD_WEEK":        4,
 	}
 )
 
@@ -75,6 +81,58 @@ func (StatsPeriod) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{0}
 }
 
+// Why a garage is at risk (LLD PA16).
+type GarageRisk int32
+
+const (
+	GarageRisk_GARAGE_RISK_UNSPECIFIED GarageRisk = 0
+	// No transaction yet, 7 days or more after the garage was created.
+	GarageRisk_GARAGE_RISK_NO_TRANSACTION_YET GarageRisk = 1
+	// The last transaction is 14 days old or more.
+	GarageRisk_GARAGE_RISK_INACTIVE GarageRisk = 2
+)
+
+// Enum value maps for GarageRisk.
+var (
+	GarageRisk_name = map[int32]string{
+		0: "GARAGE_RISK_UNSPECIFIED",
+		1: "GARAGE_RISK_NO_TRANSACTION_YET",
+		2: "GARAGE_RISK_INACTIVE",
+	}
+	GarageRisk_value = map[string]int32{
+		"GARAGE_RISK_UNSPECIFIED":        0,
+		"GARAGE_RISK_NO_TRANSACTION_YET": 1,
+		"GARAGE_RISK_INACTIVE":           2,
+	}
+)
+
+func (x GarageRisk) Enum() *GarageRisk {
+	p := new(GarageRisk)
+	*p = x
+	return p
+}
+
+func (x GarageRisk) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (GarageRisk) Descriptor() protoreflect.EnumDescriptor {
+	return file_vietgara_platform_v1_stats_proto_enumTypes[1].Descriptor()
+}
+
+func (GarageRisk) Type() protoreflect.EnumType {
+	return &file_vietgara_platform_v1_stats_proto_enumTypes[1]
+}
+
+func (x GarageRisk) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use GarageRisk.Descriptor instead.
+func (GarageRisk) EnumDescriptor() ([]byte, []int) {
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{1}
+}
+
 // SignupFigures are the sign-ups of a bucket or a range (FR-ADM-01).
 type SignupFigures struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -82,8 +140,11 @@ type SignupFigures struct {
 	// Users whose e-mail was verified; a Google sign-up counts when created.
 	VerifiedUsers int32 `protobuf:"varint,2,opt,name=verified_users,json=verifiedUsers,proto3" json:"verified_users,omitempty"`
 	NewGarages    int32 `protobuf:"varint,3,opt,name=new_garages,json=newGarages,proto3" json:"new_garages,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Garages whose first quote, repair order or settlement was created in the
+	// bucket (LLD PA14).
+	ActivatedGarages int32 `protobuf:"varint,4,opt,name=activated_garages,json=activatedGarages,proto3" json:"activated_garages,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *SignupFigures) Reset() {
@@ -137,6 +198,92 @@ func (x *SignupFigures) GetNewGarages() int32 {
 	return 0
 }
 
+func (x *SignupFigures) GetActivatedGarages() int32 {
+	if x != nil {
+		return x.ActivatedGarages
+	}
+	return 0
+}
+
+// The users who signed up in a range, then how many of them reached each step
+// by the time of the request (LLD PA14). Each step counts only the users of the
+// step before, so the funnel never widens.
+type SignupFunnel struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SignedUp        int32                  `protobuf:"varint,1,opt,name=signed_up,json=signedUp,proto3" json:"signed_up,omitempty"`
+	Verified        int32                  `protobuf:"varint,2,opt,name=verified,proto3" json:"verified,omitempty"`
+	WithGarage      int32                  `protobuf:"varint,3,opt,name=with_garage,json=withGarage,proto3" json:"with_garage,omitempty"`
+	WithTransaction int32                  `protobuf:"varint,4,opt,name=with_transaction,json=withTransaction,proto3" json:"with_transaction,omitempty"`
+	Converted       int32                  `protobuf:"varint,5,opt,name=converted,proto3" json:"converted,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SignupFunnel) Reset() {
+	*x = SignupFunnel{}
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignupFunnel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignupFunnel) ProtoMessage() {}
+
+func (x *SignupFunnel) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignupFunnel.ProtoReflect.Descriptor instead.
+func (*SignupFunnel) Descriptor() ([]byte, []int) {
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *SignupFunnel) GetSignedUp() int32 {
+	if x != nil {
+		return x.SignedUp
+	}
+	return 0
+}
+
+func (x *SignupFunnel) GetVerified() int32 {
+	if x != nil {
+		return x.Verified
+	}
+	return 0
+}
+
+func (x *SignupFunnel) GetWithGarage() int32 {
+	if x != nil {
+		return x.WithGarage
+	}
+	return 0
+}
+
+func (x *SignupFunnel) GetWithTransaction() int32 {
+	if x != nil {
+		return x.WithTransaction
+	}
+	return 0
+}
+
+func (x *SignupFunnel) GetConverted() int32 {
+	if x != nil {
+		return x.Converted
+	}
+	return 0
+}
+
 type SignupPoint struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The bucket's start: "2027-01-02" (day), "2027-01" (month), "2027" (year).
@@ -148,7 +295,7 @@ type SignupPoint struct {
 
 func (x *SignupPoint) Reset() {
 	*x = SignupPoint{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[1]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -160,7 +307,7 @@ func (x *SignupPoint) String() string {
 func (*SignupPoint) ProtoMessage() {}
 
 func (x *SignupPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[1]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -173,7 +320,7 @@ func (x *SignupPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignupPoint.ProtoReflect.Descriptor instead.
 func (*SignupPoint) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{1}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SignupPoint) GetPeriodLabel() string {
@@ -193,8 +340,8 @@ func (x *SignupPoint) GetFigures() *SignupFigures {
 type GetSignupStatsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Period StatsPeriod            `protobuf:"varint,1,opt,name=period,proto3,enum=vietgara.platform.v1.StatsPeriod" json:"period,omitempty"`
-	// Inclusive, "YYYY-MM-DD" in Vietnam time. At most 366 days by day, 120
-	// months by month and 20 years by year. from and to need not fall on a
+	// Inclusive, "YYYY-MM-DD" in Vietnam time. At most 366 days by day, 156
+	// weeks by week, 120 months by month and 20 years by year. from and to need not fall on a
 	// bucket's start: a bucket cut by the range counts only its part inside it
 	// and keeps its calendar label.
 	From string `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
@@ -206,7 +353,7 @@ type GetSignupStatsRequest struct {
 
 func (x *GetSignupStatsRequest) Reset() {
 	*x = GetSignupStatsRequest{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[2]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -218,7 +365,7 @@ func (x *GetSignupStatsRequest) String() string {
 func (*GetSignupStatsRequest) ProtoMessage() {}
 
 func (x *GetSignupStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[2]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -231,7 +378,7 @@ func (x *GetSignupStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSignupStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetSignupStatsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{2}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetSignupStatsRequest) GetPeriod() StatsPeriod {
@@ -264,13 +411,15 @@ type GetSignupStatsResponse struct {
 	// ending at from; for MONTH and YEAR both ends moved back by the number of
 	// buckets, a missing day (February 30) becoming the first of the next month.
 	PreviousTotals *SignupFigures `protobuf:"bytes,3,opt,name=previous_totals,json=previousTotals,proto3" json:"previous_totals,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The activation funnel of the users who signed up in the range.
+	Funnel        *SignupFunnel `protobuf:"bytes,4,opt,name=funnel,proto3" json:"funnel,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetSignupStatsResponse) Reset() {
 	*x = GetSignupStatsResponse{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[3]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -282,7 +431,7 @@ func (x *GetSignupStatsResponse) String() string {
 func (*GetSignupStatsResponse) ProtoMessage() {}
 
 func (x *GetSignupStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[3]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -295,7 +444,7 @@ func (x *GetSignupStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSignupStatsResponse.ProtoReflect.Descriptor instead.
 func (*GetSignupStatsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{3}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *GetSignupStatsResponse) GetPoints() []*SignupPoint {
@@ -315,6 +464,13 @@ func (x *GetSignupStatsResponse) GetTotals() *SignupFigures {
 func (x *GetSignupStatsResponse) GetPreviousTotals() *SignupFigures {
 	if x != nil {
 		return x.PreviousTotals
+	}
+	return nil
+}
+
+func (x *GetSignupStatsResponse) GetFunnel() *SignupFunnel {
+	if x != nil {
+		return x.Funnel
 	}
 	return nil
 }
@@ -340,7 +496,7 @@ type LicenseFigures struct {
 
 func (x *LicenseFigures) Reset() {
 	*x = LicenseFigures{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[4]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -352,7 +508,7 @@ func (x *LicenseFigures) String() string {
 func (*LicenseFigures) ProtoMessage() {}
 
 func (x *LicenseFigures) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[4]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -365,7 +521,7 @@ func (x *LicenseFigures) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LicenseFigures.ProtoReflect.Descriptor instead.
 func (*LicenseFigures) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{4}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *LicenseFigures) GetNewTrials() int32 {
@@ -427,7 +583,7 @@ type LicensePoint struct {
 
 func (x *LicensePoint) Reset() {
 	*x = LicensePoint{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[5]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -439,7 +595,7 @@ func (x *LicensePoint) String() string {
 func (*LicensePoint) ProtoMessage() {}
 
 func (x *LicensePoint) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[5]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -452,7 +608,7 @@ func (x *LicensePoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LicensePoint.ProtoReflect.Descriptor instead.
 func (*LicensePoint) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{5}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *LicensePoint) GetPeriodLabel() string {
@@ -484,7 +640,7 @@ type PlanSubscriptions struct {
 
 func (x *PlanSubscriptions) Reset() {
 	*x = PlanSubscriptions{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[6]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -496,7 +652,7 @@ func (x *PlanSubscriptions) String() string {
 func (*PlanSubscriptions) ProtoMessage() {}
 
 func (x *PlanSubscriptions) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[6]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -509,7 +665,7 @@ func (x *PlanSubscriptions) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlanSubscriptions.ProtoReflect.Descriptor instead.
 func (*PlanSubscriptions) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{6}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PlanSubscriptions) GetPlanCode() string {
@@ -551,7 +707,7 @@ type GetLicenseStatsRequest struct {
 
 func (x *GetLicenseStatsRequest) Reset() {
 	*x = GetLicenseStatsRequest{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[7]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -563,7 +719,7 @@ func (x *GetLicenseStatsRequest) String() string {
 func (*GetLicenseStatsRequest) ProtoMessage() {}
 
 func (x *GetLicenseStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[7]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -576,7 +732,7 @@ func (x *GetLicenseStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLicenseStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetLicenseStatsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{7}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetLicenseStatsRequest) GetPeriod() StatsPeriod {
@@ -613,7 +769,7 @@ type GetLicenseStatsResponse struct {
 
 func (x *GetLicenseStatsResponse) Reset() {
 	*x = GetLicenseStatsResponse{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[8]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -625,7 +781,7 @@ func (x *GetLicenseStatsResponse) String() string {
 func (*GetLicenseStatsResponse) ProtoMessage() {}
 
 func (x *GetLicenseStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[8]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -638,7 +794,7 @@ func (x *GetLicenseStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLicenseStatsResponse.ProtoReflect.Descriptor instead.
 func (*GetLicenseStatsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{8}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetLicenseStatsResponse) GetPoints() []*LicensePoint {
@@ -680,13 +836,15 @@ type ActivityFigures struct {
 	// Garages that created at least one of them; in totals, each garage
 	// counts once over the whole range.
 	ActiveGarages int32 `protobuf:"varint,5,opt,name=active_garages,json=activeGarages,proto3" json:"active_garages,omitempty"`
+	// Users who worked in a garage in the bucket, each once (LLD PA15).
+	ActiveUsers   int32 `protobuf:"varint,6,opt,name=active_users,json=activeUsers,proto3" json:"active_users,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ActivityFigures) Reset() {
 	*x = ActivityFigures{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[9]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +856,7 @@ func (x *ActivityFigures) String() string {
 func (*ActivityFigures) ProtoMessage() {}
 
 func (x *ActivityFigures) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[9]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +869,7 @@ func (x *ActivityFigures) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivityFigures.ProtoReflect.Descriptor instead.
 func (*ActivityFigures) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{9}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ActivityFigures) GetQuotes() int32 {
@@ -749,6 +907,13 @@ func (x *ActivityFigures) GetActiveGarages() int32 {
 	return 0
 }
 
+func (x *ActivityFigures) GetActiveUsers() int32 {
+	if x != nil {
+		return x.ActiveUsers
+	}
+	return 0
+}
+
 type ActivityPoint struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PeriodLabel   string                 `protobuf:"bytes,1,opt,name=period_label,json=periodLabel,proto3" json:"period_label,omitempty"`
@@ -759,7 +924,7 @@ type ActivityPoint struct {
 
 func (x *ActivityPoint) Reset() {
 	*x = ActivityPoint{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[10]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -771,7 +936,7 @@ func (x *ActivityPoint) String() string {
 func (*ActivityPoint) ProtoMessage() {}
 
 func (x *ActivityPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[10]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -784,7 +949,7 @@ func (x *ActivityPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ActivityPoint.ProtoReflect.Descriptor instead.
 func (*ActivityPoint) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{10}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ActivityPoint) GetPeriodLabel() string {
@@ -812,7 +977,7 @@ type GetActivityStatsRequest struct {
 
 func (x *GetActivityStatsRequest) Reset() {
 	*x = GetActivityStatsRequest{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[11]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -824,7 +989,7 @@ func (x *GetActivityStatsRequest) String() string {
 func (*GetActivityStatsRequest) ProtoMessage() {}
 
 func (x *GetActivityStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[11]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -837,7 +1002,7 @@ func (x *GetActivityStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetActivityStatsRequest) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{11}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetActivityStatsRequest) GetPeriod() StatsPeriod {
@@ -868,13 +1033,15 @@ type GetActivityStatsResponse struct {
 	PreviousTotals *ActivityFigures       `protobuf:"bytes,3,opt,name=previous_totals,json=previousTotals,proto3" json:"previous_totals,omitempty"`
 	// Garages that created at least one of them in the last 30 days.
 	ActiveGaragesNow int32 `protobuf:"varint,4,opt,name=active_garages_now,json=activeGaragesNow,proto3" json:"active_garages_now,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Users who worked in a garage in the last 7 days, today included (LLD PA15).
+	ActiveUsersNow int32 `protobuf:"varint,5,opt,name=active_users_now,json=activeUsersNow,proto3" json:"active_users_now,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetActivityStatsResponse) Reset() {
 	*x = GetActivityStatsResponse{}
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[12]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -886,7 +1053,7 @@ func (x *GetActivityStatsResponse) String() string {
 func (*GetActivityStatsResponse) ProtoMessage() {}
 
 func (x *GetActivityStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[12]
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -899,7 +1066,7 @@ func (x *GetActivityStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetActivityStatsResponse.ProtoReflect.Descriptor instead.
 func (*GetActivityStatsResponse) Descriptor() ([]byte, []int) {
-	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{12}
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetActivityStatsResponse) GetPoints() []*ActivityPoint {
@@ -930,27 +1097,269 @@ func (x *GetActivityStatsResponse) GetActiveGaragesNow() int32 {
 	return 0
 }
 
+func (x *GetActivityStatsResponse) GetActiveUsersNow() int32 {
+	if x != nil {
+		return x.ActiveUsersNow
+	}
+	return 0
+}
+
+// A garage at risk, with its owner and subscription; never a document.
+type GarageAtRisk struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	GarageId   string                 `protobuf:"bytes,1,opt,name=garage_id,json=garageId,proto3" json:"garage_id,omitempty"`
+	GarageName string                 `protobuf:"bytes,2,opt,name=garage_name,json=garageName,proto3" json:"garage_name,omitempty"`
+	OwnerName  string                 `protobuf:"bytes,3,opt,name=owner_name,json=ownerName,proto3" json:"owner_name,omitempty"`
+	OwnerEmail string                 `protobuf:"bytes,4,opt,name=owner_email,json=ownerEmail,proto3" json:"owner_email,omitempty"`
+	PlanName   string                 `protobuf:"bytes,5,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
+	// trial, active or past_due.
+	SubscriptionStatus string                 `protobuf:"bytes,6,opt,name=subscription_status,json=subscriptionStatus,proto3" json:"subscription_status,omitempty"`
+	PeriodEnd          *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=period_end,json=periodEnd,proto3" json:"period_end,omitempty"`
+	GarageCreatedAt    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=garage_created_at,json=garageCreatedAt,proto3" json:"garage_created_at,omitempty"`
+	// Absent when the garage has no transaction yet.
+	LastTransactionAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=last_transaction_at,json=lastTransactionAt,proto3" json:"last_transaction_at,omitempty"`
+	Reason            GarageRisk             `protobuf:"varint,10,opt,name=reason,proto3,enum=vietgara.platform.v1.GarageRisk" json:"reason,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *GarageAtRisk) Reset() {
+	*x = GarageAtRisk{}
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GarageAtRisk) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GarageAtRisk) ProtoMessage() {}
+
+func (x *GarageAtRisk) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GarageAtRisk.ProtoReflect.Descriptor instead.
+func (*GarageAtRisk) Descriptor() ([]byte, []int) {
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GarageAtRisk) GetGarageId() string {
+	if x != nil {
+		return x.GarageId
+	}
+	return ""
+}
+
+func (x *GarageAtRisk) GetGarageName() string {
+	if x != nil {
+		return x.GarageName
+	}
+	return ""
+}
+
+func (x *GarageAtRisk) GetOwnerName() string {
+	if x != nil {
+		return x.OwnerName
+	}
+	return ""
+}
+
+func (x *GarageAtRisk) GetOwnerEmail() string {
+	if x != nil {
+		return x.OwnerEmail
+	}
+	return ""
+}
+
+func (x *GarageAtRisk) GetPlanName() string {
+	if x != nil {
+		return x.PlanName
+	}
+	return ""
+}
+
+func (x *GarageAtRisk) GetSubscriptionStatus() string {
+	if x != nil {
+		return x.SubscriptionStatus
+	}
+	return ""
+}
+
+func (x *GarageAtRisk) GetPeriodEnd() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PeriodEnd
+	}
+	return nil
+}
+
+func (x *GarageAtRisk) GetGarageCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.GarageCreatedAt
+	}
+	return nil
+}
+
+func (x *GarageAtRisk) GetLastTransactionAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastTransactionAt
+	}
+	return nil
+}
+
+func (x *GarageAtRisk) GetReason() GarageRisk {
+	if x != nil {
+		return x.Reason
+	}
+	return GarageRisk_GARAGE_RISK_UNSPECIFIED
+}
+
+type ListGaragesAtRiskRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1-based; 1 when not set.
+	Page int32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	// 20 when not set, at most 100.
+	PageSize      int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListGaragesAtRiskRequest) Reset() {
+	*x = ListGaragesAtRiskRequest{}
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListGaragesAtRiskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListGaragesAtRiskRequest) ProtoMessage() {}
+
+func (x *ListGaragesAtRiskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListGaragesAtRiskRequest.ProtoReflect.Descriptor instead.
+func (*ListGaragesAtRiskRequest) Descriptor() ([]byte, []int) {
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ListGaragesAtRiskRequest) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *ListGaragesAtRiskRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+type ListGaragesAtRiskResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Sorted by the end of the period, soonest first, then by garage name.
+	Data          []*GarageAtRisk `protobuf:"bytes,1,rep,name=data,proto3" json:"data,omitempty"`
+	Pagination    *v1.Pagination  `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListGaragesAtRiskResponse) Reset() {
+	*x = ListGaragesAtRiskResponse{}
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListGaragesAtRiskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListGaragesAtRiskResponse) ProtoMessage() {}
+
+func (x *ListGaragesAtRiskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_vietgara_platform_v1_stats_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListGaragesAtRiskResponse.ProtoReflect.Descriptor instead.
+func (*ListGaragesAtRiskResponse) Descriptor() ([]byte, []int) {
+	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListGaragesAtRiskResponse) GetData() []*GarageAtRisk {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *ListGaragesAtRiskResponse) GetPagination() *v1.Pagination {
+	if x != nil {
+		return x.Pagination
+	}
+	return nil
+}
+
 var File_vietgara_platform_v1_stats_proto protoreflect.FileDescriptor
 
 const file_vietgara_platform_v1_stats_proto_rawDesc = "" +
 	"\n" +
-	" vietgara/platform/v1/stats.proto\x12\x14vietgara.platform.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x83\x01\n" +
+	" vietgara/platform/v1/stats.proto\x12\x14vietgara.platform.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a#vietgara/common/v1/pagination.proto\"\xb5\x01\n" +
 	"\rSignupFigures\x12 \n" +
 	"\tnew_users\x18\x01 \x01(\x05B\x03\xe0A\x03R\bnewUsers\x12*\n" +
 	"\x0everified_users\x18\x02 \x01(\x05B\x03\xe0A\x03R\rverifiedUsers\x12$\n" +
 	"\vnew_garages\x18\x03 \x01(\x05B\x03\xe0A\x03R\n" +
-	"newGarages\"y\n" +
+	"newGarages\x120\n" +
+	"\x11activated_garages\x18\x04 \x01(\x05B\x03\xe0A\x03R\x10activatedGarages\"\xca\x01\n" +
+	"\fSignupFunnel\x12 \n" +
+	"\tsigned_up\x18\x01 \x01(\x05B\x03\xe0A\x03R\bsignedUp\x12\x1f\n" +
+	"\bverified\x18\x02 \x01(\x05B\x03\xe0A\x03R\bverified\x12$\n" +
+	"\vwith_garage\x18\x03 \x01(\x05B\x03\xe0A\x03R\n" +
+	"withGarage\x12.\n" +
+	"\x10with_transaction\x18\x04 \x01(\x05B\x03\xe0A\x03R\x0fwithTransaction\x12!\n" +
+	"\tconverted\x18\x05 \x01(\x05B\x03\xe0A\x03R\tconverted\"y\n" +
 	"\vSignupPoint\x12&\n" +
 	"\fperiod_label\x18\x01 \x01(\tB\x03\xe0A\x03R\vperiodLabel\x12B\n" +
 	"\afigures\x18\x02 \x01(\v2#.vietgara.platform.v1.SignupFiguresB\x03\xe0A\x03R\afigures\"\x85\x01\n" +
 	"\x15GetSignupStatsRequest\x12>\n" +
 	"\x06period\x18\x01 \x01(\x0e2!.vietgara.platform.v1.StatsPeriodB\x03\xe0A\x02R\x06period\x12\x17\n" +
 	"\x04from\x18\x02 \x01(\tB\x03\xe0A\x02R\x04from\x12\x13\n" +
-	"\x02to\x18\x03 \x01(\tB\x03\xe0A\x02R\x02to\"\xde\x01\n" +
+	"\x02to\x18\x03 \x01(\tB\x03\xe0A\x02R\x02to\"\x9a\x02\n" +
 	"\x16GetSignupStatsResponse\x129\n" +
 	"\x06points\x18\x01 \x03(\v2!.vietgara.platform.v1.SignupPointR\x06points\x12;\n" +
 	"\x06totals\x18\x02 \x01(\v2#.vietgara.platform.v1.SignupFiguresR\x06totals\x12L\n" +
-	"\x0fprevious_totals\x18\x03 \x01(\v2#.vietgara.platform.v1.SignupFiguresR\x0epreviousTotals\"\x87\x02\n" +
+	"\x0fprevious_totals\x18\x03 \x01(\v2#.vietgara.platform.v1.SignupFiguresR\x0epreviousTotals\x12:\n" +
+	"\x06funnel\x18\x04 \x01(\v2\".vietgara.platform.v1.SignupFunnelR\x06funnel\"\x87\x02\n" +
 	"\x0eLicenseFigures\x12\"\n" +
 	"\n" +
 	"new_trials\x18\x01 \x01(\x05B\x03\xe0A\x03R\tnewTrials\x12%\n" +
@@ -978,34 +1387,67 @@ const file_vietgara_platform_v1_stats_proto_rawDesc = "" +
 	"\x06points\x18\x01 \x03(\v2\".vietgara.platform.v1.LicensePointR\x06points\x12<\n" +
 	"\x06totals\x18\x02 \x01(\v2$.vietgara.platform.v1.LicenseFiguresR\x06totals\x12M\n" +
 	"\x0fprevious_totals\x18\x03 \x01(\v2$.vietgara.platform.v1.LicenseFiguresR\x0epreviousTotals\x12[\n" +
-	"\x15subscriptions_by_plan\x18\x04 \x03(\v2'.vietgara.platform.v1.PlanSubscriptionsR\x13subscriptionsByPlan\"\xd4\x01\n" +
+	"\x15subscriptions_by_plan\x18\x04 \x03(\v2'.vietgara.platform.v1.PlanSubscriptionsR\x13subscriptionsByPlan\"\xfc\x01\n" +
 	"\x0fActivityFigures\x12\x1b\n" +
 	"\x06quotes\x18\x01 \x01(\x05B\x03\xe0A\x03R\x06quotes\x12(\n" +
 	"\rrepair_orders\x18\x02 \x01(\x05B\x03\xe0A\x03R\frepairOrders\x12%\n" +
 	"\vsettlements\x18\x03 \x01(\x05B\x03\xe0A\x03R\vsettlements\x12'\n" +
 	"\ftransactions\x18\x04 \x01(\x05B\x03\xe0A\x03R\ftransactions\x12*\n" +
-	"\x0eactive_garages\x18\x05 \x01(\x05B\x03\xe0A\x03R\ractiveGarages\"}\n" +
+	"\x0eactive_garages\x18\x05 \x01(\x05B\x03\xe0A\x03R\ractiveGarages\x12&\n" +
+	"\factive_users\x18\x06 \x01(\x05B\x03\xe0A\x03R\vactiveUsers\"}\n" +
 	"\rActivityPoint\x12&\n" +
 	"\fperiod_label\x18\x01 \x01(\tB\x03\xe0A\x03R\vperiodLabel\x12D\n" +
 	"\afigures\x18\x02 \x01(\v2%.vietgara.platform.v1.ActivityFiguresB\x03\xe0A\x03R\afigures\"\x87\x01\n" +
 	"\x17GetActivityStatsRequest\x12>\n" +
 	"\x06period\x18\x01 \x01(\x0e2!.vietgara.platform.v1.StatsPeriodB\x03\xe0A\x02R\x06period\x12\x17\n" +
 	"\x04from\x18\x02 \x01(\tB\x03\xe0A\x02R\x04from\x12\x13\n" +
-	"\x02to\x18\x03 \x01(\tB\x03\xe0A\x02R\x02to\"\x94\x02\n" +
+	"\x02to\x18\x03 \x01(\tB\x03\xe0A\x02R\x02to\"\xbe\x02\n" +
 	"\x18GetActivityStatsResponse\x12;\n" +
 	"\x06points\x18\x01 \x03(\v2#.vietgara.platform.v1.ActivityPointR\x06points\x12=\n" +
 	"\x06totals\x18\x02 \x01(\v2%.vietgara.platform.v1.ActivityFiguresR\x06totals\x12N\n" +
 	"\x0fprevious_totals\x18\x03 \x01(\v2%.vietgara.platform.v1.ActivityFiguresR\x0epreviousTotals\x12,\n" +
-	"\x12active_garages_now\x18\x04 \x01(\x05R\x10activeGaragesNow*p\n" +
+	"\x12active_garages_now\x18\x04 \x01(\x05R\x10activeGaragesNow\x12(\n" +
+	"\x10active_users_now\x18\x05 \x01(\x05R\x0eactiveUsersNow\"\x95\x04\n" +
+	"\fGarageAtRisk\x12 \n" +
+	"\tgarage_id\x18\x01 \x01(\tB\x03\xe0A\x03R\bgarageId\x12$\n" +
+	"\vgarage_name\x18\x02 \x01(\tB\x03\xe0A\x03R\n" +
+	"garageName\x12\"\n" +
+	"\n" +
+	"owner_name\x18\x03 \x01(\tB\x03\xe0A\x03R\townerName\x12$\n" +
+	"\vowner_email\x18\x04 \x01(\tB\x03\xe0A\x03R\n" +
+	"ownerEmail\x12 \n" +
+	"\tplan_name\x18\x05 \x01(\tB\x03\xe0A\x03R\bplanName\x124\n" +
+	"\x13subscription_status\x18\x06 \x01(\tB\x03\xe0A\x03R\x12subscriptionStatus\x12>\n" +
+	"\n" +
+	"period_end\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tperiodEnd\x12K\n" +
+	"\x11garage_created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\x0fgarageCreatedAt\x12O\n" +
+	"\x13last_transaction_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\x11lastTransactionAt\x12=\n" +
+	"\x06reason\x18\n" +
+	" \x01(\x0e2 .vietgara.platform.v1.GarageRiskB\x03\xe0A\x03R\x06reason\"K\n" +
+	"\x18ListGaragesAtRiskRequest\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\"\x93\x01\n" +
+	"\x19ListGaragesAtRiskResponse\x126\n" +
+	"\x04data\x18\x01 \x03(\v2\".vietgara.platform.v1.GarageAtRiskR\x04data\x12>\n" +
+	"\n" +
+	"pagination\x18\x02 \x01(\v2\x1e.vietgara.common.v1.PaginationR\n" +
+	"pagination*\x87\x01\n" +
 	"\vStatsPeriod\x12\x1c\n" +
 	"\x18STATS_PERIOD_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10STATS_PERIOD_DAY\x10\x01\x12\x16\n" +
 	"\x12STATS_PERIOD_MONTH\x10\x02\x12\x15\n" +
-	"\x11STATS_PERIOD_YEAR\x10\x032\xda\x03\n" +
+	"\x11STATS_PERIOD_YEAR\x10\x03\x12\x15\n" +
+	"\x11STATS_PERIOD_WEEK\x10\x04*g\n" +
+	"\n" +
+	"GarageRisk\x12\x1b\n" +
+	"\x17GARAGE_RISK_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eGARAGE_RISK_NO_TRANSACTION_YET\x10\x01\x12\x18\n" +
+	"\x14GARAGE_RISK_INACTIVE\x10\x022\xfe\x04\n" +
 	"\x14PlatformStatsService\x12\x90\x01\n" +
 	"\x0eGetSignupStats\x12+.vietgara.platform.v1.GetSignupStatsRequest\x1a,.vietgara.platform.v1.GetSignupStatsResponse\"#\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/v1/admin/stats/signups\x12\x94\x01\n" +
 	"\x0fGetLicenseStats\x12,.vietgara.platform.v1.GetLicenseStatsRequest\x1a-.vietgara.platform.v1.GetLicenseStatsResponse\"$\x82\xd3\xe4\x93\x02\x1e\x12\x1c/api/v1/admin/stats/licenses\x12\x97\x01\n" +
-	"\x10GetActivityStats\x12-.vietgara.platform.v1.GetActivityStatsRequest\x1a..vietgara.platform.v1.GetActivityStatsResponse\"$\x82\xd3\xe4\x93\x02\x1e\x12\x1c/api/v1/admin/stats/activityBNZLgithub.com/viettechno/vietgara-proto/apis-go/vietgara/platform/v1;platformv1b\x06proto3"
+	"\x10GetActivityStats\x12-.vietgara.platform.v1.GetActivityStatsRequest\x1a..vietgara.platform.v1.GetActivityStatsResponse\"$\x82\xd3\xe4\x93\x02\x1e\x12\x1c/api/v1/admin/stats/activity\x12\xa1\x01\n" +
+	"\x11ListGaragesAtRisk\x12..vietgara.platform.v1.ListGaragesAtRiskRequest\x1a/.vietgara.platform.v1.ListGaragesAtRiskResponse\"+\x82\xd3\xe4\x93\x02%\x12#/api/v1/admin/stats/garages-at-riskBNZLgithub.com/viettechno/vietgara-proto/apis-go/vietgara/platform/v1;platformv1b\x06proto3"
 
 var (
 	file_vietgara_platform_v1_stats_proto_rawDescOnce sync.Once
@@ -1019,52 +1461,68 @@ func file_vietgara_platform_v1_stats_proto_rawDescGZIP() []byte {
 	return file_vietgara_platform_v1_stats_proto_rawDescData
 }
 
-var file_vietgara_platform_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_vietgara_platform_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_vietgara_platform_v1_stats_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_vietgara_platform_v1_stats_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_vietgara_platform_v1_stats_proto_goTypes = []any{
-	(StatsPeriod)(0),                 // 0: vietgara.platform.v1.StatsPeriod
-	(*SignupFigures)(nil),            // 1: vietgara.platform.v1.SignupFigures
-	(*SignupPoint)(nil),              // 2: vietgara.platform.v1.SignupPoint
-	(*GetSignupStatsRequest)(nil),    // 3: vietgara.platform.v1.GetSignupStatsRequest
-	(*GetSignupStatsResponse)(nil),   // 4: vietgara.platform.v1.GetSignupStatsResponse
-	(*LicenseFigures)(nil),           // 5: vietgara.platform.v1.LicenseFigures
-	(*LicensePoint)(nil),             // 6: vietgara.platform.v1.LicensePoint
-	(*PlanSubscriptions)(nil),        // 7: vietgara.platform.v1.PlanSubscriptions
-	(*GetLicenseStatsRequest)(nil),   // 8: vietgara.platform.v1.GetLicenseStatsRequest
-	(*GetLicenseStatsResponse)(nil),  // 9: vietgara.platform.v1.GetLicenseStatsResponse
-	(*ActivityFigures)(nil),          // 10: vietgara.platform.v1.ActivityFigures
-	(*ActivityPoint)(nil),            // 11: vietgara.platform.v1.ActivityPoint
-	(*GetActivityStatsRequest)(nil),  // 12: vietgara.platform.v1.GetActivityStatsRequest
-	(*GetActivityStatsResponse)(nil), // 13: vietgara.platform.v1.GetActivityStatsResponse
+	(StatsPeriod)(0),                  // 0: vietgara.platform.v1.StatsPeriod
+	(GarageRisk)(0),                   // 1: vietgara.platform.v1.GarageRisk
+	(*SignupFigures)(nil),             // 2: vietgara.platform.v1.SignupFigures
+	(*SignupFunnel)(nil),              // 3: vietgara.platform.v1.SignupFunnel
+	(*SignupPoint)(nil),               // 4: vietgara.platform.v1.SignupPoint
+	(*GetSignupStatsRequest)(nil),     // 5: vietgara.platform.v1.GetSignupStatsRequest
+	(*GetSignupStatsResponse)(nil),    // 6: vietgara.platform.v1.GetSignupStatsResponse
+	(*LicenseFigures)(nil),            // 7: vietgara.platform.v1.LicenseFigures
+	(*LicensePoint)(nil),              // 8: vietgara.platform.v1.LicensePoint
+	(*PlanSubscriptions)(nil),         // 9: vietgara.platform.v1.PlanSubscriptions
+	(*GetLicenseStatsRequest)(nil),    // 10: vietgara.platform.v1.GetLicenseStatsRequest
+	(*GetLicenseStatsResponse)(nil),   // 11: vietgara.platform.v1.GetLicenseStatsResponse
+	(*ActivityFigures)(nil),           // 12: vietgara.platform.v1.ActivityFigures
+	(*ActivityPoint)(nil),             // 13: vietgara.platform.v1.ActivityPoint
+	(*GetActivityStatsRequest)(nil),   // 14: vietgara.platform.v1.GetActivityStatsRequest
+	(*GetActivityStatsResponse)(nil),  // 15: vietgara.platform.v1.GetActivityStatsResponse
+	(*GarageAtRisk)(nil),              // 16: vietgara.platform.v1.GarageAtRisk
+	(*ListGaragesAtRiskRequest)(nil),  // 17: vietgara.platform.v1.ListGaragesAtRiskRequest
+	(*ListGaragesAtRiskResponse)(nil), // 18: vietgara.platform.v1.ListGaragesAtRiskResponse
+	(*timestamppb.Timestamp)(nil),     // 19: google.protobuf.Timestamp
+	(*v1.Pagination)(nil),             // 20: vietgara.common.v1.Pagination
 }
 var file_vietgara_platform_v1_stats_proto_depIdxs = []int32{
-	1,  // 0: vietgara.platform.v1.SignupPoint.figures:type_name -> vietgara.platform.v1.SignupFigures
+	2,  // 0: vietgara.platform.v1.SignupPoint.figures:type_name -> vietgara.platform.v1.SignupFigures
 	0,  // 1: vietgara.platform.v1.GetSignupStatsRequest.period:type_name -> vietgara.platform.v1.StatsPeriod
-	2,  // 2: vietgara.platform.v1.GetSignupStatsResponse.points:type_name -> vietgara.platform.v1.SignupPoint
-	1,  // 3: vietgara.platform.v1.GetSignupStatsResponse.totals:type_name -> vietgara.platform.v1.SignupFigures
-	1,  // 4: vietgara.platform.v1.GetSignupStatsResponse.previous_totals:type_name -> vietgara.platform.v1.SignupFigures
-	5,  // 5: vietgara.platform.v1.LicensePoint.figures:type_name -> vietgara.platform.v1.LicenseFigures
-	0,  // 6: vietgara.platform.v1.GetLicenseStatsRequest.period:type_name -> vietgara.platform.v1.StatsPeriod
-	6,  // 7: vietgara.platform.v1.GetLicenseStatsResponse.points:type_name -> vietgara.platform.v1.LicensePoint
-	5,  // 8: vietgara.platform.v1.GetLicenseStatsResponse.totals:type_name -> vietgara.platform.v1.LicenseFigures
-	5,  // 9: vietgara.platform.v1.GetLicenseStatsResponse.previous_totals:type_name -> vietgara.platform.v1.LicenseFigures
-	7,  // 10: vietgara.platform.v1.GetLicenseStatsResponse.subscriptions_by_plan:type_name -> vietgara.platform.v1.PlanSubscriptions
-	10, // 11: vietgara.platform.v1.ActivityPoint.figures:type_name -> vietgara.platform.v1.ActivityFigures
-	0,  // 12: vietgara.platform.v1.GetActivityStatsRequest.period:type_name -> vietgara.platform.v1.StatsPeriod
-	11, // 13: vietgara.platform.v1.GetActivityStatsResponse.points:type_name -> vietgara.platform.v1.ActivityPoint
-	10, // 14: vietgara.platform.v1.GetActivityStatsResponse.totals:type_name -> vietgara.platform.v1.ActivityFigures
-	10, // 15: vietgara.platform.v1.GetActivityStatsResponse.previous_totals:type_name -> vietgara.platform.v1.ActivityFigures
-	3,  // 16: vietgara.platform.v1.PlatformStatsService.GetSignupStats:input_type -> vietgara.platform.v1.GetSignupStatsRequest
-	8,  // 17: vietgara.platform.v1.PlatformStatsService.GetLicenseStats:input_type -> vietgara.platform.v1.GetLicenseStatsRequest
-	12, // 18: vietgara.platform.v1.PlatformStatsService.GetActivityStats:input_type -> vietgara.platform.v1.GetActivityStatsRequest
-	4,  // 19: vietgara.platform.v1.PlatformStatsService.GetSignupStats:output_type -> vietgara.platform.v1.GetSignupStatsResponse
-	9,  // 20: vietgara.platform.v1.PlatformStatsService.GetLicenseStats:output_type -> vietgara.platform.v1.GetLicenseStatsResponse
-	13, // 21: vietgara.platform.v1.PlatformStatsService.GetActivityStats:output_type -> vietgara.platform.v1.GetActivityStatsResponse
-	19, // [19:22] is the sub-list for method output_type
-	16, // [16:19] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	4,  // 2: vietgara.platform.v1.GetSignupStatsResponse.points:type_name -> vietgara.platform.v1.SignupPoint
+	2,  // 3: vietgara.platform.v1.GetSignupStatsResponse.totals:type_name -> vietgara.platform.v1.SignupFigures
+	2,  // 4: vietgara.platform.v1.GetSignupStatsResponse.previous_totals:type_name -> vietgara.platform.v1.SignupFigures
+	3,  // 5: vietgara.platform.v1.GetSignupStatsResponse.funnel:type_name -> vietgara.platform.v1.SignupFunnel
+	7,  // 6: vietgara.platform.v1.LicensePoint.figures:type_name -> vietgara.platform.v1.LicenseFigures
+	0,  // 7: vietgara.platform.v1.GetLicenseStatsRequest.period:type_name -> vietgara.platform.v1.StatsPeriod
+	8,  // 8: vietgara.platform.v1.GetLicenseStatsResponse.points:type_name -> vietgara.platform.v1.LicensePoint
+	7,  // 9: vietgara.platform.v1.GetLicenseStatsResponse.totals:type_name -> vietgara.platform.v1.LicenseFigures
+	7,  // 10: vietgara.platform.v1.GetLicenseStatsResponse.previous_totals:type_name -> vietgara.platform.v1.LicenseFigures
+	9,  // 11: vietgara.platform.v1.GetLicenseStatsResponse.subscriptions_by_plan:type_name -> vietgara.platform.v1.PlanSubscriptions
+	12, // 12: vietgara.platform.v1.ActivityPoint.figures:type_name -> vietgara.platform.v1.ActivityFigures
+	0,  // 13: vietgara.platform.v1.GetActivityStatsRequest.period:type_name -> vietgara.platform.v1.StatsPeriod
+	13, // 14: vietgara.platform.v1.GetActivityStatsResponse.points:type_name -> vietgara.platform.v1.ActivityPoint
+	12, // 15: vietgara.platform.v1.GetActivityStatsResponse.totals:type_name -> vietgara.platform.v1.ActivityFigures
+	12, // 16: vietgara.platform.v1.GetActivityStatsResponse.previous_totals:type_name -> vietgara.platform.v1.ActivityFigures
+	19, // 17: vietgara.platform.v1.GarageAtRisk.period_end:type_name -> google.protobuf.Timestamp
+	19, // 18: vietgara.platform.v1.GarageAtRisk.garage_created_at:type_name -> google.protobuf.Timestamp
+	19, // 19: vietgara.platform.v1.GarageAtRisk.last_transaction_at:type_name -> google.protobuf.Timestamp
+	1,  // 20: vietgara.platform.v1.GarageAtRisk.reason:type_name -> vietgara.platform.v1.GarageRisk
+	16, // 21: vietgara.platform.v1.ListGaragesAtRiskResponse.data:type_name -> vietgara.platform.v1.GarageAtRisk
+	20, // 22: vietgara.platform.v1.ListGaragesAtRiskResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	5,  // 23: vietgara.platform.v1.PlatformStatsService.GetSignupStats:input_type -> vietgara.platform.v1.GetSignupStatsRequest
+	10, // 24: vietgara.platform.v1.PlatformStatsService.GetLicenseStats:input_type -> vietgara.platform.v1.GetLicenseStatsRequest
+	14, // 25: vietgara.platform.v1.PlatformStatsService.GetActivityStats:input_type -> vietgara.platform.v1.GetActivityStatsRequest
+	17, // 26: vietgara.platform.v1.PlatformStatsService.ListGaragesAtRisk:input_type -> vietgara.platform.v1.ListGaragesAtRiskRequest
+	6,  // 27: vietgara.platform.v1.PlatformStatsService.GetSignupStats:output_type -> vietgara.platform.v1.GetSignupStatsResponse
+	11, // 28: vietgara.platform.v1.PlatformStatsService.GetLicenseStats:output_type -> vietgara.platform.v1.GetLicenseStatsResponse
+	15, // 29: vietgara.platform.v1.PlatformStatsService.GetActivityStats:output_type -> vietgara.platform.v1.GetActivityStatsResponse
+	18, // 30: vietgara.platform.v1.PlatformStatsService.ListGaragesAtRisk:output_type -> vietgara.platform.v1.ListGaragesAtRiskResponse
+	27, // [27:31] is the sub-list for method output_type
+	23, // [23:27] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_platform_v1_stats_proto_init() }
@@ -1077,8 +1535,8 @@ func file_vietgara_platform_v1_stats_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_platform_v1_stats_proto_rawDesc), len(file_vietgara_platform_v1_stats_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   13,
+			NumEnums:      2,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
