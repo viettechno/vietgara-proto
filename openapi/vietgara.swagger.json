@@ -132,7 +132,7 @@
     },
     {
       "name": "PlatformStatsService",
-      "description": "PlatformStatsService serves the aggregate figures of the platform to its\nstaff (FR-ADM-01..03). Counts only, never a garage's data; test users and\nplatform staff are left out. Every call needs PLATFORM_PERMISSION_STATS_READ."
+      "description": "PlatformStatsService serves the aggregate figures of the platform to its\nstaff (FR-ADM-01..05); test users and platform staff are left out. The\nfigures are counts only, never a garage's data, and need\nPLATFORM_PERMISSION_STATS_READ. ListGaragesAtRisk (FR-ADM-06) is the\nexception: it names garages and their owners (name and e-mail), and needs\nPLATFORM_PERMISSION_GARAGE_DIRECTORY_READ alone."
     },
     {
       "name": "QuoteService",

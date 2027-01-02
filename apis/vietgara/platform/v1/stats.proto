@@ -189,8 +189,11 @@ message ListGaragesAtRiskResponse {
 }
 
 // PlatformStatsService serves the aggregate figures of the platform to its
-// staff (FR-ADM-01..03). Counts only, never a garage's data; test users and
-// platform staff are left out. Every call needs PLATFORM_PERMISSION_STATS_READ.
+// staff (FR-ADM-01..05); test users and platform staff are left out. The
+// figures are counts only, never a garage's data, and need
+// PLATFORM_PERMISSION_STATS_READ. ListGaragesAtRisk (FR-ADM-06) is the
+// exception: it names garages and their owners (name and e-mail), and needs
+// PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ alone.
 service PlatformStatsService {
   rpc GetSignupStats(GetSignupStatsRequest) returns (GetSignupStatsResponse) {
     option (google.api.http) = {get: "/api/v1/admin/stats/signups"};

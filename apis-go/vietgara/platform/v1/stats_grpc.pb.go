@@ -30,8 +30,11 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // PlatformStatsService serves the aggregate figures of the platform to its
-// staff (FR-ADM-01..03). Counts only, never a garage's data; test users and
-// platform staff are left out. Every call needs PLATFORM_PERMISSION_STATS_READ.
+// staff (FR-ADM-01..05); test users and platform staff are left out. The
+// figures are counts only, never a garage's data, and need
+// PLATFORM_PERMISSION_STATS_READ. ListGaragesAtRisk (FR-ADM-06) is the
+// exception: it names garages and their owners (name and e-mail), and needs
+// PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ alone.
 type PlatformStatsServiceClient interface {
 	GetSignupStats(ctx context.Context, in *GetSignupStatsRequest, opts ...grpc.CallOption) (*GetSignupStatsResponse, error)
 	GetLicenseStats(ctx context.Context, in *GetLicenseStatsRequest, opts ...grpc.CallOption) (*GetLicenseStatsResponse, error)
@@ -94,8 +97,11 @@ func (c *platformStatsServiceClient) ListGaragesAtRisk(ctx context.Context, in *
 // for forward compatibility.
 //
 // PlatformStatsService serves the aggregate figures of the platform to its
-// staff (FR-ADM-01..03). Counts only, never a garage's data; test users and
-// platform staff are left out. Every call needs PLATFORM_PERMISSION_STATS_READ.
+// staff (FR-ADM-01..05); test users and platform staff are left out. The
+// figures are counts only, never a garage's data, and need
+// PLATFORM_PERMISSION_STATS_READ. ListGaragesAtRisk (FR-ADM-06) is the
+// exception: it names garages and their owners (name and e-mail), and needs
+// PLATFORM_PERMISSION_GARAGE_DIRECTORY_READ alone.
 type PlatformStatsServiceServer interface {
 	GetSignupStats(context.Context, *GetSignupStatsRequest) (*GetSignupStatsResponse, error)
 	GetLicenseStats(context.Context, *GetLicenseStatsRequest) (*GetLicenseStatsResponse, error)
