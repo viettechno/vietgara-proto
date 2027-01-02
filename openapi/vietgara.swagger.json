@@ -17756,6 +17756,14 @@
         "stockIssueMode": {
           "$ref": "#/definitions/v1StockIssueMode",
           "description": "When a repair order's draft stock issue posts (FR-INV-20, Release\n7.0). Default ON_CLOSE. Changing it needs the same permission as other\ngarage settings (PERMISSION_GARAGE_WRITE)."
+        },
+        "servicedVehicles": {
+          "$ref": "#/definitions/v1ServicedVehicles",
+          "description": "What the garage services (FR-TEN-07, Release 15.0). Set on create and\nchanged with PERMISSION_GARAGE_WRITE; changing it later changes no\nvehicle and adds no catalogue."
+        },
+        "simpleMode": {
+          "type": "boolean",
+          "description": "Simple mode (FR-TEN-08, Release 15.0): the owner web hides the\nadvanced screens. The server behaves the same in both modes."
         }
       },
       "description": "Garage is one tenant (branch) owned by a user (FR-TEN-01/02).",
@@ -23561,6 +23569,15 @@
         }
       }
     },
+    "v1ServicedVehicles": {
+      "type": "string",
+      "enum": [
+        "SERVICED_VEHICLES_CARS",
+        "SERVICED_VEHICLES_MOTORBIKES",
+        "SERVICED_VEHICLES_BOTH"
+      ],
+      "description": "ServicedVehicles is what a garage services (FR-TEN-07, Release 15.0).\nIt sets the type of a new vehicle and, when the garage is created for\nmotorbikes or both, the starter catalogue (FR-CAT-10). Unset on create\nmeans cars, the value of every garage from before Release 15.0."
+    },
     "v1Session": {
       "type": "object",
       "properties": {
@@ -25775,6 +25792,14 @@
           },
           "description": "The identity fields that cannot be edited now (empty when editable).\nColour, notes and odometer are never locked.",
           "readOnly": true
+        },
+        "vehicleType": {
+          "$ref": "#/definitions/v1VehicleType",
+          "description": "A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means\nthe garage's default: a motorbike for a garage that services motorbikes\nonly, otherwise a car. Never locked."
+        },
+        "isElectric": {
+          "type": "boolean",
+          "description": "An electric vehicle. Never locked."
         }
       },
       "description": "Vehicle belongs to one customer of the garage (FR-CUS-02).",
@@ -25831,6 +25856,14 @@
         "VEHICLE_IDENTITY_FIELD_YEAR"
       ],
       "description": "VehicleIdentityField names a field that identifies a vehicle (FR-CUS-02).\nThese fields are locked while a live document refers to the vehicle; a\nlocked field is changed by a correction (FR-CUS-09).\n\n - VEHICLE_IDENTITY_FIELD_VIN: The chassis number."
+    },
+    "v1VehicleType": {
+      "type": "string",
+      "enum": [
+        "VEHICLE_TYPE_CAR",
+        "VEHICLE_TYPE_MOTORBIKE"
+      ],
+      "description": "VehicleType is the kind of vehicle (FR-CUS-10, Release 15.0). It is not\nan identity field: it is never locked."
     },
     "v1VerifyEmailRequest": {
       "type": "object",

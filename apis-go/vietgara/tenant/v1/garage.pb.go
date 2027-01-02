@@ -128,6 +128,62 @@ func (StockIssueMode) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_tenant_v1_garage_proto_rawDescGZIP(), []int{1}
 }
 
+// ServicedVehicles is what a garage services (FR-TEN-07, Release 15.0).
+// It sets the type of a new vehicle and, when the garage is created for
+// motorbikes or both, the starter catalogue (FR-CAT-10). Unset on create
+// means cars, the value of every garage from before Release 15.0.
+type ServicedVehicles int32
+
+const (
+	ServicedVehicles_SERVICED_VEHICLES_UNSPECIFIED ServicedVehicles = 0
+	ServicedVehicles_SERVICED_VEHICLES_CARS        ServicedVehicles = 1
+	ServicedVehicles_SERVICED_VEHICLES_MOTORBIKES  ServicedVehicles = 2
+	ServicedVehicles_SERVICED_VEHICLES_BOTH        ServicedVehicles = 3
+)
+
+// Enum value maps for ServicedVehicles.
+var (
+	ServicedVehicles_name = map[int32]string{
+		0: "SERVICED_VEHICLES_UNSPECIFIED",
+		1: "SERVICED_VEHICLES_CARS",
+		2: "SERVICED_VEHICLES_MOTORBIKES",
+		3: "SERVICED_VEHICLES_BOTH",
+	}
+	ServicedVehicles_value = map[string]int32{
+		"SERVICED_VEHICLES_UNSPECIFIED": 0,
+		"SERVICED_VEHICLES_CARS":        1,
+		"SERVICED_VEHICLES_MOTORBIKES":  2,
+		"SERVICED_VEHICLES_BOTH":        3,
+	}
+)
+
+func (x ServicedVehicles) Enum() *ServicedVehicles {
+	p := new(ServicedVehicles)
+	*p = x
+	return p
+}
+
+func (x ServicedVehicles) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ServicedVehicles) Descriptor() protoreflect.EnumDescriptor {
+	return file_vietgara_tenant_v1_garage_proto_enumTypes[2].Descriptor()
+}
+
+func (ServicedVehicles) Type() protoreflect.EnumType {
+	return &file_vietgara_tenant_v1_garage_proto_enumTypes[2]
+}
+
+func (x ServicedVehicles) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ServicedVehicles.Descriptor instead.
+func (ServicedVehicles) EnumDescriptor() ([]byte, []int) {
+	return file_vietgara_tenant_v1_garage_proto_rawDescGZIP(), []int{2}
+}
+
 // DailyHours is the opening time of one weekday (FR-TEN-05).
 type DailyHours struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -408,8 +464,15 @@ type Garage struct {
 	// 7.0). Default ON_CLOSE. Changing it needs the same permission as other
 	// garage settings (PERMISSION_GARAGE_WRITE).
 	StockIssueMode StockIssueMode `protobuf:"varint,22,opt,name=stock_issue_mode,json=stockIssueMode,proto3,enum=vietgara.tenant.v1.StockIssueMode" json:"stock_issue_mode,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// What the garage services (FR-TEN-07, Release 15.0). Set on create and
+	// changed with PERMISSION_GARAGE_WRITE; changing it later changes no
+	// vehicle and adds no catalogue.
+	ServicedVehicles ServicedVehicles `protobuf:"varint,23,opt,name=serviced_vehicles,json=servicedVehicles,proto3,enum=vietgara.tenant.v1.ServicedVehicles" json:"serviced_vehicles,omitempty"`
+	// Simple mode (FR-TEN-08, Release 15.0): the owner web hides the
+	// advanced screens. The server behaves the same in both modes.
+	SimpleMode    bool `protobuf:"varint,24,opt,name=simple_mode,json=simpleMode,proto3" json:"simple_mode,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Garage) Reset() {
@@ -594,6 +657,20 @@ func (x *Garage) GetStockIssueMode() StockIssueMode {
 		return x.StockIssueMode
 	}
 	return StockIssueMode_STOCK_ISSUE_MODE_UNSPECIFIED
+}
+
+func (x *Garage) GetServicedVehicles() ServicedVehicles {
+	if x != nil {
+		return x.ServicedVehicles
+	}
+	return ServicedVehicles_SERVICED_VEHICLES_UNSPECIFIED
+}
+
+func (x *Garage) GetSimpleMode() bool {
+	if x != nil {
+		return x.SimpleMode
+	}
+	return false
 }
 
 type ListGaragesRequest struct {
@@ -1181,7 +1258,7 @@ const file_vietgara_tenant_v1_garage_proto_rawDesc = "" +
 	"\x0fsupplier_return\x18\t \x01(\tR\x0esupplierReturn\"f\n" +
 	"\fGarageAccess\x12\x14\n" +
 	"\x05owner\x18\x01 \x01(\bR\x05owner\x12@\n" +
-	"\vpermissions\x18\x02 \x03(\x0e2\x1e.vietgara.tenant.v1.PermissionR\vpermissions\"\x8b\t\n" +
+	"\vpermissions\x18\x02 \x03(\x0e2\x1e.vietgara.tenant.v1.PermissionR\vpermissions\"\xff\t\n" +
 	"\x06Garage\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12'\n" +
 	"\rowner_user_id\x18\x02 \x01(\tB\x03\xe0A\x03R\vownerUserId\x12\x17\n" +
@@ -1208,7 +1285,10 @@ const file_vietgara_tenant_v1_garage_proto_rawDesc = "" +
 	"\rlegal_address\x18\x13 \x01(\tH\x06R\flegalAddress\x88\x01\x01\x12+\n" +
 	"\x0erepresentative\x18\x14 \x01(\tH\aR\x0erepresentative\x88\x01\x01\x123\n" +
 	"\x04bank\x18\x15 \x01(\v2\x1f.vietgara.common.v1.BankDetailsR\x04bank\x12L\n" +
-	"\x10stock_issue_mode\x18\x16 \x01(\x0e2\".vietgara.tenant.v1.StockIssueModeR\x0estockIssueModeB\v\n" +
+	"\x10stock_issue_mode\x18\x16 \x01(\x0e2\".vietgara.tenant.v1.StockIssueModeR\x0estockIssueMode\x12Q\n" +
+	"\x11serviced_vehicles\x18\x17 \x01(\x0e2$.vietgara.tenant.v1.ServicedVehiclesR\x10servicedVehicles\x12\x1f\n" +
+	"\vsimple_mode\x18\x18 \x01(\bR\n" +
+	"simpleModeB\v\n" +
 	"\t_tax_codeB\n" +
 	"\n" +
 	"\b_addressB\b\n" +
@@ -1253,7 +1333,12 @@ const file_vietgara_tenant_v1_garage_proto_rawDesc = "" +
 	"\x0eStockIssueMode\x12 \n" +
 	"\x1cSTOCK_ISSUE_MODE_UNSPECIFIED\x10\x00\x12\x1d\n" +
 	"\x19STOCK_ISSUE_MODE_ON_CLOSE\x10\x01\x12\x1d\n" +
-	"\x19STOCK_ISSUE_MODE_ON_START\x10\x022\xfd\x06\n" +
+	"\x19STOCK_ISSUE_MODE_ON_START\x10\x02*\x8f\x01\n" +
+	"\x10ServicedVehicles\x12!\n" +
+	"\x1dSERVICED_VEHICLES_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16SERVICED_VEHICLES_CARS\x10\x01\x12 \n" +
+	"\x1cSERVICED_VEHICLES_MOTORBIKES\x10\x02\x12\x1a\n" +
+	"\x16SERVICED_VEHICLES_BOTH\x10\x032\xfd\x06\n" +
 	"\rGarageService\x12w\n" +
 	"\vListGarages\x12&.vietgara.tenant.v1.ListGaragesRequest\x1a'.vietgara.tenant.v1.ListGaragesResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/api/v1/garages\x12\x8a\x01\n" +
 	"\fCreateGarage\x12'.vietgara.tenant.v1.CreateGarageRequest\x1a(.vietgara.tenant.v1.CreateGarageResponse\"'\x82\xd3\xe4\x93\x02!:\x06garageb\x06garage\"\x0f/api/v1/garages\x12\x85\x01\n" +
@@ -1274,72 +1359,74 @@ func file_vietgara_tenant_v1_garage_proto_rawDescGZIP() []byte {
 	return file_vietgara_tenant_v1_garage_proto_rawDescData
 }
 
-var file_vietgara_tenant_v1_garage_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_vietgara_tenant_v1_garage_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_vietgara_tenant_v1_garage_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_vietgara_tenant_v1_garage_proto_goTypes = []any{
 	(GarageStatus)(0),                // 0: vietgara.tenant.v1.GarageStatus
 	(StockIssueMode)(0),              // 1: vietgara.tenant.v1.StockIssueMode
-	(*DailyHours)(nil),               // 2: vietgara.tenant.v1.DailyHours
-	(*NumberingTemplates)(nil),       // 3: vietgara.tenant.v1.NumberingTemplates
-	(*GarageAccess)(nil),             // 4: vietgara.tenant.v1.GarageAccess
-	(*Garage)(nil),                   // 5: vietgara.tenant.v1.Garage
-	(*ListGaragesRequest)(nil),       // 6: vietgara.tenant.v1.ListGaragesRequest
-	(*ListGaragesResponse)(nil),      // 7: vietgara.tenant.v1.ListGaragesResponse
-	(*CreateGarageRequest)(nil),      // 8: vietgara.tenant.v1.CreateGarageRequest
-	(*CreateGarageResponse)(nil),     // 9: vietgara.tenant.v1.CreateGarageResponse
-	(*GetGarageRequest)(nil),         // 10: vietgara.tenant.v1.GetGarageRequest
-	(*GetGarageResponse)(nil),        // 11: vietgara.tenant.v1.GetGarageResponse
-	(*UpdateGarageRequest)(nil),      // 12: vietgara.tenant.v1.UpdateGarageRequest
-	(*UpdateGarageResponse)(nil),     // 13: vietgara.tenant.v1.UpdateGarageResponse
-	(*UploadGarageLogoRequest)(nil),  // 14: vietgara.tenant.v1.UploadGarageLogoRequest
-	(*UploadGarageLogoResponse)(nil), // 15: vietgara.tenant.v1.UploadGarageLogoResponse
-	(*DeleteGarageLogoRequest)(nil),  // 16: vietgara.tenant.v1.DeleteGarageLogoRequest
-	(*DeleteGarageLogoResponse)(nil), // 17: vietgara.tenant.v1.DeleteGarageLogoResponse
-	(dayofweek.DayOfWeek)(0),         // 18: google.type.DayOfWeek
-	(Permission)(0),                  // 19: vietgara.tenant.v1.Permission
-	(*timestamppb.Timestamp)(nil),    // 20: google.protobuf.Timestamp
-	(v1.QuoteApprovalMode)(0),        // 21: vietgara.common.v1.QuoteApprovalMode
-	(*v1.BankDetails)(nil),           // 22: vietgara.common.v1.BankDetails
-	(*fieldmaskpb.FieldMask)(nil),    // 23: google.protobuf.FieldMask
+	(ServicedVehicles)(0),            // 2: vietgara.tenant.v1.ServicedVehicles
+	(*DailyHours)(nil),               // 3: vietgara.tenant.v1.DailyHours
+	(*NumberingTemplates)(nil),       // 4: vietgara.tenant.v1.NumberingTemplates
+	(*GarageAccess)(nil),             // 5: vietgara.tenant.v1.GarageAccess
+	(*Garage)(nil),                   // 6: vietgara.tenant.v1.Garage
+	(*ListGaragesRequest)(nil),       // 7: vietgara.tenant.v1.ListGaragesRequest
+	(*ListGaragesResponse)(nil),      // 8: vietgara.tenant.v1.ListGaragesResponse
+	(*CreateGarageRequest)(nil),      // 9: vietgara.tenant.v1.CreateGarageRequest
+	(*CreateGarageResponse)(nil),     // 10: vietgara.tenant.v1.CreateGarageResponse
+	(*GetGarageRequest)(nil),         // 11: vietgara.tenant.v1.GetGarageRequest
+	(*GetGarageResponse)(nil),        // 12: vietgara.tenant.v1.GetGarageResponse
+	(*UpdateGarageRequest)(nil),      // 13: vietgara.tenant.v1.UpdateGarageRequest
+	(*UpdateGarageResponse)(nil),     // 14: vietgara.tenant.v1.UpdateGarageResponse
+	(*UploadGarageLogoRequest)(nil),  // 15: vietgara.tenant.v1.UploadGarageLogoRequest
+	(*UploadGarageLogoResponse)(nil), // 16: vietgara.tenant.v1.UploadGarageLogoResponse
+	(*DeleteGarageLogoRequest)(nil),  // 17: vietgara.tenant.v1.DeleteGarageLogoRequest
+	(*DeleteGarageLogoResponse)(nil), // 18: vietgara.tenant.v1.DeleteGarageLogoResponse
+	(dayofweek.DayOfWeek)(0),         // 19: google.type.DayOfWeek
+	(Permission)(0),                  // 20: vietgara.tenant.v1.Permission
+	(*timestamppb.Timestamp)(nil),    // 21: google.protobuf.Timestamp
+	(v1.QuoteApprovalMode)(0),        // 22: vietgara.common.v1.QuoteApprovalMode
+	(*v1.BankDetails)(nil),           // 23: vietgara.common.v1.BankDetails
+	(*fieldmaskpb.FieldMask)(nil),    // 24: google.protobuf.FieldMask
 }
 var file_vietgara_tenant_v1_garage_proto_depIdxs = []int32{
-	18, // 0: vietgara.tenant.v1.DailyHours.day:type_name -> google.type.DayOfWeek
-	19, // 1: vietgara.tenant.v1.GarageAccess.permissions:type_name -> vietgara.tenant.v1.Permission
+	19, // 0: vietgara.tenant.v1.DailyHours.day:type_name -> google.type.DayOfWeek
+	20, // 1: vietgara.tenant.v1.GarageAccess.permissions:type_name -> vietgara.tenant.v1.Permission
 	0,  // 2: vietgara.tenant.v1.Garage.status:type_name -> vietgara.tenant.v1.GarageStatus
-	2,  // 3: vietgara.tenant.v1.Garage.operating_hours:type_name -> vietgara.tenant.v1.DailyHours
-	3,  // 4: vietgara.tenant.v1.Garage.numbering:type_name -> vietgara.tenant.v1.NumberingTemplates
-	4,  // 5: vietgara.tenant.v1.Garage.access:type_name -> vietgara.tenant.v1.GarageAccess
-	20, // 6: vietgara.tenant.v1.Garage.created_at:type_name -> google.protobuf.Timestamp
-	20, // 7: vietgara.tenant.v1.Garage.updated_at:type_name -> google.protobuf.Timestamp
-	21, // 8: vietgara.tenant.v1.Garage.default_quote_approval_mode:type_name -> vietgara.common.v1.QuoteApprovalMode
-	22, // 9: vietgara.tenant.v1.Garage.bank:type_name -> vietgara.common.v1.BankDetails
+	3,  // 3: vietgara.tenant.v1.Garage.operating_hours:type_name -> vietgara.tenant.v1.DailyHours
+	4,  // 4: vietgara.tenant.v1.Garage.numbering:type_name -> vietgara.tenant.v1.NumberingTemplates
+	5,  // 5: vietgara.tenant.v1.Garage.access:type_name -> vietgara.tenant.v1.GarageAccess
+	21, // 6: vietgara.tenant.v1.Garage.created_at:type_name -> google.protobuf.Timestamp
+	21, // 7: vietgara.tenant.v1.Garage.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 8: vietgara.tenant.v1.Garage.default_quote_approval_mode:type_name -> vietgara.common.v1.QuoteApprovalMode
+	23, // 9: vietgara.tenant.v1.Garage.bank:type_name -> vietgara.common.v1.BankDetails
 	1,  // 10: vietgara.tenant.v1.Garage.stock_issue_mode:type_name -> vietgara.tenant.v1.StockIssueMode
-	5,  // 11: vietgara.tenant.v1.ListGaragesResponse.data:type_name -> vietgara.tenant.v1.Garage
-	5,  // 12: vietgara.tenant.v1.CreateGarageRequest.garage:type_name -> vietgara.tenant.v1.Garage
-	5,  // 13: vietgara.tenant.v1.CreateGarageResponse.garage:type_name -> vietgara.tenant.v1.Garage
-	5,  // 14: vietgara.tenant.v1.GetGarageResponse.garage:type_name -> vietgara.tenant.v1.Garage
-	5,  // 15: vietgara.tenant.v1.UpdateGarageRequest.garage:type_name -> vietgara.tenant.v1.Garage
-	23, // 16: vietgara.tenant.v1.UpdateGarageRequest.update_mask:type_name -> google.protobuf.FieldMask
-	5,  // 17: vietgara.tenant.v1.UpdateGarageResponse.garage:type_name -> vietgara.tenant.v1.Garage
-	5,  // 18: vietgara.tenant.v1.UploadGarageLogoResponse.garage:type_name -> vietgara.tenant.v1.Garage
-	5,  // 19: vietgara.tenant.v1.DeleteGarageLogoResponse.garage:type_name -> vietgara.tenant.v1.Garage
-	6,  // 20: vietgara.tenant.v1.GarageService.ListGarages:input_type -> vietgara.tenant.v1.ListGaragesRequest
-	8,  // 21: vietgara.tenant.v1.GarageService.CreateGarage:input_type -> vietgara.tenant.v1.CreateGarageRequest
-	10, // 22: vietgara.tenant.v1.GarageService.GetGarage:input_type -> vietgara.tenant.v1.GetGarageRequest
-	12, // 23: vietgara.tenant.v1.GarageService.UpdateGarage:input_type -> vietgara.tenant.v1.UpdateGarageRequest
-	14, // 24: vietgara.tenant.v1.GarageService.UploadGarageLogo:input_type -> vietgara.tenant.v1.UploadGarageLogoRequest
-	16, // 25: vietgara.tenant.v1.GarageService.DeleteGarageLogo:input_type -> vietgara.tenant.v1.DeleteGarageLogoRequest
-	7,  // 26: vietgara.tenant.v1.GarageService.ListGarages:output_type -> vietgara.tenant.v1.ListGaragesResponse
-	9,  // 27: vietgara.tenant.v1.GarageService.CreateGarage:output_type -> vietgara.tenant.v1.CreateGarageResponse
-	11, // 28: vietgara.tenant.v1.GarageService.GetGarage:output_type -> vietgara.tenant.v1.GetGarageResponse
-	13, // 29: vietgara.tenant.v1.GarageService.UpdateGarage:output_type -> vietgara.tenant.v1.UpdateGarageResponse
-	15, // 30: vietgara.tenant.v1.GarageService.UploadGarageLogo:output_type -> vietgara.tenant.v1.UploadGarageLogoResponse
-	17, // 31: vietgara.tenant.v1.GarageService.DeleteGarageLogo:output_type -> vietgara.tenant.v1.DeleteGarageLogoResponse
-	26, // [26:32] is the sub-list for method output_type
-	20, // [20:26] is the sub-list for method input_type
-	20, // [20:20] is the sub-list for extension type_name
-	20, // [20:20] is the sub-list for extension extendee
-	0,  // [0:20] is the sub-list for field type_name
+	2,  // 11: vietgara.tenant.v1.Garage.serviced_vehicles:type_name -> vietgara.tenant.v1.ServicedVehicles
+	6,  // 12: vietgara.tenant.v1.ListGaragesResponse.data:type_name -> vietgara.tenant.v1.Garage
+	6,  // 13: vietgara.tenant.v1.CreateGarageRequest.garage:type_name -> vietgara.tenant.v1.Garage
+	6,  // 14: vietgara.tenant.v1.CreateGarageResponse.garage:type_name -> vietgara.tenant.v1.Garage
+	6,  // 15: vietgara.tenant.v1.GetGarageResponse.garage:type_name -> vietgara.tenant.v1.Garage
+	6,  // 16: vietgara.tenant.v1.UpdateGarageRequest.garage:type_name -> vietgara.tenant.v1.Garage
+	24, // 17: vietgara.tenant.v1.UpdateGarageRequest.update_mask:type_name -> google.protobuf.FieldMask
+	6,  // 18: vietgara.tenant.v1.UpdateGarageResponse.garage:type_name -> vietgara.tenant.v1.Garage
+	6,  // 19: vietgara.tenant.v1.UploadGarageLogoResponse.garage:type_name -> vietgara.tenant.v1.Garage
+	6,  // 20: vietgara.tenant.v1.DeleteGarageLogoResponse.garage:type_name -> vietgara.tenant.v1.Garage
+	7,  // 21: vietgara.tenant.v1.GarageService.ListGarages:input_type -> vietgara.tenant.v1.ListGaragesRequest
+	9,  // 22: vietgara.tenant.v1.GarageService.CreateGarage:input_type -> vietgara.tenant.v1.CreateGarageRequest
+	11, // 23: vietgara.tenant.v1.GarageService.GetGarage:input_type -> vietgara.tenant.v1.GetGarageRequest
+	13, // 24: vietgara.tenant.v1.GarageService.UpdateGarage:input_type -> vietgara.tenant.v1.UpdateGarageRequest
+	15, // 25: vietgara.tenant.v1.GarageService.UploadGarageLogo:input_type -> vietgara.tenant.v1.UploadGarageLogoRequest
+	17, // 26: vietgara.tenant.v1.GarageService.DeleteGarageLogo:input_type -> vietgara.tenant.v1.DeleteGarageLogoRequest
+	8,  // 27: vietgara.tenant.v1.GarageService.ListGarages:output_type -> vietgara.tenant.v1.ListGaragesResponse
+	10, // 28: vietgara.tenant.v1.GarageService.CreateGarage:output_type -> vietgara.tenant.v1.CreateGarageResponse
+	12, // 29: vietgara.tenant.v1.GarageService.GetGarage:output_type -> vietgara.tenant.v1.GetGarageResponse
+	14, // 30: vietgara.tenant.v1.GarageService.UpdateGarage:output_type -> vietgara.tenant.v1.UpdateGarageResponse
+	16, // 31: vietgara.tenant.v1.GarageService.UploadGarageLogo:output_type -> vietgara.tenant.v1.UploadGarageLogoResponse
+	18, // 32: vietgara.tenant.v1.GarageService.DeleteGarageLogo:output_type -> vietgara.tenant.v1.DeleteGarageLogoResponse
+	27, // [27:33] is the sub-list for method output_type
+	21, // [21:27] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_tenant_v1_garage_proto_init() }
@@ -1354,7 +1441,7 @@ func file_vietgara_tenant_v1_garage_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_tenant_v1_garage_proto_rawDesc), len(file_vietgara_tenant_v1_garage_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
