@@ -25,6 +25,14 @@ enum VehicleIdentityField {
   VEHICLE_IDENTITY_FIELD_YEAR = 6;
 }
 
+// VehicleType is the kind of vehicle (FR-CUS-10, Release 15.0). It is not
+// an identity field: it is never locked.
+enum VehicleType {
+  VEHICLE_TYPE_UNSPECIFIED = 0;
+  VEHICLE_TYPE_CAR = 1;
+  VEHICLE_TYPE_MOTORBIKE = 2;
+}
+
 // Vehicle belongs to one customer of the garage (FR-CUS-02).
 message Vehicle {
   string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -48,6 +56,14 @@ message Vehicle {
   // The identity fields that cannot be edited now (empty when editable).
   // Colour, notes and odometer are never locked.
   repeated VehicleIdentityField locked_fields = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means
+  // the garage's default: a motorbike for a garage that services motorbikes
+  // only, otherwise a car. An update that names it must set CAR or
+  // MOTORBIKE; unset is refused with VALIDATION_ERROR. An update with no
+  // mask leaves it, and is_electric, unchanged. Never locked.
+  VehicleType vehicle_type = 16;
+  // An electric vehicle. Never locked.
+  bool is_electric = 17;
 }
 
 message CreateVehicleRequest {

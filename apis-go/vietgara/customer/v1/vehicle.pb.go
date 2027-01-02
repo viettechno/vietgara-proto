@@ -90,6 +90,57 @@ func (VehicleIdentityField) EnumDescriptor() ([]byte, []int) {
 	return file_vietgara_customer_v1_vehicle_proto_rawDescGZIP(), []int{0}
 }
 
+// VehicleType is the kind of vehicle (FR-CUS-10, Release 15.0). It is not
+// an identity field: it is never locked.
+type VehicleType int32
+
+const (
+	VehicleType_VEHICLE_TYPE_UNSPECIFIED VehicleType = 0
+	VehicleType_VEHICLE_TYPE_CAR         VehicleType = 1
+	VehicleType_VEHICLE_TYPE_MOTORBIKE   VehicleType = 2
+)
+
+// Enum value maps for VehicleType.
+var (
+	VehicleType_name = map[int32]string{
+		0: "VEHICLE_TYPE_UNSPECIFIED",
+		1: "VEHICLE_TYPE_CAR",
+		2: "VEHICLE_TYPE_MOTORBIKE",
+	}
+	VehicleType_value = map[string]int32{
+		"VEHICLE_TYPE_UNSPECIFIED": 0,
+		"VEHICLE_TYPE_CAR":         1,
+		"VEHICLE_TYPE_MOTORBIKE":   2,
+	}
+)
+
+func (x VehicleType) Enum() *VehicleType {
+	p := new(VehicleType)
+	*p = x
+	return p
+}
+
+func (x VehicleType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (VehicleType) Descriptor() protoreflect.EnumDescriptor {
+	return file_vietgara_customer_v1_vehicle_proto_enumTypes[1].Descriptor()
+}
+
+func (VehicleType) Type() protoreflect.EnumType {
+	return &file_vietgara_customer_v1_vehicle_proto_enumTypes[1]
+}
+
+func (x VehicleType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use VehicleType.Descriptor instead.
+func (VehicleType) EnumDescriptor() ([]byte, []int) {
+	return file_vietgara_customer_v1_vehicle_proto_rawDescGZIP(), []int{1}
+}
+
 // VehicleHistoryEntryType names which module produced a history entry
 // (FR-CUS-03). Repair order and settlement entries appear once those
 // modules ship (Releases 1.3, 1.4); only QUOTE is produced today.
@@ -129,11 +180,11 @@ func (x VehicleHistoryEntryType) String() string {
 }
 
 func (VehicleHistoryEntryType) Descriptor() protoreflect.EnumDescriptor {
-	return file_vietgara_customer_v1_vehicle_proto_enumTypes[1].Descriptor()
+	return file_vietgara_customer_v1_vehicle_proto_enumTypes[2].Descriptor()
 }
 
 func (VehicleHistoryEntryType) Type() protoreflect.EnumType {
-	return &file_vietgara_customer_v1_vehicle_proto_enumTypes[1]
+	return &file_vietgara_customer_v1_vehicle_proto_enumTypes[2]
 }
 
 func (x VehicleHistoryEntryType) Number() protoreflect.EnumNumber {
@@ -142,7 +193,7 @@ func (x VehicleHistoryEntryType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use VehicleHistoryEntryType.Descriptor instead.
 func (VehicleHistoryEntryType) EnumDescriptor() ([]byte, []int) {
-	return file_vietgara_customer_v1_vehicle_proto_rawDescGZIP(), []int{1}
+	return file_vietgara_customer_v1_vehicle_proto_rawDescGZIP(), []int{2}
 }
 
 // Vehicle belongs to one customer of the garage (FR-CUS-02).
@@ -168,7 +219,15 @@ type Vehicle struct {
 	Editable bool `protobuf:"varint,14,opt,name=editable,proto3" json:"editable,omitempty"`
 	// The identity fields that cannot be edited now (empty when editable).
 	// Colour, notes and odometer are never locked.
-	LockedFields  []VehicleIdentityField `protobuf:"varint,15,rep,packed,name=locked_fields,json=lockedFields,proto3,enum=vietgara.customer.v1.VehicleIdentityField" json:"locked_fields,omitempty"`
+	LockedFields []VehicleIdentityField `protobuf:"varint,15,rep,packed,name=locked_fields,json=lockedFields,proto3,enum=vietgara.customer.v1.VehicleIdentityField" json:"locked_fields,omitempty"`
+	// A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means
+	// the garage's default: a motorbike for a garage that services motorbikes
+	// only, otherwise a car. An update that names it must set CAR or
+	// MOTORBIKE; unset is refused with VALIDATION_ERROR. An update with no
+	// mask leaves it, and is_electric, unchanged. Never locked.
+	VehicleType VehicleType `protobuf:"varint,16,opt,name=vehicle_type,json=vehicleType,proto3,enum=vietgara.customer.v1.VehicleType" json:"vehicle_type,omitempty"`
+	// An electric vehicle. Never locked.
+	IsElectric    bool `protobuf:"varint,17,opt,name=is_electric,json=isElectric,proto3" json:"is_electric,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -306,6 +365,20 @@ func (x *Vehicle) GetLockedFields() []VehicleIdentityField {
 		return x.LockedFields
 	}
 	return nil
+}
+
+func (x *Vehicle) GetVehicleType() VehicleType {
+	if x != nil {
+		return x.VehicleType
+	}
+	return VehicleType_VEHICLE_TYPE_UNSPECIFIED
+}
+
+func (x *Vehicle) GetIsElectric() bool {
+	if x != nil {
+		return x.IsElectric
+	}
+	return false
 }
 
 type CreateVehicleRequest struct {
@@ -1378,7 +1451,7 @@ var File_vietgara_customer_v1_vehicle_proto protoreflect.FileDescriptor
 
 const file_vietgara_customer_v1_vehicle_proto_rawDesc = "" +
 	"\n" +
-	"\"vietgara/customer/v1/vehicle.proto\x12\x14vietgara.customer.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"vietgara/common/v1/lifecycle.proto\x1a#vietgara/common/v1/pagination.proto\"\x97\x05\n" +
+	"\"vietgara/customer/v1/vehicle.proto\x12\x14vietgara.customer.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\"vietgara/common/v1/lifecycle.proto\x1a#vietgara/common/v1/pagination.proto\"\xfe\x05\n" +
 	"\aVehicle\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x03R\x02id\x12 \n" +
 	"\tgarage_id\x18\x02 \x01(\tB\x03\xe0A\x03R\bgarageId\x12$\n" +
@@ -1398,7 +1471,10 @@ const file_vietgara_customer_v1_vehicle_proto_rawDesc = "" +
 	"updated_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\tupdatedAt\x12 \n" +
 	"\tis_active\x18\r \x01(\bB\x03\xe0A\x03R\bisActive\x12\x1f\n" +
 	"\beditable\x18\x0e \x01(\bB\x03\xe0A\x03R\beditable\x12T\n" +
-	"\rlocked_fields\x18\x0f \x03(\x0e2*.vietgara.customer.v1.VehicleIdentityFieldB\x03\xe0A\x03R\flockedFieldsB\a\n" +
+	"\rlocked_fields\x18\x0f \x03(\x0e2*.vietgara.customer.v1.VehicleIdentityFieldB\x03\xe0A\x03R\flockedFields\x12D\n" +
+	"\fvehicle_type\x18\x10 \x01(\x0e2!.vietgara.customer.v1.VehicleTypeR\vvehicleType\x12\x1f\n" +
+	"\vis_electric\x18\x11 \x01(\bR\n" +
+	"isElectricB\a\n" +
 	"\x05_makeB\b\n" +
 	"\x06_modelB\a\n" +
 	"\x05_yearB\x06\n" +
@@ -1489,7 +1565,11 @@ const file_vietgara_customer_v1_vehicle_proto_rawDesc = "" +
 	"$VEHICLE_IDENTITY_FIELD_ENGINE_NUMBER\x10\x03\x12\x1f\n" +
 	"\x1bVEHICLE_IDENTITY_FIELD_MAKE\x10\x04\x12 \n" +
 	"\x1cVEHICLE_IDENTITY_FIELD_MODEL\x10\x05\x12\x1f\n" +
-	"\x1bVEHICLE_IDENTITY_FIELD_YEAR\x10\x06*\xc3\x01\n" +
+	"\x1bVEHICLE_IDENTITY_FIELD_YEAR\x10\x06*]\n" +
+	"\vVehicleType\x12\x1c\n" +
+	"\x18VEHICLE_TYPE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10VEHICLE_TYPE_CAR\x10\x01\x12\x1a\n" +
+	"\x16VEHICLE_TYPE_MOTORBIKE\x10\x02*\xc3\x01\n" +
 	"\x17VehicleHistoryEntryType\x12*\n" +
 	"&VEHICLE_HISTORY_ENTRY_TYPE_UNSPECIFIED\x10\x00\x12$\n" +
 	" VEHICLE_HISTORY_ENTRY_TYPE_QUOTE\x10\x01\x12+\n" +
@@ -1519,79 +1599,81 @@ func file_vietgara_customer_v1_vehicle_proto_rawDescGZIP() []byte {
 	return file_vietgara_customer_v1_vehicle_proto_rawDescData
 }
 
-var file_vietgara_customer_v1_vehicle_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_vietgara_customer_v1_vehicle_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
 var file_vietgara_customer_v1_vehicle_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_vietgara_customer_v1_vehicle_proto_goTypes = []any{
 	(VehicleIdentityField)(0),          // 0: vietgara.customer.v1.VehicleIdentityField
-	(VehicleHistoryEntryType)(0),       // 1: vietgara.customer.v1.VehicleHistoryEntryType
-	(*Vehicle)(nil),                    // 2: vietgara.customer.v1.Vehicle
-	(*CreateVehicleRequest)(nil),       // 3: vietgara.customer.v1.CreateVehicleRequest
-	(*CreateVehicleResponse)(nil),      // 4: vietgara.customer.v1.CreateVehicleResponse
-	(*GetVehicleRequest)(nil),          // 5: vietgara.customer.v1.GetVehicleRequest
-	(*GetVehicleResponse)(nil),         // 6: vietgara.customer.v1.GetVehicleResponse
-	(*UpdateVehicleRequest)(nil),       // 7: vietgara.customer.v1.UpdateVehicleRequest
-	(*UpdateVehicleResponse)(nil),      // 8: vietgara.customer.v1.UpdateVehicleResponse
-	(*ListVehiclesRequest)(nil),        // 9: vietgara.customer.v1.ListVehiclesRequest
-	(*ListVehiclesResponse)(nil),       // 10: vietgara.customer.v1.ListVehiclesResponse
-	(*DeleteVehicleRequest)(nil),       // 11: vietgara.customer.v1.DeleteVehicleRequest
-	(*DeleteVehicleResponse)(nil),      // 12: vietgara.customer.v1.DeleteVehicleResponse
-	(*ActivateVehicleRequest)(nil),     // 13: vietgara.customer.v1.ActivateVehicleRequest
-	(*ActivateVehicleResponse)(nil),    // 14: vietgara.customer.v1.ActivateVehicleResponse
-	(*CorrectVehicleRequest)(nil),      // 15: vietgara.customer.v1.CorrectVehicleRequest
-	(*CorrectVehicleResponse)(nil),     // 16: vietgara.customer.v1.CorrectVehicleResponse
-	(*ChangeVehicleOwnerRequest)(nil),  // 17: vietgara.customer.v1.ChangeVehicleOwnerRequest
-	(*ChangeVehicleOwnerResponse)(nil), // 18: vietgara.customer.v1.ChangeVehicleOwnerResponse
-	(*VehicleHistoryEntry)(nil),        // 19: vietgara.customer.v1.VehicleHistoryEntry
-	(*GetVehicleHistoryRequest)(nil),   // 20: vietgara.customer.v1.GetVehicleHistoryRequest
-	(*GetVehicleHistoryResponse)(nil),  // 21: vietgara.customer.v1.GetVehicleHistoryResponse
-	(*timestamppb.Timestamp)(nil),      // 22: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),      // 23: google.protobuf.FieldMask
-	(*v1.Pagination)(nil),              // 24: vietgara.common.v1.Pagination
-	(v1.DeleteOutcome)(0),              // 25: vietgara.common.v1.DeleteOutcome
+	(VehicleType)(0),                   // 1: vietgara.customer.v1.VehicleType
+	(VehicleHistoryEntryType)(0),       // 2: vietgara.customer.v1.VehicleHistoryEntryType
+	(*Vehicle)(nil),                    // 3: vietgara.customer.v1.Vehicle
+	(*CreateVehicleRequest)(nil),       // 4: vietgara.customer.v1.CreateVehicleRequest
+	(*CreateVehicleResponse)(nil),      // 5: vietgara.customer.v1.CreateVehicleResponse
+	(*GetVehicleRequest)(nil),          // 6: vietgara.customer.v1.GetVehicleRequest
+	(*GetVehicleResponse)(nil),         // 7: vietgara.customer.v1.GetVehicleResponse
+	(*UpdateVehicleRequest)(nil),       // 8: vietgara.customer.v1.UpdateVehicleRequest
+	(*UpdateVehicleResponse)(nil),      // 9: vietgara.customer.v1.UpdateVehicleResponse
+	(*ListVehiclesRequest)(nil),        // 10: vietgara.customer.v1.ListVehiclesRequest
+	(*ListVehiclesResponse)(nil),       // 11: vietgara.customer.v1.ListVehiclesResponse
+	(*DeleteVehicleRequest)(nil),       // 12: vietgara.customer.v1.DeleteVehicleRequest
+	(*DeleteVehicleResponse)(nil),      // 13: vietgara.customer.v1.DeleteVehicleResponse
+	(*ActivateVehicleRequest)(nil),     // 14: vietgara.customer.v1.ActivateVehicleRequest
+	(*ActivateVehicleResponse)(nil),    // 15: vietgara.customer.v1.ActivateVehicleResponse
+	(*CorrectVehicleRequest)(nil),      // 16: vietgara.customer.v1.CorrectVehicleRequest
+	(*CorrectVehicleResponse)(nil),     // 17: vietgara.customer.v1.CorrectVehicleResponse
+	(*ChangeVehicleOwnerRequest)(nil),  // 18: vietgara.customer.v1.ChangeVehicleOwnerRequest
+	(*ChangeVehicleOwnerResponse)(nil), // 19: vietgara.customer.v1.ChangeVehicleOwnerResponse
+	(*VehicleHistoryEntry)(nil),        // 20: vietgara.customer.v1.VehicleHistoryEntry
+	(*GetVehicleHistoryRequest)(nil),   // 21: vietgara.customer.v1.GetVehicleHistoryRequest
+	(*GetVehicleHistoryResponse)(nil),  // 22: vietgara.customer.v1.GetVehicleHistoryResponse
+	(*timestamppb.Timestamp)(nil),      // 23: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),      // 24: google.protobuf.FieldMask
+	(*v1.Pagination)(nil),              // 25: vietgara.common.v1.Pagination
+	(v1.DeleteOutcome)(0),              // 26: vietgara.common.v1.DeleteOutcome
 }
 var file_vietgara_customer_v1_vehicle_proto_depIdxs = []int32{
-	22, // 0: vietgara.customer.v1.Vehicle.created_at:type_name -> google.protobuf.Timestamp
-	22, // 1: vietgara.customer.v1.Vehicle.updated_at:type_name -> google.protobuf.Timestamp
+	23, // 0: vietgara.customer.v1.Vehicle.created_at:type_name -> google.protobuf.Timestamp
+	23, // 1: vietgara.customer.v1.Vehicle.updated_at:type_name -> google.protobuf.Timestamp
 	0,  // 2: vietgara.customer.v1.Vehicle.locked_fields:type_name -> vietgara.customer.v1.VehicleIdentityField
-	2,  // 3: vietgara.customer.v1.CreateVehicleRequest.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	2,  // 4: vietgara.customer.v1.CreateVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	2,  // 5: vietgara.customer.v1.GetVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	2,  // 6: vietgara.customer.v1.UpdateVehicleRequest.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	23, // 7: vietgara.customer.v1.UpdateVehicleRequest.update_mask:type_name -> google.protobuf.FieldMask
-	2,  // 8: vietgara.customer.v1.UpdateVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	2,  // 9: vietgara.customer.v1.ListVehiclesResponse.data:type_name -> vietgara.customer.v1.Vehicle
-	24, // 10: vietgara.customer.v1.ListVehiclesResponse.pagination:type_name -> vietgara.common.v1.Pagination
-	25, // 11: vietgara.customer.v1.DeleteVehicleResponse.outcome:type_name -> vietgara.common.v1.DeleteOutcome
-	2,  // 12: vietgara.customer.v1.ActivateVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	0,  // 13: vietgara.customer.v1.CorrectVehicleRequest.field:type_name -> vietgara.customer.v1.VehicleIdentityField
-	2,  // 14: vietgara.customer.v1.CorrectVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	2,  // 15: vietgara.customer.v1.ChangeVehicleOwnerResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
-	1,  // 16: vietgara.customer.v1.VehicleHistoryEntry.type:type_name -> vietgara.customer.v1.VehicleHistoryEntryType
-	22, // 17: vietgara.customer.v1.VehicleHistoryEntry.occurred_at:type_name -> google.protobuf.Timestamp
-	19, // 18: vietgara.customer.v1.GetVehicleHistoryResponse.data:type_name -> vietgara.customer.v1.VehicleHistoryEntry
-	9,  // 19: vietgara.customer.v1.VehicleService.ListVehicles:input_type -> vietgara.customer.v1.ListVehiclesRequest
-	3,  // 20: vietgara.customer.v1.VehicleService.CreateVehicle:input_type -> vietgara.customer.v1.CreateVehicleRequest
-	5,  // 21: vietgara.customer.v1.VehicleService.GetVehicle:input_type -> vietgara.customer.v1.GetVehicleRequest
-	7,  // 22: vietgara.customer.v1.VehicleService.UpdateVehicle:input_type -> vietgara.customer.v1.UpdateVehicleRequest
-	11, // 23: vietgara.customer.v1.VehicleService.DeleteVehicle:input_type -> vietgara.customer.v1.DeleteVehicleRequest
-	13, // 24: vietgara.customer.v1.VehicleService.ActivateVehicle:input_type -> vietgara.customer.v1.ActivateVehicleRequest
-	15, // 25: vietgara.customer.v1.VehicleService.CorrectVehicle:input_type -> vietgara.customer.v1.CorrectVehicleRequest
-	17, // 26: vietgara.customer.v1.VehicleService.ChangeVehicleOwner:input_type -> vietgara.customer.v1.ChangeVehicleOwnerRequest
-	20, // 27: vietgara.customer.v1.VehicleService.GetVehicleHistory:input_type -> vietgara.customer.v1.GetVehicleHistoryRequest
-	10, // 28: vietgara.customer.v1.VehicleService.ListVehicles:output_type -> vietgara.customer.v1.ListVehiclesResponse
-	4,  // 29: vietgara.customer.v1.VehicleService.CreateVehicle:output_type -> vietgara.customer.v1.CreateVehicleResponse
-	6,  // 30: vietgara.customer.v1.VehicleService.GetVehicle:output_type -> vietgara.customer.v1.GetVehicleResponse
-	8,  // 31: vietgara.customer.v1.VehicleService.UpdateVehicle:output_type -> vietgara.customer.v1.UpdateVehicleResponse
-	12, // 32: vietgara.customer.v1.VehicleService.DeleteVehicle:output_type -> vietgara.customer.v1.DeleteVehicleResponse
-	14, // 33: vietgara.customer.v1.VehicleService.ActivateVehicle:output_type -> vietgara.customer.v1.ActivateVehicleResponse
-	16, // 34: vietgara.customer.v1.VehicleService.CorrectVehicle:output_type -> vietgara.customer.v1.CorrectVehicleResponse
-	18, // 35: vietgara.customer.v1.VehicleService.ChangeVehicleOwner:output_type -> vietgara.customer.v1.ChangeVehicleOwnerResponse
-	21, // 36: vietgara.customer.v1.VehicleService.GetVehicleHistory:output_type -> vietgara.customer.v1.GetVehicleHistoryResponse
-	28, // [28:37] is the sub-list for method output_type
-	19, // [19:28] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	1,  // 3: vietgara.customer.v1.Vehicle.vehicle_type:type_name -> vietgara.customer.v1.VehicleType
+	3,  // 4: vietgara.customer.v1.CreateVehicleRequest.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	3,  // 5: vietgara.customer.v1.CreateVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	3,  // 6: vietgara.customer.v1.GetVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	3,  // 7: vietgara.customer.v1.UpdateVehicleRequest.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	24, // 8: vietgara.customer.v1.UpdateVehicleRequest.update_mask:type_name -> google.protobuf.FieldMask
+	3,  // 9: vietgara.customer.v1.UpdateVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	3,  // 10: vietgara.customer.v1.ListVehiclesResponse.data:type_name -> vietgara.customer.v1.Vehicle
+	25, // 11: vietgara.customer.v1.ListVehiclesResponse.pagination:type_name -> vietgara.common.v1.Pagination
+	26, // 12: vietgara.customer.v1.DeleteVehicleResponse.outcome:type_name -> vietgara.common.v1.DeleteOutcome
+	3,  // 13: vietgara.customer.v1.ActivateVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	0,  // 14: vietgara.customer.v1.CorrectVehicleRequest.field:type_name -> vietgara.customer.v1.VehicleIdentityField
+	3,  // 15: vietgara.customer.v1.CorrectVehicleResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	3,  // 16: vietgara.customer.v1.ChangeVehicleOwnerResponse.vehicle:type_name -> vietgara.customer.v1.Vehicle
+	2,  // 17: vietgara.customer.v1.VehicleHistoryEntry.type:type_name -> vietgara.customer.v1.VehicleHistoryEntryType
+	23, // 18: vietgara.customer.v1.VehicleHistoryEntry.occurred_at:type_name -> google.protobuf.Timestamp
+	20, // 19: vietgara.customer.v1.GetVehicleHistoryResponse.data:type_name -> vietgara.customer.v1.VehicleHistoryEntry
+	10, // 20: vietgara.customer.v1.VehicleService.ListVehicles:input_type -> vietgara.customer.v1.ListVehiclesRequest
+	4,  // 21: vietgara.customer.v1.VehicleService.CreateVehicle:input_type -> vietgara.customer.v1.CreateVehicleRequest
+	6,  // 22: vietgara.customer.v1.VehicleService.GetVehicle:input_type -> vietgara.customer.v1.GetVehicleRequest
+	8,  // 23: vietgara.customer.v1.VehicleService.UpdateVehicle:input_type -> vietgara.customer.v1.UpdateVehicleRequest
+	12, // 24: vietgara.customer.v1.VehicleService.DeleteVehicle:input_type -> vietgara.customer.v1.DeleteVehicleRequest
+	14, // 25: vietgara.customer.v1.VehicleService.ActivateVehicle:input_type -> vietgara.customer.v1.ActivateVehicleRequest
+	16, // 26: vietgara.customer.v1.VehicleService.CorrectVehicle:input_type -> vietgara.customer.v1.CorrectVehicleRequest
+	18, // 27: vietgara.customer.v1.VehicleService.ChangeVehicleOwner:input_type -> vietgara.customer.v1.ChangeVehicleOwnerRequest
+	21, // 28: vietgara.customer.v1.VehicleService.GetVehicleHistory:input_type -> vietgara.customer.v1.GetVehicleHistoryRequest
+	11, // 29: vietgara.customer.v1.VehicleService.ListVehicles:output_type -> vietgara.customer.v1.ListVehiclesResponse
+	5,  // 30: vietgara.customer.v1.VehicleService.CreateVehicle:output_type -> vietgara.customer.v1.CreateVehicleResponse
+	7,  // 31: vietgara.customer.v1.VehicleService.GetVehicle:output_type -> vietgara.customer.v1.GetVehicleResponse
+	9,  // 32: vietgara.customer.v1.VehicleService.UpdateVehicle:output_type -> vietgara.customer.v1.UpdateVehicleResponse
+	13, // 33: vietgara.customer.v1.VehicleService.DeleteVehicle:output_type -> vietgara.customer.v1.DeleteVehicleResponse
+	15, // 34: vietgara.customer.v1.VehicleService.ActivateVehicle:output_type -> vietgara.customer.v1.ActivateVehicleResponse
+	17, // 35: vietgara.customer.v1.VehicleService.CorrectVehicle:output_type -> vietgara.customer.v1.CorrectVehicleResponse
+	19, // 36: vietgara.customer.v1.VehicleService.ChangeVehicleOwner:output_type -> vietgara.customer.v1.ChangeVehicleOwnerResponse
+	22, // 37: vietgara.customer.v1.VehicleService.GetVehicleHistory:output_type -> vietgara.customer.v1.GetVehicleHistoryResponse
+	29, // [29:38] is the sub-list for method output_type
+	20, // [20:29] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_vietgara_customer_v1_vehicle_proto_init() }
@@ -1605,7 +1687,7 @@ func file_vietgara_customer_v1_vehicle_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_vietgara_customer_v1_vehicle_proto_rawDesc), len(file_vietgara_customer_v1_vehicle_proto_rawDesc)),
-			NumEnums:      2,
+			NumEnums:      3,
 			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,

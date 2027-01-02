@@ -61,6 +61,17 @@ enum StockIssueMode {
   STOCK_ISSUE_MODE_ON_START = 2;
 }
 
+// ServicedVehicles is what a garage services (FR-TEN-07, Release 15.0).
+// It sets the type of a new vehicle and, when the garage is created for
+// motorbikes or both, the starter catalogue (FR-CAT-10). Unset on create
+// means cars, the value of every garage from before Release 15.0.
+enum ServicedVehicles {
+  SERVICED_VEHICLES_UNSPECIFIED = 0;
+  SERVICED_VEHICLES_CARS = 1;
+  SERVICED_VEHICLES_MOTORBIKES = 2;
+  SERVICED_VEHICLES_BOTH = 3;
+}
+
 // GarageAccess is what the signed-in user may do in the garage.
 message GarageAccess {
   bool owner = 1;
@@ -104,6 +115,15 @@ message Garage {
   // 7.0). Default ON_CLOSE. Changing it needs the same permission as other
   // garage settings (PERMISSION_GARAGE_WRITE).
   StockIssueMode stock_issue_mode = 22;
+  // What the garage services (FR-TEN-07, Release 15.0). Set on create and
+  // changed with PERMISSION_GARAGE_WRITE; changing it later changes no
+  // vehicle and adds no catalogue. Unset on create means CARS; an update
+  // that names it must set a value, or it is refused with VALIDATION_ERROR.
+  // An update with no mask leaves it, and simple_mode, unchanged.
+  ServicedVehicles serviced_vehicles = 23;
+  // Simple mode (FR-TEN-08, Release 15.0): the owner web hides the
+  // advanced screens. The server behaves the same in both modes.
+  bool simple_mode = 24;
 }
 
 message ListGaragesRequest {}
