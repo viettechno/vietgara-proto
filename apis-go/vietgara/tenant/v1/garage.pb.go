@@ -466,7 +466,8 @@ type Garage struct {
 	StockIssueMode StockIssueMode `protobuf:"varint,22,opt,name=stock_issue_mode,json=stockIssueMode,proto3,enum=vietgara.tenant.v1.StockIssueMode" json:"stock_issue_mode,omitempty"`
 	// What the garage services (FR-TEN-07, Release 15.0). Set on create and
 	// changed with PERMISSION_GARAGE_WRITE; changing it later changes no
-	// vehicle and adds no catalogue.
+	// vehicle and adds no catalogue. Unset on create means CARS; an update
+	// that names it must set a value, or it is refused with VALIDATION_ERROR.
 	ServicedVehicles ServicedVehicles `protobuf:"varint,23,opt,name=serviced_vehicles,json=servicedVehicles,proto3,enum=vietgara.tenant.v1.ServicedVehicles" json:"serviced_vehicles,omitempty"`
 	// Simple mode (FR-TEN-08, Release 15.0): the owner web hides the
 	// advanced screens. The server behaves the same in both modes.

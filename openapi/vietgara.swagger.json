@@ -17759,7 +17759,7 @@
         },
         "servicedVehicles": {
           "$ref": "#/definitions/v1ServicedVehicles",
-          "description": "What the garage services (FR-TEN-07, Release 15.0). Set on create and\nchanged with PERMISSION_GARAGE_WRITE; changing it later changes no\nvehicle and adds no catalogue."
+          "description": "What the garage services (FR-TEN-07, Release 15.0). Set on create and\nchanged with PERMISSION_GARAGE_WRITE; changing it later changes no\nvehicle and adds no catalogue. Unset on create means CARS; an update\nthat names it must set a value, or it is refused with VALIDATION_ERROR."
         },
         "simpleMode": {
           "type": "boolean",
@@ -25795,7 +25795,7 @@
         },
         "vehicleType": {
           "$ref": "#/definitions/v1VehicleType",
-          "description": "A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means\nthe garage's default: a motorbike for a garage that services motorbikes\nonly, otherwise a car. Never locked."
+          "description": "A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means\nthe garage's default: a motorbike for a garage that services motorbikes\nonly, otherwise a car. An update that names it must set CAR or\nMOTORBIKE; unset is refused with VALIDATION_ERROR. Never locked."
         },
         "isElectric": {
           "type": "boolean",

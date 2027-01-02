@@ -117,7 +117,8 @@ message Garage {
   StockIssueMode stock_issue_mode = 22;
   // What the garage services (FR-TEN-07, Release 15.0). Set on create and
   // changed with PERMISSION_GARAGE_WRITE; changing it later changes no
-  // vehicle and adds no catalogue.
+  // vehicle and adds no catalogue. Unset on create means CARS; an update
+  // that names it must set a value, or it is refused with VALIDATION_ERROR.
   ServicedVehicles serviced_vehicles = 23;
   // Simple mode (FR-TEN-08, Release 15.0): the owner web hides the
   // advanced screens. The server behaves the same in both modes.

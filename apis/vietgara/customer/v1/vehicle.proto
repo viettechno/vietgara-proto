@@ -58,7 +58,8 @@ message Vehicle {
   repeated VehicleIdentityField locked_fields = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
   // A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means
   // the garage's default: a motorbike for a garage that services motorbikes
-  // only, otherwise a car. Never locked.
+  // only, otherwise a car. An update that names it must set CAR or
+  // MOTORBIKE; unset is refused with VALIDATION_ERROR. Never locked.
   VehicleType vehicle_type = 16;
   // An electric vehicle. Never locked.
   bool is_electric = 17;

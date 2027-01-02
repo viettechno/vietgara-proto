@@ -222,7 +222,8 @@ type Vehicle struct {
 	LockedFields []VehicleIdentityField `protobuf:"varint,15,rep,packed,name=locked_fields,json=lockedFields,proto3,enum=vietgara.customer.v1.VehicleIdentityField" json:"locked_fields,omitempty"`
 	// A car or a motorbike (FR-CUS-10, Release 15.0). Unset on create means
 	// the garage's default: a motorbike for a garage that services motorbikes
-	// only, otherwise a car. Never locked.
+	// only, otherwise a car. An update that names it must set CAR or
+	// MOTORBIKE; unset is refused with VALIDATION_ERROR. Never locked.
 	VehicleType VehicleType `protobuf:"varint,16,opt,name=vehicle_type,json=vehicleType,proto3,enum=vietgara.customer.v1.VehicleType" json:"vehicle_type,omitempty"`
 	// An electric vehicle. Never locked.
 	IsElectric    bool `protobuf:"varint,17,opt,name=is_electric,json=isElectric,proto3" json:"is_electric,omitempty"`
