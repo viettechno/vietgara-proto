@@ -78,10 +78,10 @@ func (StatsPeriod) EnumDescriptor() ([]byte, []int) {
 // SignupFigures are the sign-ups of a bucket or a range (FR-ADM-01).
 type SignupFigures struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
-	NewUsers int64                  `protobuf:"varint,1,opt,name=new_users,json=newUsers,proto3" json:"new_users,omitempty"`
+	NewUsers int32                  `protobuf:"varint,1,opt,name=new_users,json=newUsers,proto3" json:"new_users,omitempty"`
 	// Users whose e-mail was verified; a Google sign-up counts when created.
-	VerifiedUsers int64 `protobuf:"varint,2,opt,name=verified_users,json=verifiedUsers,proto3" json:"verified_users,omitempty"`
-	NewGarages    int64 `protobuf:"varint,3,opt,name=new_garages,json=newGarages,proto3" json:"new_garages,omitempty"`
+	VerifiedUsers int32 `protobuf:"varint,2,opt,name=verified_users,json=verifiedUsers,proto3" json:"verified_users,omitempty"`
+	NewGarages    int32 `protobuf:"varint,3,opt,name=new_garages,json=newGarages,proto3" json:"new_garages,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -116,21 +116,21 @@ func (*SignupFigures) Descriptor() ([]byte, []int) {
 	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *SignupFigures) GetNewUsers() int64 {
+func (x *SignupFigures) GetNewUsers() int32 {
 	if x != nil {
 		return x.NewUsers
 	}
 	return 0
 }
 
-func (x *SignupFigures) GetVerifiedUsers() int64 {
+func (x *SignupFigures) GetVerifiedUsers() int32 {
 	if x != nil {
 		return x.VerifiedUsers
 	}
 	return 0
 }
 
-func (x *SignupFigures) GetNewGarages() int64 {
+func (x *SignupFigures) GetNewGarages() int32 {
 	if x != nil {
 		return x.NewGarages
 	}
@@ -194,7 +194,9 @@ type GetSignupStatsRequest struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Period StatsPeriod            `protobuf:"varint,1,opt,name=period,proto3,enum=vietgara.platform.v1.StatsPeriod" json:"period,omitempty"`
 	// Inclusive, "YYYY-MM-DD" in Vietnam time. At most 366 days by day, 120
-	// months by month and 20 years by year.
+	// months by month and 20 years by year. from and to need not fall on a
+	// bucket's start: a bucket cut by the range counts only its part inside it
+	// and keeps its calendar label.
 	From string `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
 	// Exclusive, "YYYY-MM-DD", after from.
 	To            string `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
@@ -258,7 +260,9 @@ type GetSignupStatsResponse struct {
 	// One per bucket, oldest first, zeros included.
 	Points []*SignupPoint `protobuf:"bytes,1,rep,name=points,proto3" json:"points,omitempty"`
 	Totals *SignupFigures `protobuf:"bytes,2,opt,name=totals,proto3" json:"totals,omitempty"`
-	// Over the range of the same length just before from.
+	// Over the range just before (LLD PA5): for DAY the same number of days
+	// ending at from; for MONTH and YEAR both ends moved back by the number of
+	// buckets, a missing day (February 30) becoming the first of the next month.
 	PreviousTotals *SignupFigures `protobuf:"bytes,3,opt,name=previous_totals,json=previousTotals,proto3" json:"previous_totals,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -319,17 +323,17 @@ func (x *GetSignupStatsResponse) GetPreviousTotals() *SignupFigures {
 type LicenseFigures struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Subscriptions created; each starts as a trial.
-	NewTrials int64 `protobuf:"varint,1,opt,name=new_trials,json=newTrials,proto3" json:"new_trials,omitempty"`
-	// Status changes from trial to active.
-	Conversions int64 `protobuf:"varint,2,opt,name=conversions,proto3" json:"conversions,omitempty"`
-	// Plan changes to a plan of a higher or a lower yearly price; leaving the
-	// trial plan is a conversion, not an upgrade.
-	Upgrades   int64 `protobuf:"varint,3,opt,name=upgrades,proto3" json:"upgrades,omitempty"`
-	Downgrades int64 `protobuf:"varint,4,opt,name=downgrades,proto3" json:"downgrades,omitempty"`
+	NewTrials int32 `protobuf:"varint,1,opt,name=new_trials,json=newTrials,proto3" json:"new_trials,omitempty"`
+	// Plan changes out of the trial plan (the plan with trial days), whatever
+	// the status was.
+	Conversions int32 `protobuf:"varint,2,opt,name=conversions,proto3" json:"conversions,omitempty"`
+	// Other plan changes, to a plan of a higher or a lower yearly price.
+	Upgrades   int32 `protobuf:"varint,3,opt,name=upgrades,proto3" json:"upgrades,omitempty"`
+	Downgrades int32 `protobuf:"varint,4,opt,name=downgrades,proto3" json:"downgrades,omitempty"`
 	// Status changes into past due, suspended and cancelled.
-	PastDue       int64 `protobuf:"varint,5,opt,name=past_due,json=pastDue,proto3" json:"past_due,omitempty"`
-	Suspended     int64 `protobuf:"varint,6,opt,name=suspended,proto3" json:"suspended,omitempty"`
-	Cancelled     int64 `protobuf:"varint,7,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
+	PastDue       int32 `protobuf:"varint,5,opt,name=past_due,json=pastDue,proto3" json:"past_due,omitempty"`
+	Suspended     int32 `protobuf:"varint,6,opt,name=suspended,proto3" json:"suspended,omitempty"`
+	Cancelled     int32 `protobuf:"varint,7,opt,name=cancelled,proto3" json:"cancelled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -364,49 +368,49 @@ func (*LicenseFigures) Descriptor() ([]byte, []int) {
 	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *LicenseFigures) GetNewTrials() int64 {
+func (x *LicenseFigures) GetNewTrials() int32 {
 	if x != nil {
 		return x.NewTrials
 	}
 	return 0
 }
 
-func (x *LicenseFigures) GetConversions() int64 {
+func (x *LicenseFigures) GetConversions() int32 {
 	if x != nil {
 		return x.Conversions
 	}
 	return 0
 }
 
-func (x *LicenseFigures) GetUpgrades() int64 {
+func (x *LicenseFigures) GetUpgrades() int32 {
 	if x != nil {
 		return x.Upgrades
 	}
 	return 0
 }
 
-func (x *LicenseFigures) GetDowngrades() int64 {
+func (x *LicenseFigures) GetDowngrades() int32 {
 	if x != nil {
 		return x.Downgrades
 	}
 	return 0
 }
 
-func (x *LicenseFigures) GetPastDue() int64 {
+func (x *LicenseFigures) GetPastDue() int32 {
 	if x != nil {
 		return x.PastDue
 	}
 	return 0
 }
 
-func (x *LicenseFigures) GetSuspended() int64 {
+func (x *LicenseFigures) GetSuspended() int32 {
 	if x != nil {
 		return x.Suspended
 	}
 	return 0
 }
 
-func (x *LicenseFigures) GetCancelled() int64 {
+func (x *LicenseFigures) GetCancelled() int32 {
 	if x != nil {
 		return x.Cancelled
 	}
@@ -473,7 +477,7 @@ type PlanSubscriptions struct {
 	PlanName string                 `protobuf:"bytes,2,opt,name=plan_name,json=planName,proto3" json:"plan_name,omitempty"`
 	// "trial", "active" or "past_due".
 	Status        string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
-	Count         int64  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
+	Count         int32  `protobuf:"varint,4,opt,name=count,proto3" json:"count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -529,7 +533,7 @@ func (x *PlanSubscriptions) GetStatus() string {
 	return ""
 }
 
-func (x *PlanSubscriptions) GetCount() int64 {
+func (x *PlanSubscriptions) GetCount() int32 {
 	if x != nil {
 		return x.Count
 	}
@@ -668,14 +672,14 @@ func (x *GetLicenseStatsResponse) GetSubscriptionsByPlan() []*PlanSubscriptions 
 // ActivityFigures are the documents of a bucket or a range (FR-ADM-03).
 type ActivityFigures struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
-	Quotes       int64                  `protobuf:"varint,1,opt,name=quotes,proto3" json:"quotes,omitempty"`
-	RepairOrders int64                  `protobuf:"varint,2,opt,name=repair_orders,json=repairOrders,proto3" json:"repair_orders,omitempty"`
-	Settlements  int64                  `protobuf:"varint,3,opt,name=settlements,proto3" json:"settlements,omitempty"`
+	Quotes       int32                  `protobuf:"varint,1,opt,name=quotes,proto3" json:"quotes,omitempty"`
+	RepairOrders int32                  `protobuf:"varint,2,opt,name=repair_orders,json=repairOrders,proto3" json:"repair_orders,omitempty"`
+	Settlements  int32                  `protobuf:"varint,3,opt,name=settlements,proto3" json:"settlements,omitempty"`
 	// quotes + repair_orders + settlements.
-	Transactions int64 `protobuf:"varint,4,opt,name=transactions,proto3" json:"transactions,omitempty"`
+	Transactions int32 `protobuf:"varint,4,opt,name=transactions,proto3" json:"transactions,omitempty"`
 	// Garages that created at least one of them; in totals, each garage
 	// counts once over the whole range.
-	ActiveGarages int64 `protobuf:"varint,5,opt,name=active_garages,json=activeGarages,proto3" json:"active_garages,omitempty"`
+	ActiveGarages int32 `protobuf:"varint,5,opt,name=active_garages,json=activeGarages,proto3" json:"active_garages,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -710,35 +714,35 @@ func (*ActivityFigures) Descriptor() ([]byte, []int) {
 	return file_vietgara_platform_v1_stats_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *ActivityFigures) GetQuotes() int64 {
+func (x *ActivityFigures) GetQuotes() int32 {
 	if x != nil {
 		return x.Quotes
 	}
 	return 0
 }
 
-func (x *ActivityFigures) GetRepairOrders() int64 {
+func (x *ActivityFigures) GetRepairOrders() int32 {
 	if x != nil {
 		return x.RepairOrders
 	}
 	return 0
 }
 
-func (x *ActivityFigures) GetSettlements() int64 {
+func (x *ActivityFigures) GetSettlements() int32 {
 	if x != nil {
 		return x.Settlements
 	}
 	return 0
 }
 
-func (x *ActivityFigures) GetTransactions() int64 {
+func (x *ActivityFigures) GetTransactions() int32 {
 	if x != nil {
 		return x.Transactions
 	}
 	return 0
 }
 
-func (x *ActivityFigures) GetActiveGarages() int64 {
+func (x *ActivityFigures) GetActiveGarages() int32 {
 	if x != nil {
 		return x.ActiveGarages
 	}
@@ -863,7 +867,7 @@ type GetActivityStatsResponse struct {
 	Totals         *ActivityFigures       `protobuf:"bytes,2,opt,name=totals,proto3" json:"totals,omitempty"`
 	PreviousTotals *ActivityFigures       `protobuf:"bytes,3,opt,name=previous_totals,json=previousTotals,proto3" json:"previous_totals,omitempty"`
 	// Garages that created at least one of them in the last 30 days.
-	ActiveGaragesNow int64 `protobuf:"varint,4,opt,name=active_garages_now,json=activeGaragesNow,proto3" json:"active_garages_now,omitempty"`
+	ActiveGaragesNow int32 `protobuf:"varint,4,opt,name=active_garages_now,json=activeGaragesNow,proto3" json:"active_garages_now,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -919,7 +923,7 @@ func (x *GetActivityStatsResponse) GetPreviousTotals() *ActivityFigures {
 	return nil
 }
 
-func (x *GetActivityStatsResponse) GetActiveGaragesNow() int64 {
+func (x *GetActivityStatsResponse) GetActiveGaragesNow() int32 {
 	if x != nil {
 		return x.ActiveGaragesNow
 	}
@@ -932,9 +936,9 @@ const file_vietgara_platform_v1_stats_proto_rawDesc = "" +
 	"\n" +
 	" vietgara/platform/v1/stats.proto\x12\x14vietgara.platform.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x83\x01\n" +
 	"\rSignupFigures\x12 \n" +
-	"\tnew_users\x18\x01 \x01(\x03B\x03\xe0A\x03R\bnewUsers\x12*\n" +
-	"\x0everified_users\x18\x02 \x01(\x03B\x03\xe0A\x03R\rverifiedUsers\x12$\n" +
-	"\vnew_garages\x18\x03 \x01(\x03B\x03\xe0A\x03R\n" +
+	"\tnew_users\x18\x01 \x01(\x05B\x03\xe0A\x03R\bnewUsers\x12*\n" +
+	"\x0everified_users\x18\x02 \x01(\x05B\x03\xe0A\x03R\rverifiedUsers\x12$\n" +
+	"\vnew_garages\x18\x03 \x01(\x05B\x03\xe0A\x03R\n" +
 	"newGarages\"y\n" +
 	"\vSignupPoint\x12&\n" +
 	"\fperiod_label\x18\x01 \x01(\tB\x03\xe0A\x03R\vperiodLabel\x12B\n" +
@@ -949,15 +953,15 @@ const file_vietgara_platform_v1_stats_proto_rawDesc = "" +
 	"\x0fprevious_totals\x18\x03 \x01(\v2#.vietgara.platform.v1.SignupFiguresR\x0epreviousTotals\"\x87\x02\n" +
 	"\x0eLicenseFigures\x12\"\n" +
 	"\n" +
-	"new_trials\x18\x01 \x01(\x03B\x03\xe0A\x03R\tnewTrials\x12%\n" +
-	"\vconversions\x18\x02 \x01(\x03B\x03\xe0A\x03R\vconversions\x12\x1f\n" +
-	"\bupgrades\x18\x03 \x01(\x03B\x03\xe0A\x03R\bupgrades\x12#\n" +
+	"new_trials\x18\x01 \x01(\x05B\x03\xe0A\x03R\tnewTrials\x12%\n" +
+	"\vconversions\x18\x02 \x01(\x05B\x03\xe0A\x03R\vconversions\x12\x1f\n" +
+	"\bupgrades\x18\x03 \x01(\x05B\x03\xe0A\x03R\bupgrades\x12#\n" +
 	"\n" +
-	"downgrades\x18\x04 \x01(\x03B\x03\xe0A\x03R\n" +
+	"downgrades\x18\x04 \x01(\x05B\x03\xe0A\x03R\n" +
 	"downgrades\x12\x1e\n" +
-	"\bpast_due\x18\x05 \x01(\x03B\x03\xe0A\x03R\apastDue\x12!\n" +
-	"\tsuspended\x18\x06 \x01(\x03B\x03\xe0A\x03R\tsuspended\x12!\n" +
-	"\tcancelled\x18\a \x01(\x03B\x03\xe0A\x03R\tcancelled\"{\n" +
+	"\bpast_due\x18\x05 \x01(\x05B\x03\xe0A\x03R\apastDue\x12!\n" +
+	"\tsuspended\x18\x06 \x01(\x05B\x03\xe0A\x03R\tsuspended\x12!\n" +
+	"\tcancelled\x18\a \x01(\x05B\x03\xe0A\x03R\tcancelled\"{\n" +
 	"\fLicensePoint\x12&\n" +
 	"\fperiod_label\x18\x01 \x01(\tB\x03\xe0A\x03R\vperiodLabel\x12C\n" +
 	"\afigures\x18\x02 \x01(\v2$.vietgara.platform.v1.LicenseFiguresB\x03\xe0A\x03R\afigures\"\x8f\x01\n" +
@@ -965,7 +969,7 @@ const file_vietgara_platform_v1_stats_proto_rawDesc = "" +
 	"\tplan_code\x18\x01 \x01(\tB\x03\xe0A\x03R\bplanCode\x12 \n" +
 	"\tplan_name\x18\x02 \x01(\tB\x03\xe0A\x03R\bplanName\x12\x1b\n" +
 	"\x06status\x18\x03 \x01(\tB\x03\xe0A\x03R\x06status\x12\x19\n" +
-	"\x05count\x18\x04 \x01(\x03B\x03\xe0A\x03R\x05count\"\x86\x01\n" +
+	"\x05count\x18\x04 \x01(\x05B\x03\xe0A\x03R\x05count\"\x86\x01\n" +
 	"\x16GetLicenseStatsRequest\x12>\n" +
 	"\x06period\x18\x01 \x01(\x0e2!.vietgara.platform.v1.StatsPeriodB\x03\xe0A\x02R\x06period\x12\x17\n" +
 	"\x04from\x18\x02 \x01(\tB\x03\xe0A\x02R\x04from\x12\x13\n" +
@@ -976,11 +980,11 @@ const file_vietgara_platform_v1_stats_proto_rawDesc = "" +
 	"\x0fprevious_totals\x18\x03 \x01(\v2$.vietgara.platform.v1.LicenseFiguresR\x0epreviousTotals\x12[\n" +
 	"\x15subscriptions_by_plan\x18\x04 \x03(\v2'.vietgara.platform.v1.PlanSubscriptionsR\x13subscriptionsByPlan\"\xd4\x01\n" +
 	"\x0fActivityFigures\x12\x1b\n" +
-	"\x06quotes\x18\x01 \x01(\x03B\x03\xe0A\x03R\x06quotes\x12(\n" +
-	"\rrepair_orders\x18\x02 \x01(\x03B\x03\xe0A\x03R\frepairOrders\x12%\n" +
-	"\vsettlements\x18\x03 \x01(\x03B\x03\xe0A\x03R\vsettlements\x12'\n" +
-	"\ftransactions\x18\x04 \x01(\x03B\x03\xe0A\x03R\ftransactions\x12*\n" +
-	"\x0eactive_garages\x18\x05 \x01(\x03B\x03\xe0A\x03R\ractiveGarages\"}\n" +
+	"\x06quotes\x18\x01 \x01(\x05B\x03\xe0A\x03R\x06quotes\x12(\n" +
+	"\rrepair_orders\x18\x02 \x01(\x05B\x03\xe0A\x03R\frepairOrders\x12%\n" +
+	"\vsettlements\x18\x03 \x01(\x05B\x03\xe0A\x03R\vsettlements\x12'\n" +
+	"\ftransactions\x18\x04 \x01(\x05B\x03\xe0A\x03R\ftransactions\x12*\n" +
+	"\x0eactive_garages\x18\x05 \x01(\x05B\x03\xe0A\x03R\ractiveGarages\"}\n" +
 	"\rActivityPoint\x12&\n" +
 	"\fperiod_label\x18\x01 \x01(\tB\x03\xe0A\x03R\vperiodLabel\x12D\n" +
 	"\afigures\x18\x02 \x01(\v2%.vietgara.platform.v1.ActivityFiguresB\x03\xe0A\x03R\afigures\"\x87\x01\n" +
@@ -992,7 +996,7 @@ const file_vietgara_platform_v1_stats_proto_rawDesc = "" +
 	"\x06points\x18\x01 \x03(\v2#.vietgara.platform.v1.ActivityPointR\x06points\x12=\n" +
 	"\x06totals\x18\x02 \x01(\v2%.vietgara.platform.v1.ActivityFiguresR\x06totals\x12N\n" +
 	"\x0fprevious_totals\x18\x03 \x01(\v2%.vietgara.platform.v1.ActivityFiguresR\x0epreviousTotals\x12,\n" +
-	"\x12active_garages_now\x18\x04 \x01(\x03R\x10activeGaragesNow*p\n" +
+	"\x12active_garages_now\x18\x04 \x01(\x05R\x10activeGaragesNow*p\n" +
 	"\vStatsPeriod\x12\x1c\n" +
 	"\x18STATS_PERIOD_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10STATS_PERIOD_DAY\x10\x01\x12\x16\n" +

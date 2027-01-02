@@ -1389,7 +1389,7 @@
           },
           {
             "name": "from",
-            "description": "Inclusive, \"YYYY-MM-DD\" in Vietnam time. At most 366 days by day, 120\nmonths by month and 20 years by year.",
+            "description": "Inclusive, \"YYYY-MM-DD\" in Vietnam time. At most 366 days by day, 120\nmonths by month and 20 years by year. from and to need not fall on a\nbucket's start: a bucket cut by the range counts only its part inside it\nand keeps its calendar label.",
             "in": "query",
             "required": true,
             "type": "string"
@@ -15627,29 +15627,29 @@
       "type": "object",
       "properties": {
         "quotes": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         },
         "repairOrders": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         },
         "settlements": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         },
         "transactions": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "description": "quotes + repair_orders + settlements.",
           "readOnly": true
         },
         "activeGarages": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "description": "Garages that created at least one of them; in totals, each garage\ncounts once over the whole range.",
           "readOnly": true
         }
@@ -17819,8 +17819,8 @@
           "$ref": "#/definitions/v1ActivityFigures"
         },
         "activeGaragesNow": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "description": "Garages that created at least one of them in the last 30 days."
         }
       }
@@ -18201,7 +18201,7 @@
         },
         "previousTotals": {
           "$ref": "#/definitions/v1SignupFigures",
-          "description": "Over the range of the same length just before from."
+          "description": "Over the range just before (LLD PA5): for DAY the same number of days\nending at from; for MONTH and YEAR both ends moved back by the number of\nbuckets, a missing day (February 30) becoming the first of the next month."
         }
       }
     },
@@ -18822,42 +18822,42 @@
       "type": "object",
       "properties": {
         "newTrials": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "description": "Subscriptions created; each starts as a trial.",
           "readOnly": true
         },
         "conversions": {
-          "type": "string",
-          "format": "int64",
-          "description": "Status changes from trial to active.",
+          "type": "integer",
+          "format": "int32",
+          "description": "Plan changes out of the trial plan (the plan with trial days), whatever\nthe status was.",
           "readOnly": true
         },
         "upgrades": {
-          "type": "string",
-          "format": "int64",
-          "description": "Plan changes to a plan of a higher or a lower yearly price; leaving the\ntrial plan is a conversion, not an upgrade.",
+          "type": "integer",
+          "format": "int32",
+          "description": "Other plan changes, to a plan of a higher or a lower yearly price.",
           "readOnly": true
         },
         "downgrades": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         },
         "pastDue": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "description": "Status changes into past due, suspended and cancelled.",
           "readOnly": true
         },
         "suspended": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         },
         "cancelled": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         }
       },
@@ -20970,8 +20970,8 @@
           "readOnly": true
         },
         "count": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         }
       },
@@ -23654,19 +23654,19 @@
       "type": "object",
       "properties": {
         "newUsers": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         },
         "verifiedUsers": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "description": "Users whose e-mail was verified; a Google sign-up counts when created.",
           "readOnly": true
         },
         "newGarages": {
-          "type": "string",
-          "format": "int64",
+          "type": "integer",
+          "format": "int32",
           "readOnly": true
         }
       },

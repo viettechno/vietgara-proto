@@ -17,10 +17,10 @@ enum StatsPeriod {
 
 // SignupFigures are the sign-ups of a bucket or a range (FR-ADM-01).
 message SignupFigures {
-  int64 new_users = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 new_users = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
   // Users whose e-mail was verified; a Google sign-up counts when created.
-  int64 verified_users = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 new_garages = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 verified_users = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 new_garages = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message SignupPoint {
@@ -32,7 +32,9 @@ message SignupPoint {
 message GetSignupStatsRequest {
   StatsPeriod period = 1 [(google.api.field_behavior) = REQUIRED];
   // Inclusive, "YYYY-MM-DD" in Vietnam time. At most 366 days by day, 120
-  // months by month and 20 years by year.
+  // months by month and 20 years by year. from and to need not fall on a
+  // bucket's start: a bucket cut by the range counts only its part inside it
+  // and keeps its calendar label.
   string from = 2 [(google.api.field_behavior) = REQUIRED];
   // Exclusive, "YYYY-MM-DD", after from.
   string to = 3 [(google.api.field_behavior) = REQUIRED];
@@ -42,24 +44,26 @@ message GetSignupStatsResponse {
   // One per bucket, oldest first, zeros included.
   repeated SignupPoint points = 1;
   SignupFigures totals = 2;
-  // Over the range of the same length just before from.
+  // Over the range just before (LLD PA5): for DAY the same number of days
+  // ending at from; for MONTH and YEAR both ends moved back by the number of
+  // buckets, a missing day (February 30) becoming the first of the next month.
   SignupFigures previous_totals = 3;
 }
 
 // LicenseFigures are the licence changes of a bucket or a range (FR-ADM-02).
 message LicenseFigures {
   // Subscriptions created; each starts as a trial.
-  int64 new_trials = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // Status changes from trial to active.
-  int64 conversions = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
-  // Plan changes to a plan of a higher or a lower yearly price; leaving the
-  // trial plan is a conversion, not an upgrade.
-  int64 upgrades = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 downgrades = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 new_trials = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Plan changes out of the trial plan (the plan with trial days), whatever
+  // the status was.
+  int32 conversions = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // Other plan changes, to a plan of a higher or a lower yearly price.
+  int32 upgrades = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 downgrades = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
   // Status changes into past due, suspended and cancelled.
-  int64 past_due = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 suspended = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 cancelled = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 past_due = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 suspended = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 cancelled = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message LicensePoint {
@@ -74,7 +78,7 @@ message PlanSubscriptions {
   string plan_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
   // "trial", "active" or "past_due".
   string status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message GetLicenseStatsRequest {
@@ -93,14 +97,14 @@ message GetLicenseStatsResponse {
 
 // ActivityFigures are the documents of a bucket or a range (FR-ADM-03).
 message ActivityFigures {
-  int64 quotes = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 repair_orders = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
-  int64 settlements = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 quotes = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 repair_orders = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 settlements = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
   // quotes + repair_orders + settlements.
-  int64 transactions = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 transactions = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
   // Garages that created at least one of them; in totals, each garage
   // counts once over the whole range.
-  int64 active_garages = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 active_garages = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message ActivityPoint {
@@ -119,7 +123,7 @@ message GetActivityStatsResponse {
   ActivityFigures totals = 2;
   ActivityFigures previous_totals = 3;
   // Garages that created at least one of them in the last 30 days.
-  int64 active_garages_now = 4;
+  int32 active_garages_now = 4;
 }
 
 // PlatformStatsService serves the aggregate figures of the platform to its
